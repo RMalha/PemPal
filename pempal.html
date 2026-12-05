@@ -80,6 +80,17 @@
                     <button id="newGuideBtn" type="button" onclick="startNewGuide()" class="hidden ml-2 text-[10px] font-bold text-orange-primary border border-orange-200 px-2 py-1 rounded hover:bg-orange-50 whitespace-nowrap">CRIAR NOVA GUIA</button>
                 </div>
                 <div class="flex flex-wrap items-center gap-4 sm:gap-6 text-gray-600 w-full xl:w-auto justify-end">
+                    <!-- Entrar: sincronização opcional das guias com o Google Drive / OneDrive.
+                         Só aparece quando há pelo menos um ID de cliente preenchido (ver CloudSync). -->
+                    <div class="relative">
+                        <button id="cloudBtn" type="button" onclick="toggleCloudMenu(event)" class="hidden items-center gap-1 px-3 py-1.5 rounded-full border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-100 transition focus:outline-none">
+                            <span id="cloudBtnIcon" class="material-icons text-lg">login</span><span id="cloudBtnText">Entrar</span>
+                        </button>
+                        <div id="cloudMenu" class="hidden absolute right-0 mt-2 w-72 bg-white rounded-md shadow-lg p-3 border border-gray-100 z-50 text-xs">
+                            <p class="text-[11px] text-gray-500 mb-2">Entre com a sua conta para ter as mesmas guias em todos os seus dispositivos. Ficam numa pasta privada da sua conta, só acessível ao PEMPal.</p>
+                            <div id="cloudSyncBoxHeader"></div>
+                        </div>
+                    </div>
                     <div class="relative">
                         <button id="hamburgerBtn" onclick="toggleMenu(event)" class="flex items-center justify-center p-1 rounded-full hover:bg-gray-100 transition focus:outline-none">
                             <span class="material-icons text-gray-700 text-2xl">menu</span>
@@ -983,9 +994,13 @@
            local dispara uma sincronização (falha em silêncio se não houver rede — as
            guias continuam disponíveis localmente).
 
+           Apagar uma guia deixa uma marca (id + data) que também vai para a nuvem, para a
+           guia não voltar a aparecer vinda de outro dispositivo.
+
            Para ligar isto a sério, os campos GOOGLE_CLIENT_ID e MICROSOFT_CLIENT_ID têm
-           de ser preenchidos com credenciais próprias (ver o README). Vazios,
-           os botões ficam desativados e a aplicação funciona exatamente como sem isto.
+           de ser preenchidos com credenciais próprias (ver o README; não são segredos).
+           Um fornecedor sem ID não aparece; sem nenhum, o botão «Entrar» e a caixa da
+           Lista de Guias ficam escondidos e a aplicação funciona exatamente como sem isto.
         ================================================================================ */
         const GOOGLE_CLIENT_ID = '';     // Google Cloud Console → Credenciais → ID de cliente OAuth (Aplicação Web)
         const MICROSOFT_CLIENT_ID = '';  // Microsoft Entra ID → Registos de aplicações → ID da aplicação (cliente)
@@ -993,163 +1008,249 @@
         const CLOUD_LS_KEY = 'pempal.cloud';
 
         const CloudSync = (function(){
-            const estado = { google:{conectado:false,email:null,token:null,fileId:null},
-                              microsoft:{conectado:false,email:null,token:null} };
+            const vazio = () => ({ conectado:false, email:null, token:null, fileId:null, expira:0, lembrado:false });
+            const estado = { google:vazio(), microsoft:vazio(), ultimaSinc:null, erro:null };
             let aSincronizar=false, pendente=false;
             const ouvintes=[];
+            const configurado = { google:!!GOOGLE_CLIENT_ID, microsoft:!!MICROSOFT_CLIENT_ID };
+            const APAGADAS_KEY = 'pempal.cloud.apagadas';
+            const MS_SCOPES = ['Files.ReadWrite.AppFolder','User.Read'];
+            const MSAL_URL = 'https://cdn.jsdelivr.net/npm/@azure/msal-browser@3.30.0/lib/msal-browser.min.js';
+            const GIS_URL = 'https://accounts.google.com/gsi/client';
+            // A sessão acabou (o acesso dura cerca de uma hora): é preciso voltar a entrar.
+            class SessaoTerminada extends Error {}
 
+            // Guarda-se só a conta usada (o e-mail), nunca o acesso: em cada visita volta a pedir-se.
             function carregarEstadoGuardado(){
                 try{
-                    const g=JSON.parse(localStorage.getItem(CLOUD_LS_KEY)||'{}');
-                    if(g.google) estado.google.email=g.google.email;
-                    if(g.microsoft) estado.microsoft.email=g.microsoft.email;
+                    const g=JSON.parse(localStorage.getItem(CLOUD_LS_KEY)||'{}')||{};
+                    if(g.google && configurado.google){ estado.google.email=g.google.email||null; estado.google.lembrado=true; }
+                    if(g.microsoft && configurado.microsoft){ estado.microsoft.email=g.microsoft.email||null; estado.microsoft.lembrado=true; }
                 }catch(e){}
             }
             function guardarEstado(){
                 try{ localStorage.setItem(CLOUD_LS_KEY, JSON.stringify({
-                    google: estado.google.conectado?{email:estado.google.email}:null,
-                    microsoft: estado.microsoft.conectado?{email:estado.microsoft.email}:null
+                    google: estado.google.lembrado?{email:estado.google.email}:null,
+                    microsoft: estado.microsoft.lembrado?{email:estado.microsoft.email}:null
                 })); }catch(e){}
             }
             function avisar(){ ouvintes.forEach(fn=>{ try{ fn(); }catch(e){} }); }
 
+            // Guias apagadas: { id: quando } — vão também para a nuvem.
+            function lerApagadas(){ try{ return JSON.parse(localStorage.getItem(APAGADAS_KEY)||'{}')||{}; }catch(e){ return {}; } }
+            function gravarApagadas(o){ try{ localStorage.setItem(APAGADAS_KEY, JSON.stringify(o)); }catch(e){} }
+            function marcarApagada(id){ const o=lerApagadas(); o[id]=Date.now(); gravarApagadas(o); }
+
+            const scripts = new Map();
             function carregarScript(src){
-                return new Promise((resolve,reject)=>{
-                    if(document.querySelector(`script[src="${src}"]`)) return resolve();
+                if(!scripts.has(src)) scripts.set(src, new Promise((resolve,reject)=>{
                     const s=document.createElement('script'); s.src=src; s.async=true;
-                    s.onload=()=>resolve(); s.onerror=()=>reject(new Error('Não foi possível carregar '+src+'. Verifique a ligação à internet.'));
+                    s.onload=()=>resolve();
+                    s.onerror=()=>{ scripts.delete(src); reject(new Error('não foi possível contactar o serviço. Verifique a ligação à internet')); };
                     document.head.appendChild(s);
-                });
+                }));
+                return scripts.get(src);
             }
+            // Pedido autenticado; um acesso caducado ou recusado (401) dá SessaoTerminada.
+            async function pedir(f, url, opcoes={}){
+                const st=estado[f];
+                if(!st.token || (st.expira && Date.now() > st.expira-60000)) throw new SessaoTerminada();
+                const r=await fetch(url, {...opcoes, headers:{...(opcoes.headers||{}), Authorization:'Bearer '+st.token}});
+                if(r.status===401) throw new SessaoTerminada();
+                return r;
+            }
+            const falhaHttp = (nome, r) => new Error(nome+' respondeu com o erro '+r.status);
 
             /* ---------------- Google Drive (appDataFolder) ---------------- */
+            const G_SCOPE_DRIVE='https://www.googleapis.com/auth/drive.appdata';
             async function googleConectar(){
-                if(!GOOGLE_CLIENT_ID){ alert('A sincronização com o Google Drive ainda não foi configurada nesta instalação do PEMPal (falta o GOOGLE_CLIENT_ID). Consulte o README.'); return; }
-                if(!confirm('As suas guias vão ser copiadas para uma pasta privada da sua conta Google, visível só ao PEMPal.\n\nEsses dados de saúde passam a estar sujeitos às condições e à localização de armazenamento da Google, fora do controlo do PEMPal.\n\nContinuar?')) return;
+                if(!configurado.google) return;
+                const voltar=estado.google.lembrado;
+                if(!voltar && !confirm('As suas guias vão ser copiadas para uma pasta privada da sua conta Google, visível só ao PEMPal.\n\nEsses dados de saúde passam a estar sujeitos às condições e à localização de armazenamento da Google, fora do controlo do PEMPal.\n\nContinuar?')) return;
                 try{
-                    await carregarScript('https://accounts.google.com/gsi/client');
-                    const token = await new Promise((resolve,reject)=>{
+                    await carregarScript(GIS_URL);
+                    const resp = await new Promise((resolve,reject)=>{
                         const cliente = google.accounts.oauth2.initTokenClient({
                             client_id: GOOGLE_CLIENT_ID,
-                            scope: 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.email',
-                            callback: (resp)=> resp.error ? reject(new Error(resp.error)) : resolve(resp.access_token),
+                            scope: G_SCOPE_DRIVE+' https://www.googleapis.com/auth/userinfo.email',
+                            hint: estado.google.email || undefined,
+                            callback: (r)=> r.error ? reject(new Error(r.error_description||r.error)) : resolve(r),
+                            error_callback: (e)=> reject(new Error(e && e.type==='popup_closed' ? 'a janela da Google foi fechada antes de terminar' : (e && e.type==='popup_failed_to_open' ? 'o navegador bloqueou a janela da Google; permita janelas pop-up para este site' : 'erro na janela da Google'))),
                         });
-                        cliente.requestAccessToken();
+                        cliente.requestAccessToken(voltar ? {prompt:''} : {});
                     });
-                    estado.google.token=token; estado.google.conectado=true;
-                    try{
-                        const perfil=await fetch('https://www.googleapis.com/oauth2/v2/userinfo',{headers:{Authorization:'Bearer '+token}}).then(r=>r.json());
-                        estado.google.email=perfil.email||null;
-                    }catch(e){}
-                    guardarEstado(); avisar();
+                    if(!google.accounts.oauth2.hasGrantedAllScopes(resp, G_SCOPE_DRIVE))
+                        throw new Error('não foi dada autorização para guardar as guias no Google Drive (a opção do Drive tem de ficar marcada)');
+                    Object.assign(estado.google, { token:resp.access_token, expira:Date.now()+(Number(resp.expires_in)||3600)*1000, conectado:true, lembrado:true });
+                    try{ const p=await pedir('google','https://www.googleapis.com/oauth2/v2/userinfo').then(r=>r.json()); if(p && p.email) estado.google.email=p.email; }catch(e){}
+                    estado.erro=null; guardarEstado(); avisar();
                     await sincronizar();
-                    alert('Google Drive ligado. As guias foram sincronizadas.');
+                    if(!voltar) alert('Google Drive ligado. As guias foram sincronizadas.');
                 }catch(e){
-                    alert('Não foi possível ligar ao Google Drive: '+e.message);
+                    alert('Não foi possível ligar ao Google Drive: '+e.message+'.');
                 }
             }
             function googleDesligar(){
                 if(estado.google.token){ try{ google.accounts.oauth2.revoke(estado.google.token); }catch(e){} }
-                estado.google={conectado:false,email:null,token:null,fileId:null};
+                estado.google=vazio(); estado.erro=null;
                 guardarEstado(); avisar();
             }
             async function googleAcharFicheiro(){
-                const r=await fetch("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name%3D'"+CLOUD_FILE_NAME+"'&fields=files(id)",
-                    {headers:{Authorization:'Bearer '+estado.google.token}}).then(r=>r.json());
-                return (r.files && r.files[0]) ? r.files[0].id : null;
+                const r=await pedir('google', "https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name%3D'"+CLOUD_FILE_NAME+"'&fields=files(id)");
+                if(!r.ok) throw falhaHttp('O Google Drive', r);
+                const d=await r.json();
+                return (d.files && d.files[0]) ? d.files[0].id : null;
             }
             async function googlePull(){
                 const id = estado.google.fileId || await googleAcharFicheiro();
                 if(!id) return null;
                 estado.google.fileId=id;
-                const r=await fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`,
-                    {headers:{Authorization:'Bearer '+estado.google.token}});
-                if(!r.ok) return null;
-                try{ return await r.json(); }catch(e){ return null; }
+                const r=await pedir('google', 'https://www.googleapis.com/drive/v3/files/'+id+'?alt=media');
+                if(r.status===404){ estado.google.fileId=null; return null; }
+                if(!r.ok) throw falhaHttp('O Google Drive', r);
+                return await r.json();
             }
             async function googlePush(dados){
                 const corpo=JSON.stringify(dados);
                 const id = estado.google.fileId || await googleAcharFicheiro();
                 if(id){
-                    await fetch(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media`,
-                        {method:'PATCH', headers:{Authorization:'Bearer '+estado.google.token,'Content-Type':'application/json'}, body:corpo});
+                    const r=await pedir('google', 'https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',
+                        {method:'PATCH', headers:{'Content-Type':'application/json'}, body:corpo});
+                    if(!r.ok) throw falhaHttp('O Google Drive', r);
                     estado.google.fileId=id;
                 } else {
                     const meta={name:CLOUD_FILE_NAME, parents:['appDataFolder']};
                     const limite='pempalBoundary';
-                    const multipart = `--${limite}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n`+
-                        `--${limite}\r\nContent-Type: application/json\r\n\r\n${corpo}\r\n--${limite}--`;
-                    const r=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',
-                        {method:'POST', headers:{Authorization:'Bearer '+estado.google.token,'Content-Type':`multipart/related; boundary=${limite}`}, body:multipart})
-                        .then(r=>r.json());
-                    estado.google.fileId=r.id;
+                    const multipart = '--'+limite+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n'+
+                        '--'+limite+'\r\nContent-Type: application/json\r\n\r\n'+corpo+'\r\n--'+limite+'--';
+                    const r=await pedir('google', 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',
+                        {method:'POST', headers:{'Content-Type':'multipart/related; boundary='+limite}, body:multipart});
+                    if(!r.ok) throw falhaHttp('O Google Drive', r);
+                    estado.google.fileId=(await r.json()).id;
                 }
             }
 
             /* ---------------- OneDrive (pasta especial "approot") ---------------- */
+            async function msalApp(){
+                await carregarScript(MSAL_URL);
+                if(!window.__msalApp){
+                    const app = new msal.PublicClientApplication({
+                        auth:{ clientId: MICROSOFT_CLIENT_ID, authority:'https://login.microsoftonline.com/consumers', redirectUri: location.origin+location.pathname },
+                        cache:{ cacheLocation:'localStorage' }
+                    });
+                    await app.initialize();
+                    window.__msalApp = app;
+                }
+                return window.__msalApp;
+            }
+            // Acesso ao OneDrive: primeiro em silêncio (a Microsoft renova-o sozinha);
+            // só com interativo=true é que abre a janela de entrada.
+            async function microsoftToken(interativo){
+                const app=await msalApp();
+                const conta=app.getAllAccounts()[0];
+                if(conta){
+                    try{ return await app.acquireTokenSilent({scopes:MS_SCOPES, account:conta}); }
+                    catch(e){ if(!interativo) throw new SessaoTerminada(); }
+                } else if(!interativo) throw new SessaoTerminada();
+                return await app.loginPopup({scopes:MS_SCOPES, loginHint: estado.microsoft.email || undefined});
+            }
+            function usarRespostaMicrosoft(resp){
+                Object.assign(estado.microsoft, {
+                    token:resp.accessToken, expira:resp.expiresOn?new Date(resp.expiresOn).getTime():0,
+                    email:(resp.account && resp.account.username) || estado.microsoft.email, conectado:true, lembrado:true });
+            }
             async function microsoftConectar(){
-                if(!MICROSOFT_CLIENT_ID){ alert('A sincronização com o OneDrive ainda não foi configurada nesta instalação do PEMPal (falta o MICROSOFT_CLIENT_ID). Consulte o README.'); return; }
-                if(!confirm('As suas guias vão ser copiadas para uma pasta privada da sua conta Microsoft, visível só ao PEMPal.\n\nEsses dados de saúde passam a estar sujeitos às condições e à localização de armazenamento da Microsoft, fora do controlo do PEMPal.\n\nContinuar?')) return;
+                if(!configurado.microsoft) return;
+                const voltar=estado.microsoft.lembrado;
+                if(!voltar && !confirm('As suas guias vão ser copiadas para uma pasta privada da sua conta Microsoft, visível só ao PEMPal.\n\nEsses dados de saúde passam a estar sujeitos às condições e à localização de armazenamento da Microsoft, fora do controlo do PEMPal.\n\nContinuar?')) return;
                 try{
-                    await carregarScript('https://alcdn.msauth.net/browser/3.7.0/js/msal-browser.min.js');
-                    if(!window.__msalApp){
-                        window.__msalApp = new msal.PublicClientApplication({
-                            auth:{ clientId: MICROSOFT_CLIENT_ID, authority:'https://login.microsoftonline.com/consumers', redirectUri: location.origin+location.pathname }
-                        });
-                        await window.__msalApp.initialize();
-                    }
-                    const resp = await window.__msalApp.loginPopup({ scopes:['Files.ReadWrite.AppFolder','User.Read'] });
-                    estado.microsoft.token=resp.accessToken; estado.microsoft.email=resp.account && resp.account.username;
-                    estado.microsoft.conectado=true;
-                    guardarEstado(); avisar();
+                    usarRespostaMicrosoft(await microsoftToken(true));
+                    estado.erro=null; guardarEstado(); avisar();
                     await sincronizar();
-                    alert('OneDrive ligado. As guias foram sincronizadas.');
+                    if(!voltar) alert('OneDrive ligado. As guias foram sincronizadas.');
                 }catch(e){
-                    alert('Não foi possível ligar ao OneDrive: '+e.message);
+                    alert('Não foi possível ligar ao OneDrive: '+(e.message||e)+'.');
                 }
             }
             function microsoftDesligar(){
-                estado.microsoft={conectado:false,email:null,token:null};
-                if(window.__msalApp){ try{ const c=window.__msalApp.getAllAccounts()[0]; if(c) window.__msalApp.logoutPopup({account:c}); }catch(e){} }
+                estado.microsoft=vazio(); estado.erro=null;
+                if(window.__msalApp){ try{ window.__msalApp.getAllAccounts().forEach(c=>window.__msalApp.clearCache({account:c})); }catch(e){} }
                 guardarEstado(); avisar();
             }
             async function microsoftPull(){
-                const r=await fetch('https://graph.microsoft.com/v1.0/me/drive/special/approot:/'+CLOUD_FILE_NAME+':/content',
-                    {headers:{Authorization:'Bearer '+estado.microsoft.token}});
-                if(!r.ok) return null;
-                try{ return await r.json(); }catch(e){ return null; }
+                const r=await pedir('microsoft', 'https://graph.microsoft.com/v1.0/me/drive/special/approot:/'+CLOUD_FILE_NAME+':/content');
+                if(r.status===404) return null;
+                if(!r.ok) throw falhaHttp('O OneDrive', r);
+                return await r.json();
             }
             async function microsoftPush(dados){
-                await fetch('https://graph.microsoft.com/v1.0/me/drive/special/approot:/'+CLOUD_FILE_NAME+':/content',
-                    {method:'PUT', headers:{Authorization:'Bearer '+estado.microsoft.token,'Content-Type':'application/json'}, body:JSON.stringify(dados)});
+                const r=await pedir('microsoft', 'https://graph.microsoft.com/v1.0/me/drive/special/approot:/'+CLOUD_FILE_NAME+':/content',
+                    {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(dados)});
+                if(!r.ok) throw falhaHttp('O OneDrive', r);
             }
 
             /* ---------------- Fusão e sincronização ---------------- */
-            function fundir(local, remoto){
+            // Fica a versão mais recente de cada guia; uma guia apagada depois da sua última
+            // alteração sai da lista.
+            function fundir(local, remoto, apagadas){
                 const porId=new Map(local.map(g=>[g.id,g]));
                 (remoto||[]).forEach(g=>{
                     const atual=porId.get(g.id);
-                    if(!atual || (g.updatedAt||0) > (atual.updatedAt||atual.createdAt||0)) porId.set(g.id,g);
+                    if(!atual || (g.updatedAt||g.createdAt||0) > (atual.updatedAt||atual.createdAt||0)) porId.set(g.id,g);
                 });
+                for(const [id,quando] of Object.entries(apagadas||{})){
+                    const g=porId.get(id);
+                    if(g && (g.updatedAt||g.createdAt||0) <= quando) porId.delete(id);
+                }
                 return [...porId.values()];
             }
+            // O ficheiro na nuvem era uma lista de guias; agora é { versao, guias, apagadas }.
+            const lerFicheiro = (d) => Array.isArray(d) ? {guias:d, apagadas:{}} : {guias:(d && d.guias)||[], apagadas:(d && d.apagadas)||{}};
 
             async function sincronizar(){
                 if(!estado.google.conectado && !estado.microsoft.conectado) return;
                 if(aSincronizar){ pendente=true; return; }
                 aSincronizar=true; avisar();
+                const erros=[];
+                const falhou=(f, nome, e)=>{
+                    if(e instanceof SessaoTerminada){
+                        estado[f].conectado=false; estado[f].token=null;
+                        erros.push('a sessão do '+nome+' terminou: carregue em «Entrar» para continuar a sincronizar');
+                    } else erros.push(nome+': '+(e.message||e));
+                };
                 try{
-                    let guias = await GuiaStore.listar();
-                    if(estado.google.conectado){
-                        try{ guias = fundir(guias, await googlePull()); }catch(e){}
-                    }
+                    const fornecedores=[
+                        ['google','Google Drive',googlePull,googlePush],
+                        ['microsoft','OneDrive',microsoftPull,microsoftPush]].filter(([f])=>estado[f].conectado);
                     if(estado.microsoft.conectado){
-                        try{ guias = fundir(guias, await microsoftPull()); }catch(e){}
+                        try{ usarRespostaMicrosoft(await microsoftToken(false)); }catch(e){ falhou('microsoft','OneDrive',e); }
                     }
+                    const local=await GuiaStore.listar();
+                    let guias=local, apagadas=lerApagadas();
+                    const leram=[];
+                    for(const [f,nome,pull] of fornecedores){
+                        if(!estado[f].conectado) continue;
+                        try{
+                            const d=lerFicheiro(await pull());
+                            for(const [id,t] of Object.entries(d.apagadas)) apagadas[id]=Math.max(apagadas[id]||0, t);
+                            guias=fundir(guias, d.guias, {});
+                            leram.push(f);
+                        }catch(e){ falhou(f,nome,e); }
+                    }
+                    guias=fundir(guias, [], apagadas);
+                    gravarApagadas(apagadas);
+                    const ficam=new Set(guias.map(g=>g.id));
+                    for(const g of local) if(!ficam.has(g.id)) await GuiaStore.eliminar(g.id);
                     for(const g of guias) await GuiaStore.guardar(g);
-                    if(estado.google.conectado){ try{ await googlePush(guias); }catch(e){} }
-                    if(estado.microsoft.conectado){ try{ await microsoftPush(guias); }catch(e){} }
-                    estado.ultimaSinc=Date.now(); estado.erro=null;
+                    // Só se escreve num fornecedor que se conseguiu ler: assim nunca se apagam
+                    // na nuvem guias que este dispositivo ainda não tinha recebido.
+                    const ficheiro={versao:2, guias, apagadas};
+                    for(const [f,nome,,push] of fornecedores){
+                        if(!leram.includes(f) || !estado[f].conectado) continue;
+                        try{ await push(ficheiro); }catch(e){ falhou(f,nome,e); }
+                    }
+                    if(!erros.length) estado.ultimaSinc=Date.now();
+                    estado.erro = erros.length ? erros.join('; ') : null;
                 }catch(e){
                     estado.erro=e.message;
                 }finally{
@@ -1158,11 +1259,27 @@
                 }
             }
 
+            // Ao abrir a página: o OneDrive retoma sozinho se a sessão da Microsoft ainda for
+            // válida; o Google pede sempre um clique em «Entrar» (assim exige a Google).
+            async function retomar(){
+                // dentro da janela de entrada da Microsoft não se faz nada
+                if(window.opener && /[#&?](code|error)=/.test(location.hash+location.search)) return;
+                if(!estado.microsoft.lembrado || !configurado.microsoft) return;
+                try{ usarRespostaMicrosoft(await microsoftToken(false)); avisar(); await sincronizar(); }
+                catch(e){ avisar(); }
+            }
+            // Carrega antes de tempo o que a janela de entrada precisa, para o navegador não a bloquear.
+            function preparar(){
+                if(configurado.google) carregarScript(GIS_URL).catch(()=>{});
+                if(configurado.microsoft) msalApp().catch(()=>{});
+            }
+
             carregarEstadoGuardado();
 
             return {
                 get google(){ return {...estado.google, token:undefined}; },
                 get microsoft(){ return {...estado.microsoft, token:undefined}; },
+                get configurado(){ return {...configurado}; },
                 get aSincronizar(){ return aSincronizar; },
                 get ultimaSinc(){ return estado.ultimaSinc; },
                 get erro(){ return estado.erro; },
@@ -1172,8 +1289,12 @@
                 desligarGoogle: googleDesligar,
                 conectarMicrosoft: microsoftConectar,
                 desligarMicrosoft: microsoftDesligar,
+                marcarApagada,
+                retomar,
+                preparar,
                 syncNow(){ if(this.ligado) sincronizar(); },
                 _fundir: fundir,   // exposto só para os testes automáticos exercitarem a fusão isoladamente
+                _lerFicheiro: lerFicheiro,
             };
         })();
 
@@ -1460,7 +1581,7 @@
             const ch=btn.querySelector('.about-chevron');
             if(ch) ch.style.transform = abrir ? 'rotate(180deg)' : '';
         }
-        function toggleMenu(e){ e.stopPropagation(); document.getElementById('hamburgerMenu').classList.toggle('hidden'); }
+        function toggleMenu(e){ e.stopPropagation(); document.getElementById('cloudMenu').classList.add('hidden'); document.getElementById('hamburgerMenu').classList.toggle('hidden'); }
 
         /* ===== Contador de caracteres nas notas ===========================================
            Os campos de notas (do fármaco, gerais e da revisão de listas) têm limite de 260
@@ -1497,6 +1618,8 @@
             if(!editavel) e.preventDefault();
         });
         document.addEventListener('click', e=>{ const m=document.getElementById('hamburgerMenu'),b=document.getElementById('hamburgerBtn');
+            if(!m.classList.contains('hidden') && !m.contains(e.target) && !b.contains(e.target)) m.classList.add('hidden'); });
+        document.addEventListener('click', e=>{ const m=document.getElementById('cloudMenu'),b=document.getElementById('cloudBtn');
             if(!m.classList.contains('hidden') && !m.contains(e.target) && !b.contains(e.target)) m.classList.add('hidden'); });
 
         /* ===== FAQ ===== */
@@ -2040,30 +2163,74 @@
 
         /* ===== Lista de Guias ===== */
         function renderCloudSyncBox(){
-            const box=document.getElementById('cloudSyncBox');
-            if(!box) return;
+            const cfg=CloudSync.configurado, algum=cfg.google||cfg.microsoft;
             const g=CloudSync.google, m=CloudSync.microsoft;
             const linha=(nome, info, onConectar, onDesligar, cor)=>{
                 if(info.conectado){
                     return `<div class="flex items-center justify-between gap-2 py-1">
                         <span><span class="material-icons text-sm align-middle ${cor}">cloud_done</span>
                               <strong>${nome}</strong> ligado${info.email?` — ${escapeHtml(info.email)}`:''}</span>
-                        <button onclick="${onDesligar}()" class="text-[10px] font-bold text-red-500 hover:underline">Desligar</button>
+                        <button onclick="${onDesligar}()" class="text-[10px] font-bold text-red-500 hover:underline">Sair</button>
+                    </div>`;
+                }
+                if(info.lembrado){
+                    return `<div class="flex items-center justify-between gap-2 py-1">
+                        <span><span class="material-icons text-sm align-middle text-amber-500">cloud_off</span>
+                              ${nome}${info.email?` — ${escapeHtml(info.email)}`:''}</span>
+                        <span class="flex gap-2 shrink-0">
+                            <button onclick="${onConectar}()" class="text-[10px] font-bold text-orange-primary hover:underline">Entrar</button>
+                            <button onclick="${onDesligar}()" class="text-[10px] font-bold text-gray-400 hover:underline">Sair</button>
+                        </span>
                     </div>`;
                 }
                 return `<div class="flex items-center justify-between gap-2 py-1">
                     <span><span class="material-icons text-sm align-middle text-gray-300">cloud_off</span> ${nome}</span>
-                    <button onclick="${onConectar}()" class="text-[10px] font-bold text-orange-primary hover:underline">Ligar</button>
+                    <button onclick="${onConectar}()" class="text-[10px] font-bold text-orange-primary hover:underline">Entrar</button>
                 </div>`;
             };
             let estadoLinha='';
             if(CloudSync.aSincronizar) estadoLinha='<div class="text-[10px] text-gray-400 mt-1">A sincronizar…</div>';
             else if(CloudSync.erro) estadoLinha=`<div class="text-[10px] text-red-500 mt-1">Falha na última sincronização: ${escapeHtml(CloudSync.erro)}. As guias continuam disponíveis neste dispositivo.</div>`;
             else if(CloudSync.ultimaSinc) estadoLinha=`<div class="text-[10px] text-emerald-600 mt-1">Sincronizado às ${new Date(CloudSync.ultimaSinc).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})}</div>`;
-            box.innerHTML = `<div class="font-bold text-[10px] uppercase tracking-wide text-gray-400 mb-1">Sincronização na nuvem (opcional)</div>`
-                + linha('Google Drive', g, 'CloudSync.conectarGoogle', 'CloudSync.desligarGoogle', 'text-emerald-600')
-                + linha('OneDrive', m, 'CloudSync.conectarMicrosoft', 'CloudSync.desligarMicrosoft', 'text-blue-600')
-                + estadoLinha;
+            const conteudo = algum ? (`<div class="font-bold text-[10px] uppercase tracking-wide text-gray-400 mb-1">Sincronização na nuvem (opcional)</div>`
+                + (cfg.google ? linha('Google Drive', g, 'CloudSync.conectarGoogle', 'CloudSync.desligarGoogle', 'text-emerald-600') : '')
+                + (cfg.microsoft ? linha('OneDrive', m, 'CloudSync.conectarMicrosoft', 'CloudSync.desligarMicrosoft', 'text-blue-600') : '')
+                + estadoLinha) : '';
+            for(const id of ['cloudSyncBox','cloudSyncBoxHeader']){
+                const box=document.getElementById(id);
+                if(box) box.innerHTML=conteudo;
+            }
+            const caixa=document.getElementById('cloudSyncBox');
+            if(caixa) caixa.classList.toggle('hidden', !algum);
+            atualizarBotaoNuvem();
+        }
+        // Botão «Entrar» do cabeçalho: escondido se nenhum fornecedor estiver configurado.
+        function atualizarBotaoNuvem(){
+            const btn=document.getElementById('cloudBtn');
+            if(!btn) return;
+            const cfg=CloudSync.configurado;
+            if(!(cfg.google||cfg.microsoft)){ btn.classList.add('hidden'); btn.classList.remove('inline-flex'); return; }
+            btn.classList.remove('hidden'); btn.classList.add('inline-flex');
+            const g=CloudSync.google, m=CloudSync.microsoft;
+            let icone='login', texto='Entrar', cor='text-gray-700', dica='Entrar com a conta Google ou Microsoft para ter as guias em todos os seus dispositivos';
+            if(CloudSync.aSincronizar){ icone='sync'; texto='A sincronizar…'; }
+            else if(g.conectado||m.conectado){
+                icone='cloud_done'; texto='Sincronizado'; cor='text-emerald-600';
+                dica='Guias sincronizadas com '+[g.conectado&&(g.email||'Google Drive'), m.conectado&&(m.email||'OneDrive')].filter(Boolean).join(' e ');
+                if(CloudSync.erro){ icone='cloud_off'; texto='Entrar'; cor='text-red-500'; dica=CloudSync.erro; }
+            }
+            else if(g.lembrado||m.lembrado){ dica='Carregue para voltar a entrar e sincronizar as guias'; }
+            const ic=document.getElementById('cloudBtnIcon');
+            ic.textContent=icone; ic.className='material-icons text-lg '+cor;
+            document.getElementById('cloudBtnText').textContent=texto;
+            btn.title=dica;
+        }
+        function toggleCloudMenu(e){
+            e.stopPropagation();
+            document.getElementById('hamburgerMenu').classList.add('hidden');
+            renderCloudSyncBox();
+            CloudSync.preparar();
+            document.getElementById('cloudMenu').classList.toggle('hidden');
         }
         CloudSync.aoMudar(()=>{
             renderCloudSyncBox();
@@ -2075,6 +2242,7 @@
             document.getElementById('hamburgerMenu').classList.add('hidden');
             showView('guidesListView');
             renderCloudSyncBox();
+            CloudSync.preparar();
             await renderGuidesListOnly();
         }
         async function renderGuidesListOnly(){
@@ -2132,8 +2300,12 @@
         }
 
         async function deleteGuide(g){
-            if(!confirm('Eliminar esta guia deste dispositivo?\n\nSe não tiver uma exportação, não há como a recuperar.')) return;
+            const pergunta = CloudSync.ligado
+                ? 'Eliminar esta guia deste dispositivo e da nuvem?\n\nSe não tiver uma exportação, não há como a recuperar.'
+                : 'Eliminar esta guia deste dispositivo?\n\nSe não tiver uma exportação, não há como a recuperar.';
+            if(!confirm(pergunta)) return;
             await GuiaStore.eliminar(g.id);
+            CloudSync.marcarApagada(g.id);
             if(currentGuideListId===g.id) currentGuideListId=null;
             openGuidesList();
             CloudSync.syncNow();
@@ -3209,6 +3381,7 @@
             showMedsDate();
             GuiaStore.init();   // arranca o armazenamento local das guias (IndexedDB → localStorage → memória)
             updateLoginUI(); renderTable(); setupPwaManifest();
+            renderCloudSyncBox(); CloudSync.retomar();
             // A página inicial é sempre uma guia terapêutica em branco.
             startNewGuide();
             // Se o endereço pedir uma guia (?guia=CÓDIGO ou .../CÓDIGO), procura-a nas guias

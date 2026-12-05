@@ -14,24 +14,57 @@ abrir. Não há registo nem sessões: todas as análises estão acessíveis a to
 
 ## Sincronização opcional na nuvem
 
-Na Lista de Guias, é possível ligar sincronização com o Google Drive ou o OneDrive.
-Continua a não haver servidor: a autenticação e a leitura/escrita fazem-se
-diretamente entre o navegador e a conta do médico, numa pasta privada que só o
-PEMPal acede.
+O botão **Entrar**, ao lado do menu, e a caixa da Lista de Guias ligam a sincronização
+com o Google Drive ou o OneDrive. Continua a não haver servidor: a autenticação e a
+leitura/escrita fazem-se diretamente entre o navegador e a conta do médico, num único
+ficheiro (`pempal-guias.json`) numa pasta privada da conta, a que só o PEMPal acede.
 
-**Nesta versão a sincronização está desligada**: os botões ficam inativos e a
-aplicação funciona exatamente como sem ela. Para a ligar é preciso registar uma
-aplicação própria em cada plataforma e preencher dois campos no `pempal.html`
-(logo a seguir ao comentário «CloudSync»):
+- Cada guia fica na versão mais recente; uma guia apagada não volta a aparecer vinda
+  de outro dispositivo (a marca de «apagada» também vai para a nuvem).
+- Só se escreve na nuvem depois de a ler, para nunca apagar guias que este dispositivo
+  ainda não tinha recebido.
+- O acesso dura cerca de uma hora. O OneDrive renova-o sozinho; no Google, quando
+  acaba, o botão volta a dizer «Entrar» e basta um clique (sem novas perguntas).
+- Fica guardado só o e-mail da conta usada, nunca a palavra-passe nem o acesso.
 
-- `GOOGLE_CLIENT_ID` — um ID de cliente OAuth do tipo «Aplicação Web», criado na
-  Google Cloud Console, com o endereço do site nas origens JavaScript autorizadas.
-  O PEMPal pede só acesso à pasta privada da aplicação (`drive.appdata`) e ao
-  e-mail da conta.
-- `MICROSOFT_CLIENT_ID` — o ID de uma aplicação registada no Microsoft Entra ID,
-  para contas pessoais, com o endereço completo do `pempal.html` como URI de
-  redirecionamento de «aplicação de página única». O PEMPal pede só acesso à
-  pasta da aplicação (`Files.ReadWrite.AppFolder`).
+Um fornecedor só aparece quando o seu ID de cliente está preenchido no `pempal.html`
+(logo a seguir ao comentário «CloudSync»). Sem nenhum, o botão e a caixa ficam
+escondidos. Os IDs de cliente **não são segredos**: identificam a aplicação e ficam
+visíveis no código de qualquer site que use estes serviços.
+
+### Google Drive — `GOOGLE_CLIENT_ID` (grátis)
+
+Os dois acessos pedidos (`drive.appdata`, a pasta privada da aplicação, e o e-mail)
+são «não sensíveis» para a Google: não é preciso verificação da aplicação.
+
+1. Em https://console.cloud.google.com criar um projeto (por exemplo «PEMPal»).
+2. **APIs e serviços → Biblioteca**: ativar a **Google Drive API**.
+3. **Google Auth Platform** (ou «Ecrã de consentimento OAuth»): tipo de utilizador
+   **Externo**; nome da aplicação «PEMPal»; e-mail de apoio; domínio autorizado
+   `pempal.pages.dev`; nos acessos (*Data access*) acrescentar
+   `.../auth/drive.appdata` e `.../auth/userinfo.email`.
+4. Em **Público** (*Audience*) carregar em **Publicar aplicação** (*Publish app*):
+   em «Teste» só entram 100 contas escritas à mão e a autorização caduca a cada 7 dias.
+5. **Clientes → Criar cliente**: tipo **Aplicação Web**; em **Origens JavaScript
+   autorizadas** pôr `https://pempal.pages.dev` (sem barra no fim). Não é preciso URI
+   de redirecionamento.
+6. Copiar o **ID de cliente** (termina em `.apps.googleusercontent.com`) para
+   `GOOGLE_CLIENT_ID`.
+
+### OneDrive — `MICROSOFT_CLIENT_ID`
+
+Desde 2024 a Microsoft só deixa registar aplicações dentro de um diretório
+(*tenant*) do Microsoft Entra. Com uma conta pessoal, o diretório cria-se ao abrir uma
+conta Azure gratuita, que pode pedir um cartão para confirmar a identidade.
+
+1. Em https://entra.microsoft.com → **Registos de aplicações → Novo registo**.
+2. Tipos de conta: **Apenas contas Microsoft pessoais**.
+3. URI de redirecionamento: plataforma **Aplicação de página única (SPA)**, endereço
+   `https://pempal.pages.dev/pempal` (é o endereço em que a Cloudflare serve o
+   `pempal.html`).
+4. **Permissões de API**: Microsoft Graph, permissões delegadas
+   `Files.ReadWrite.AppFolder` e `User.Read`.
+5. Copiar o **ID da aplicação (cliente)** para `MICROSOFT_CLIENT_ID`.
 
 ## Onde ficam as guias
 

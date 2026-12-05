@@ -417,6 +417,38 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
   const r2 = await abrirEm('https://exemplo.pt/pempal.html/AB3K7Q');
   t('links antigos .../CÓDIGO continuam a ser lidos', r2.pesquisa === 'AB3K7Q');
   t('link da guia usa ?guia=', r1.w.buildGuideLink('AB3K7Q') === 'https://pempal.pages.dev/pempal?guia=AB3K7Q');
+
+  secao('21. Entrar / sincronização na nuvem');
+  {
+    // sem IDs de cliente: nada à vista
+    const d = r1.w.document;
+    t('botão «Entrar» existe junto ao menu', !!d.getElementById('cloudBtn') && d.getElementById('cloudBtn').closest('header') !== null);
+    t('sem IDs, o botão «Entrar» fica escondido', d.getElementById('cloudBtn').classList.contains('hidden'));
+    t('sem IDs, a caixa da Lista de Guias fica escondida', d.getElementById('cloudSyncBox').classList.contains('hidden'));
+    // com o ID da Google preenchido
+    const htmlG = html.replace("const GOOGLE_CLIENT_ID = '';", "const GOOGLE_CLIENT_ID = 'teste.apps.googleusercontent.com';");
+    const avisos = [];
+    const dg = new JSDOM(htmlG, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://pempal.pages.dev/pempal',
+      beforeParse(w) { w.alert = (m) => avisos.push(String(m)); } });
+    await new Promise((r) => setTimeout(r, 300));
+    const b = dg.window.document.getElementById('cloudBtn');
+    t('com o ID da Google, o botão «Entrar» aparece', !b.classList.contains('hidden') && dg.window.document.getElementById('cloudBtnText').textContent === 'Entrar');
+    b.dispatchEvent(new dg.window.MouseEvent('click', { bubbles: true }));
+    const menu = dg.window.document.getElementById('cloudMenu');
+    t('carregar em «Entrar» abre o menu da nuvem', !menu.classList.contains('hidden'));
+    t('o menu mostra o Google Drive e não o OneDrive (sem ID)', /Google Drive/.test(menu.textContent) && !/OneDrive/.test(menu.textContent));
+    dg.window.document.body.dispatchEvent(new dg.window.MouseEvent('click', { bubbles: true }));
+    t('clicar fora fecha o menu da nuvem', menu.classList.contains('hidden'));
+    // fusão: guias apagadas não voltam
+    const CS = r1.w.eval('CloudSync');
+    const a = { id: 'a', createdAt: 1, updatedAt: 10 }, b2 = { id: 'b', createdAt: 1, updatedAt: 30 };
+    const fundidas = CS._fundir([a], [b2], { a: 20, b: 20 }).map((g) => g.id);
+    t('guia apagada depois da última alteração sai', !fundidas.includes('a'));
+    t('guia alterada depois de apagada fica', fundidas.includes('b'));
+    t('fica a versão mais recente de cada guia', CS._fundir([{ id: 'x', updatedAt: 5, v: 1 }], [{ id: 'x', updatedAt: 9, v: 2 }], {})[0].v === 2);
+    t('o ficheiro antigo da nuvem (só uma lista) continua a ser lido', CS._lerFicheiro([a]).guias.length === 1 && Object.keys(CS._lerFicheiro([a]).apagadas).length === 0);
+    t('a biblioteca da Microsoft vem de um endereço que existe (jsDelivr)', /cdn\.jsdelivr\.net\/npm\/@azure\/msal-browser@3\./.test(html) && !/alcdn\.msauth\.net/.test(html));
+  }
 })().catch((e) => { fail++; console.log('  ✗ secção 20 deu erro: ' + e.message); }).then(() => {
   console.log(`\n${'='.repeat(46)}\n${ok} verificações passaram, ${fail} falharam\n${'='.repeat(46)}`);
   process.exit(fail ? 1 : 0);
