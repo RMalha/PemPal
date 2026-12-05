@@ -387,6 +387,17 @@ secao('19. Equivalências: revisão de potência');
   t('pravastatina 10 mg e rosuvastatina 40 mg + ezetimiba não têm equivalente', !E['pravastatina@10'] && !E['rosuvastatina + ezetimiba@40']);
 }
 
+secao('19b. Gravidade das interações (DDInter, 14 grupos ATC)');
+{
+  const S = G('INTER_SUBST'), P = G('INTER_PAIRS');
+  const nivel = (a, b) => { const i = S.indexOf(a), j = S.indexOf(b); const p = P.find((q) => (q[0] === i && q[1] === j) || (q[0] === j && q[1] === i)); return p ? p[2] : null; };
+  t('digoxina + amiodarona é grave', nivel('digoxina', 'amiodarona') === 0);
+  t('sertralina + tramadol é grave', nivel('sertralina', 'tramadol') === 0);
+  t('lisinopril + espironolactona é grave', nivel('lisinopril', 'espironolactona') === 0);
+  t('sildenafil + nitratos é grave', ['dinitrato de isossorbida', 'mononitrato de isossorbida', 'nitroglicerina'].every((n) => nivel('sildenafil', n) === 0));
+  t('menos de metade dos pares sem gravidade', P.filter((p) => p[2] === 3).length / P.length < 0.5);
+}
+
 secao('20. Endereço da página e link da guia');
 // Abre a página num endereço e devolve, ao fim de um instante, os avisos (alert) e o campo de pesquisa.
 const abrirEm = (url) => new Promise((resolve) => {

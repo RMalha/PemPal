@@ -107,11 +107,15 @@ Os dados estão embebidos no `pempal.html` e vêm de `dados-fonte/Interações/I
 | `Interações`  | a descrição de cada interação (191 541 linhas) | DrugBank 5.1, via Kaggle e Mendeley Data |
 | `Interações2` | a gravidade: Major, Moderada ou Minor (175 201 linhas) | DDInter |
 
-As descrições reduzem-se a 86 frases-tipo, traduzidas em `INTER_TMPL`. Um par que só
-existe na folha das descrições fica com gravidade «Não classificada». Isto acontece em
-cerca de 6 em cada 10 pares, porque os ficheiros do DDInter que foram descarregados
-cobrem só oito grupos ATC (A, B, D, H, L, P, R e V): um par de dois fármacos
-cardiovasculares, ou de dois do sistema nervoso, em regra não tem gravidade atribuída.
+As descrições reduzem-se a 86 frases-tipo, traduzidas em `INTER_TMPL`.
+
+A gravidade vem do DDInter, um ficheiro por grupo ATC (`dados-fonte/Interações/ddinter_downloads_code_<letra>.csv`).
+A página de download do DDInter só mostra oito (A, B, D, H, L, P, R e V); os outros seis
+(C, G, J, M, N e S) estão no mesmo endereço e foram descarregados a 2026-12-05. Com os 14,
+7493 pares que estavam «Não classificada» passaram a ter gravidade (1730 graves, entre eles
+digoxina + amiodarona, sertralina + tramadol e lisinopril + espironolactona). Continuam sem
+gravidade 46% dos pares: os que o DDInter não tem ou classifica como «Unknown». A gravidade
+nunca é deduzida do texto da descrição.
 
 **Correções feitas à origem (dezembro de 2026):**
 
@@ -131,7 +135,8 @@ cardiovasculares, ou de dois do sistema nervoso, em regra não tem gravidade atr
   de uma associação em dose fixa.
 
 Para ligar mais fármacos, acrescenta-se o nome a `novas` e a `nomes` em
-`tools/interacoes-nomes.json` e corre-se:
+`tools/interacoes-nomes.json` e corre-se o programa abaixo. O mesmo programa dá a
+gravidade do DDInter a todos os pares que ainda estejam «Não classificada»:
 
 ```
 node tools/ligar-interacoes.js --dry-run    # mostra o que mudaria

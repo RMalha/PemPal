@@ -17,6 +17,12 @@
  *   - o que já estava preenchido nunca é alterado.
  * Pode correr-se as vezes que for preciso: à segunda já não há nada a acrescentar.
  *
+ * Depois disso, qualquer par (de qualquer substância) que esteja «Não classificada»
+ * recebe a gravidade mais alta que lhe dão os ficheiros do DDInter que estiverem em
+ * dados-fonte/Interações (ddinter_downloads_code_<letra>.csv, um por grupo ATC; a origem
+ * de cada ficheiro está em DDInter_origem.txt). Também aqui nada do que já estava
+ * preenchido é alterado.
+ *
  * A pasta dados-fonte não vai para o GitHub, por isso este programa só corre
  * no computador onde esses ficheiros estão.
  */
@@ -28,7 +34,8 @@ const path = require('path');
 const RAIZ = path.join(__dirname, '..');
 const HTML_FILE = path.join(RAIZ, 'pempal.html');
 const CONFIG = path.join(__dirname, 'interacoes-nomes.json');
-const ORIGEM = path.join(RAIZ, 'dados-fonte', 'Interações', 'InteraçõesNovo.xlsx');
+const PASTA_ORIGEM = path.join(RAIZ, 'dados-fonte', 'Interações');
+const ORIGEM = path.join(PASTA_ORIGEM, 'InteraçõesNovo.xlsx');
 const NIVEL = { major: 0, moderate: 1, minor: 2 }; // 3 = «Não classificada»
 
 function lerConst(html, name) {
@@ -50,6 +57,22 @@ function padraoDaFrase(texto, d1, d2) {
   let o = texto;
   for (const [nome, marca] of subs) o = o.replace(new RegExp(escRe(nome), 'g'), marca);
   return o;
+}
+
+// Lê um CSV simples (campos separados por vírgulas, com aspas quando o nome tem vírgula).
+function lerCsv(texto) {
+  return texto.split(/\r?\n/).filter(Boolean).map((l) => {
+    const o = []; let cur = '', aspas = false;
+    for (let i = 0; i < l.length; i++) {
+      const ch = l[i];
+      if (aspas) {
+        if (ch === '"' && l[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') aspas = false; else cur += ch;
+      } else if (ch === '"') aspas = true;
+      else if (ch === ',') { o.push(cur); cur = ''; } else cur += ch;
+    }
+    o.push(cur);
+    return o;
+  });
 }
 
 function main() {
@@ -162,7 +185,36 @@ function main() {
     }
   }
 
+  // Gravidades do DDInter para todos os pares que continuam «Não classificada».
+  const ficheirosDDI = fs.readdirSync(PASTA_ORIGEM).filter((f) => /^ddinter_downloads_code_[A-Z]\.csv$/i.test(f)).sort();
+  const nivelDDI = new Map(); // chave -> gravidade mais alta
+  for (const f of ficheirosDDI) {
+    const linhas = lerCsv(fs.readFileSync(path.join(PASTA_ORIGEM, f), 'utf8'));
+    if (linhas[0].join(',') !== 'DDInterID_A,Drug_A,DDInterID_B,Drug_B,Level') throw new Error(`${f}: colunas inesperadas (${linhas[0].join(', ')})`);
+    for (const r of linhas.slice(1)) {
+      if (r.length !== 5) throw new Error(`${f}: linha com ${r.length} colunas: ${r.join(',')}`);
+      const lv = NIVEL[r[4].trim().toLowerCase()];
+      if (lv === undefined) continue; // «Unknown»
+      const o1 = donos.get(r[1].trim().toLowerCase()), o2 = donos.get(r[3].trim().toLowerCase());
+      if (!o1 || !o2) continue;
+      for (const [i] of o1) for (const [j] of o2) {
+        if (i === j) continue;
+        const k = chave(i, j);
+        if (!nivelDDI.has(k) || lv < nivelDDI.get(k)) nivelDDI.set(k, lv);
+      }
+    }
+  }
+  const nGravDDI = [0, 0, 0];
+  for (const p of PAIRS) {
+    if (p[2] !== 3) continue;
+    const lv = nivelDDI.get(chave(p[0], p[1]));
+    if (lv !== undefined) { p[2] = lv; nGravDDI[lv]++; }
+  }
+  const totalGravDDI = nGravDDI[0] + nGravDDI[1] + nGravDDI[2];
+
   console.log(`\nPares novos: ${nNovos} | pares que ganharam descrição: ${nDesc} | pares que ganharam gravidade: ${nGrav}`);
+  console.log(`Ficheiros do DDInter lidos (${ficheirosDDI.length}): ${ficheirosDDI.map((f) => f.slice(-5, -4)).join(' ') || 'nenhum'}`);
+  console.log(`Pares «Não classificada» que ganharam gravidade do DDInter: ${totalGravDDI} (grave ${nGravDDI[0]}, moderada ${nGravDDI[1]}, ligeira ${nGravDDI[2]})`);
   for (const [i, n] of [...porSubst.entries()].sort((x, y) => SUBST[x[0]].localeCompare(SUBST[y[0]], 'pt'))) {
     console.log(`  ${SUBST[i]}: +${n.novos} pares, +${n.descricao} descrições, +${n.gravidade} gravidades`);
   }
@@ -172,7 +224,10 @@ function main() {
   }
   console.log(`\nTotal: ${SUBST.length} substâncias com interações, ${PAIRS.length} pares.`);
 
-  if (!nNovos && !nDesc && !nGrav) { console.log('Nada a acrescentar.'); return; }
+  const semGrav = PAIRS.filter((p) => p[2] === 3).length;
+  console.log(`Pares ainda sem gravidade: ${semGrav} de ${PAIRS.length} (${(100 * semGrav / PAIRS.length).toFixed(1)}%).`);
+
+  if (!nNovos && !nDesc && !nGrav && !totalGravDDI) { console.log('Nada a acrescentar.'); return; }
   if (dryRun) { console.log('--dry-run: nada foi escrito.'); return; }
 
   html = escreverConst(html, 'INTER_SUBST', SUBST);
