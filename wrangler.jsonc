@@ -1,0 +1,12 @@
+// Configuração para publicar o PEMPal na Cloudflare (Workers, só ficheiros estáticos).
+// A Cloudflare lê este ficheiro sempre que o repositório muda e publica o site.
+// "name" tem de ser igual ao nome do projeto no painel da Cloudflare.
+// O que é publicado: só o index.html e o pempal.html (ver o ficheiro .assetsignore).
+{
+  "name": "pempal",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./",
+    "not_found_handling": "404-page"
+  }
+}
