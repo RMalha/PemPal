@@ -420,13 +420,19 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
 
   secao('21. Entrar / sincronização na nuvem');
   {
+    // o ID da Google está preenchido; o da Microsoft ainda não
+    t('o ID de cliente da Google está preenchido', /const GOOGLE_CLIENT_ID = '\d+-[a-z0-9]+\.apps\.googleusercontent\.com';/.test(html));
     // sem IDs de cliente: nada à vista
-    const d = r1.w.document;
+    const htmlSem = html.replace(/const GOOGLE_CLIENT_ID = '[^']*';/, "const GOOGLE_CLIENT_ID = '';").replace(/const MICROSOFT_CLIENT_ID = '[^']*';/, "const MICROSOFT_CLIENT_ID = '';");
+    const ds = new JSDOM(htmlSem, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://pempal.pages.dev/pempal',
+      beforeParse(w) { w.alert = () => {}; } });
+    await new Promise((r) => setTimeout(r, 300));
+    const d = ds.window.document;
     t('botão «Entrar» existe junto ao menu', !!d.getElementById('cloudBtn') && d.getElementById('cloudBtn').closest('header') !== null);
     t('sem IDs, o botão «Entrar» fica escondido', d.getElementById('cloudBtn').classList.contains('hidden'));
     t('sem IDs, a caixa da Lista de Guias fica escondida', d.getElementById('cloudSyncBox').classList.contains('hidden'));
-    // com o ID da Google preenchido
-    const htmlG = html.replace("const GOOGLE_CLIENT_ID = '';", "const GOOGLE_CLIENT_ID = 'teste.apps.googleusercontent.com';");
+    // com o ID da Google preenchido (o da página) e sem o da Microsoft
+    const htmlG = html.replace(/const MICROSOFT_CLIENT_ID = '[^']*';/, "const MICROSOFT_CLIENT_ID = '';");
     const avisos = [];
     const dg = new JSDOM(htmlG, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://pempal.pages.dev/pempal',
       beforeParse(w) { w.alert = (m) => avisos.push(String(m)); } });
