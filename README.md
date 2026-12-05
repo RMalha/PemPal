@@ -1,0 +1,268 @@
+# PEMPal
+
+Guia terapêutica em ficheiro único, para médicos e para quem toma a medicação.
+
+## O que é
+
+Um `pempal.html` autónomo: base de medicamentos do Infarmed, interações,
+critérios STOPP/START v.3, equivalências de preço, associações em dose fixa,
+leitura de caixas por fotografia (OCR) e horário imprimível com QR code.
+
+**Sem servidor, sem contas, sem instalação.** Abre-se o ficheiro — publicado num
+site, enviado por email ou guardado no disco — e está tudo disponível para quem o
+abrir. Não há registo nem sessões: todas as análises estão acessíveis a toda a gente.
+
+## Sincronização opcional na nuvem
+
+Na Lista de Guias, é possível ligar sincronização com o Google Drive ou o OneDrive.
+Continua a não haver servidor: a autenticação e a leitura/escrita fazem-se
+diretamente entre o navegador e a conta do médico, numa pasta privada que só o
+PEMPal acede.
+
+**Nesta versão a sincronização está desligada**: os botões ficam inativos e a
+aplicação funciona exatamente como sem ela. Para a ligar é preciso registar uma
+aplicação própria em cada plataforma e preencher dois campos no `pempal.html`
+(logo a seguir ao comentário «CloudSync»):
+
+- `GOOGLE_CLIENT_ID` — um ID de cliente OAuth do tipo «Aplicação Web», criado na
+  Google Cloud Console, com o endereço do site nas origens JavaScript autorizadas.
+  O PEMPal pede só acesso à pasta privada da aplicação (`drive.appdata`) e ao
+  e-mail da conta.
+- `MICROSOFT_CLIENT_ID` — o ID de uma aplicação registada no Microsoft Entra ID,
+  para contas pessoais, com o endereço completo do `pempal.html` como URI de
+  redirecionamento de «aplicação de página única». O PEMPal pede só acesso à
+  pasta da aplicação (`Files.ReadWrite.AppFolder`).
+
+## Onde ficam as guias
+
+No dispositivo de quem as grava — IndexedDB do navegador, ou `localStorage` quando o
+ficheiro é aberto directamente (`file://`). **Nunca são enviadas para lado nenhum.**
+
+Cada guia é identificada por um nome à escolha (*"IC + FA, idoso"*, *"esquema
+pós-alta"*): não se pede nome nem nº de utente de ninguém.
+
+Como não há cópia em servidor, `Exportar` na Lista de Guias é a única cópia de
+segurança — e a forma de levar as guias para outro computador, com `Importar`.
+
+## Publicar no GitHub Pages
+
+É um site estático — não há servidor, base de dados nem variáveis de ambiente.
+
+```bash
+git remote add origin https://github.com/UTILIZADOR/pempal.git
+git branch -M main
+git push -u origin main
+```
+
+Depois, no repositório: **Settings → Pages → Source: Deploy from a branch →
+`main` / `(root)` → Save**. Ao fim de 1–2 minutos fica em
+`https://UTILIZADOR.github.io/pempal/`.
+
+O `index.html` redireciona para o `pempal.html`; o `.nojekyll` evita o
+pré-processamento do Jekyll. Numa conta gratuita o repositório tem de ser público
+(o código fica visível; dados de doentes não existem no servidor).
+
+### Verificar depois de publicar
+
+1. A página abre e a tabela de fármacos responde.
+2. Adicionar dois ou três fármacos e correr **Analisar Guia**.
+3. Abrir **Dados clínicos** e confirmar que os campos irrelevantes estão desactivados.
+4. **Guardar** uma guia, recarregar a página (F5) e confirmar que continua na Lista de Guias.
+5. **Exportar** e **Importar** o ficheiro de guias.
+6. No telemóvel: a leitura de caixas por fotografia (exige HTTPS, que o Pages dá).
+7. A instalação como aplicação (PWA) — o manifesto é gerado como blob; se o browser
+   não oferecer "Instalar", é o ponto a rever primeiro.
+
+Também funciona aberto directamente do disco (`file://`) ou enviado por email:
+nesse caso as guias ficam em `localStorage` em vez de IndexedDB.
+
+## Atualizar a base do Infarmed
+
+Os dados estão embebidos no `pempal.html` e vêm do `allPackages.xls`, o ficheiro
+que o botão de exportação da Pesquisa do Medicamento do Infarmed descarrega.
+
+```
+npm install
+npm run atualizar-base                                  # descarrega e atualiza
+node tools/update-infarmed.js --dry-run                 # só compara, não escreve
+node tools/update-infarmed.js --file allPackages.xls    # usa um ficheiro já descarregado
+```
+
+O programa compara a base nova com a que está no `pempal.html`. Se forem iguais,
+não mexe em nada. Se a nova for muito mais pequena do que a atual, ou se faltarem
+as colunas dos preços, pára sem escrever. Cada alteração fica numa linha de
+`tools/registo-infarmed.txt`.
+
+No GitHub, `.github/workflows/atualizar-base.yml` faz isto sozinho todos os dias:
+descarrega, compara, corre os testes e só então grava o `pempal.html` novo, que o
+Pages publica. Se falhar, nada é publicado e o GitHub avisa por e-mail.
+
+## Interações medicamentosas
+
+Os dados estão embebidos no `pempal.html` e vêm de `dados-fonte/Interações/InteraçõesNovo.xlsx`
+(a pasta `dados-fonte` não vai para o GitHub), que tem duas folhas:
+
+| Folha | O que traz | Origem |
+|-------|------------|--------|
+| `Interações`  | a descrição de cada interação (191 541 linhas) | DrugBank 5.1, via Kaggle e Mendeley Data |
+| `Interações2` | a gravidade: Major, Moderada ou Minor (175 201 linhas) | DDInter |
+
+As descrições reduzem-se a 86 frases-tipo, traduzidas em `INTER_TMPL`. Um par que só
+existe na folha das descrições fica com gravidade «Não classificada». Isto acontece em
+cerca de 6 em cada 10 pares, porque os ficheiros do DDInter que foram descarregados
+cobrem só oito grupos ATC (A, B, D, H, L, P, R e V): um par de dois fármacos
+cardiovasculares, ou de dois do sistema nervoso, em regra não tem gravidade atribuída.
+
+**Correções feitas à origem (dezembro de 2026):**
+
+- **Sentido das frases.** Em 24 das 86 frases-tipo a origem traz os dois fármacos pela
+  ordem contrária («Warfarin may increase the anticoagulant activities of
+  Acetylsalicylic acid»). Nessas, a frase portuguesa foi invertida. As restantes já
+  estavam certas ou descrevem um efeito somado, em que a ordem não muda o sentido.
+- **Fármacos que não estavam ligados** (os nomes não coincidiam): lítio (descrições),
+  cloreto de potássio, sulfato ferroso, hidróxido de alumínio, butilescopolamina,
+  lisdexanfetamina, canabidiol e THC, somatropina, folinato de cálcio, retinol,
+  alfatocoferol, iodeto de potássio, picossulfato de sódio, ómega-3, toxina botulínica A
+  e as insulinas aspártico e pré-misturadas.
+- **Sais, ésteres e isómeros** herdam as interações da substância-mãe: valproato
+  semissódico, metildigoxina, dexibuprofeno, valerato de estradiol e acetilsalicilato
+  de lisina.
+- **Mesmo comprimido.** A análise deixou de assinalar interações entre os componentes
+  de uma associação em dose fixa.
+
+Para ligar mais fármacos, acrescenta-se o nome a `novas` e a `nomes` em
+`tools/interacoes-nomes.json` e corre-se:
+
+```
+node tools/ligar-interacoes.js --dry-run    # mostra o que mudaria
+node tools/ligar-interacoes.js              # acrescenta e grava
+```
+
+O programa só acrescenta: nunca altera uma descrição ou uma gravidade que já exista.
+
+Sem dados em nenhuma das fontes: zofenopril, imidapril, finerenona, vericiguat,
+tirzepatida, metamizol, bilastina e ebastina.
+
+## Equivalências de dose (IECA, ARA e estatinas)
+
+A tabela está em `EQUIV_DOSE`, dentro do `pempal.html`, e veio de
+`dados-fonte/Equivalencias.xlsx` (célula verde = doses equipotentes). O critério é a
+potência: efeito anti-hipertensor nos IECA e nos ARA, redução percentual do C-LDL nas
+estatinas.
+
+Desde a revisão de potência de dezembro de 2026 a tabela é feita de **degraus**: cada
+dose pertence a um só degrau e equivale a todas as outras do mesmo degrau. Assim, duas
+trocas seguidas nunca mudam a dose de partida. O Excel foi acertado e coincide com o site.
+
+**IECA** (mg/dia)
+
+| Degrau | Doses equivalentes |
+|--------|--------------------|
+| 1 | enalapril 5 · lisinopril 5 · ramipril 1,25 · perindopril 2 / 2,5 · trandolapril 0,5 |
+| 2 | enalapril 10 · lisinopril 10 · ramipril 2,5 · perindopril 4 / 5 |
+| 3 | enalapril 20 · lisinopril 20 · ramipril 5 · perindopril 8 / 10 · trandolapril 2 · fosinopril 20 |
+| 4 | ramipril 10 · trandolapril 4 |
+
+**ARA** (mg/dia)
+
+| Degrau | Doses equivalentes |
+|--------|--------------------|
+| 0 | candesartan 4 · valsartan 40 · irbesartan 75 · olmesartan 10 · telmisartan 20 |
+| 1 | losartan 50 · candesartan 8 · valsartan 80 · irbesartan 150 · eprosartan 600 · olmesartan 20 · telmisartan 40 · azilsartan 20 |
+| 2 | losartan 100 · candesartan 16 · valsartan 160 · irbesartan 300 · olmesartan 40 · telmisartan 80 · azilsartan 40 |
+| 3 | candesartan 32 · valsartan 320 · azilsartan 80 |
+
+**Estatinas** (mg/dia; nas associações, a dose é a da estatina e a ezetimiba é 10 mg)
+
+| Redução do C-LDL | Doses equivalentes |
+|------------------|--------------------|
+| ≈ 20% | pravastatina 10 (sem equivalente) |
+| 24–30% | pravastatina 20 · sinvastatina 10 · fluvastatina 40 · lovastatina 20 |
+| 31–35% | pravastatina 40 · sinvastatina 20 · fluvastatina 80 · pitavastatina 1 |
+| 36–40% | atorvastatina 10 · sinvastatina 40 · pitavastatina 2 · rosuvastatina 5 |
+| 41–46% | atorvastatina 20 · rosuvastatina 10 · pitavastatina 4 · sinvastatina + ezetimiba 10 |
+| 47–52% | atorvastatina 40 · rosuvastatina 20 · sinvastatina + ezetimiba 20 · atorvastatina + ezetimiba 10 · pitavastatina + ezetimiba 2 |
+| 53–57% | atorvastatina 80 · rosuvastatina 40 · sinvastatina + ezetimiba 40 · atorvastatina + ezetimiba 20 · rosuvastatina + ezetimiba 5 · pitavastatina + ezetimiba 4 |
+| 57–60% | atorvastatina + ezetimiba 40 · rosuvastatina + ezetimiba 10 |
+| 60–64% | atorvastatina + ezetimiba 80 · rosuvastatina + ezetimiba 20 |
+| ≈ 70% | rosuvastatina + ezetimiba 40 (sem equivalente) |
+
+**Fontes da revisão:** DDD da OMS, tabelas de doses equivalentes da ABDA (Alemanha), tabelas
+de substituição da Alberta Health Services, bpac NZ, RCM da pitavastatina (ensaios diretos
+com atorvastatina e sinvastatina) e valores de redução do C-LDL do NICE.
+
+**Pontos em que as fontes divergem** (a tabela segue a primeira opção):
+
+- Azilsartan: está um degrau acima do que dão as tabelas da OMS e da ABDA, porque num
+  ensaio azilsartan 40 igualou olmesartan 40. A posição do azilsartan 20 é extrapolada.
+- Olmesartan e telmisartan: seguem a OMS e a ABDA (olmesartan 20 = losartan 50). A
+  tabela de Alberta põe-nos um degrau acima.
+- Perindopril 8/10: fica com ramipril 5 (proporcional). Também se defende ramipril 10,
+  dose máxima com dose máxima.
+- Trandolapril e fosinopril: seguem a escala de Alberta; a OMS poria o trandolapril um
+  degrau abaixo.
+- Atorvastatina 10: fica com sinvastatina 40 (valores do NICE); a escala da FDA dá
+  sinvastatina 20. Rosuvastatina 20 fica com atorvastatina 40; nos ensaios VOYAGER e
+  STELLAR aproxima-se de atorvastatina 80.
+- Associações com ezetimiba: há poucos ensaios por dose, sobretudo com rosuvastatina e
+  pitavastatina.
+
+O original do Excel, anterior à revisão, está guardado fora desta pasta, em
+`_arquivo/PEMPal_antes_correcoes_2026-12-05/Equivalencias_original.xlsx`.
+
+## Testes
+
+```
+npm install     # jsdom (testes) e xlsx (ler o ficheiro do Infarmed)
+npm test        # 135 verificações
+```
+
+## Fontes e licenças
+
+**Critérios STOPP/START v.3** — O'Mahony D, Cherubini A, Renom Guiteras A, et al.
+*STOPP/START criteria for potentially inappropriate prescribing in older people: version 3.*
+Eur Geriatr Med. 2023;14(4):625–632. [doi:10.1007/s41999-023-00777-y](https://doi.org/10.1007/s41999-023-00777-y)
+Licenciado sob [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/).
+**Alterações face ao original** (indicação exigida pela licença): traduzidos para português e
+convertidos em regras de avaliação automática, ligadas às DCI e apresentações comercializadas em
+Portugal. **O conteúdo clínico dos critérios não foi alterado** — nenhum critério foi acrescentado,
+removido ou modificado quanto ao que recomenda.
+
+**Cobertura:** os 189 critérios da versão 3 (133 STOPP + 56 START). Três (STOPP A1, A2 e START A1)
+dependem da indicação de cada prescrição e surgem como pergunta de revisão, não como alerta
+automático. Cada critério só é avaliado se os dados clínicos de que depende estiverem preenchidos —
+a ausência de alerta não significa conformidade.
+
+**Medicamentos e preços** — dados públicos do INFARMED, I.P. O INFARMED não subscreve o PEMPal.
+
+**Interações, descrições** — dados derivados do DrugBank 5.1 (Wishart DS, et al.
+*Nucleic Acids Res.* 2018;46(D1):D1074–D1082), obtidos dos conjuntos públicos
+[Drug-Drug Interactions](https://www.kaggle.com/datasets/mghobashy/drug-drug-interactions)
+(Kaggle, mghobashy, licença Apache 2.0, derivado dos dados do Therapeutics Data Commons)
+e *Data of multiple-type drug-drug interactions* (Hui Yu, Mendeley Data,
+2020, [doi:10.17632/md5czfsfnd.1](https://doi.org/10.17632/md5czfsfnd.1), CC BY 4.0).
+Os dados do DrugBank são de uso não comercial.
+
+**Interações, gravidade** — [DDInter](https://ddinter.scbdd.com/) (Xiong G, et al.
+*Nucleic Acids Res.* 2022;50(D1):D1200–D1207), sob licença
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): uso não comercial e
+partilha nos mesmos termos. Por isso os dados de interações dentro do `pempal.html`
+(`INTER_SUBST`, `INTER_TMPL`, `INTER_PAIRS`) ficam também sob CC BY-NC-SA 4.0.
+**Alterações face às fontes:** nomes ligados às DCI portuguesas, frases traduzidas, ordem
+dos fármacos corrigida em 24 frases-tipo e herança de interações por sais e ésteres.
+Nenhuma destas fontes subscreve o PEMPal.
+
+A atribuição completa está na página **Sobre** da aplicação e no painel STOPP/START dos
+resultados da análise.
+
+## Aviso
+
+Ferramenta de apoio; não substitui julgamento clínico nem consulta médica. A ausência de
+alerta não significa ausência de problema.
+
+## Contacto
+
+pempal@proton.me — sem dados de doentes, por favor.
+
+© 2026 Rui Malha. O código do PEMPal é obra própria; as fontes de dados mantêm as suas
+licenças, indicadas acima.

@@ -1,0 +1,391 @@
+/* Testes das alterações desta sessão sobre o pempal.html do repositório. */
+const fs = require('fs');
+const path = require('path');
+const { JSDOM } = require('jsdom');
+
+const FICHEIRO = path.resolve(__dirname, 'pempal.html');
+const html = fs.readFileSync(FICHEIRO, 'utf8');
+
+let ok = 0, fail = 0;
+const t = (nome, cond) => { if (cond) { ok++; } else { fail++; console.log('  ✗ ' + nome); } };
+const secao = n => console.log('\n' + n);
+
+/* ---------- 1. Estático (HTML/JS como texto) ---------- */
+secao('1. Aviso de cookies removido');
+t('sem div cookieConsent', !/cookieConsent/.test(html));
+t('sem botão Entendido', !/>Entendido</.test(html));
+t('sem initCookieConsent', !/initCookieConsent/.test(html));
+t('sem handleCookieChoice', !/handleCookieChoice/.test(html));
+
+secao('2. Importação da PEM removida');
+t('sem botão IMPORTAR DA PEM', !/IMPORTAR DA PEM/.test(html));
+t('sem modal pemModal', !/id="pemModal"/.test(html));
+t('sem openPemImportModal', !/openPemImportModal/.test(html));
+t('sem PEM_PREFIX', !/PEM_PREFIX/.test(html));
+t('sem pemDecode/pemAnalyse/pemConfirm', !/pemDecode|pemAnalyse|pemConfirm/.test(html));
+t('sem FAQ sobre a PEM', !/Importar da PEM/.test(html));
+t('subtítulo do FAQ já não fala da PEM', !/importação da PEM/.test(html));
+
+secao('3. Menu');
+{
+  const iGuia = html.indexOf('>Guia Terapêutica<');
+  const iLista = html.indexOf('>Lista de Guias<');
+  t('Guia Terapêutica antes de Lista de Guias', iGuia > 0 && iLista > iGuia);
+}
+
+secao('4. Notas com limite 260');
+t('sem maxlength 255 remanescente', !/maxlength="255"/.test(html));
+t('formMedNotes com 260', /id="formMedNotes"[^>]*maxlength="260"/.test(html));
+t('notesArea com 260', /id="notesArea"[^>]*maxlength="260"/.test(html));
+t('contador do formMedNotes', /data-nota-contador="formMedNotes"/.test(html));
+t('contador das notas gerais', /data-nota-contador="notesArea"/.test(html));
+t('contador na revisão de listas', /data-nota-contador="lpNotes_/.test(html));
+t('função atualizarContadorNota', /function atualizarContadorNota/.test(html));
+
+secao('5. Contacto (mantido como estava: link mailto, sem formul\u00e1rio)');
+t('link mailto presente', /href="mailto:pempal@proton\.me"/.test(html));
+t('sem campos de formul\u00e1rio', !/id="ct(Name|Email|Subject|Message)"/.test(html));
+t('sem sendContactForm', !/sendContactForm/.test(html));
+t('sem CONTACT_EMAIL', !/CONTACT_EMAIL/.test(html));
+t('texto original preservado', /n\u00e3o tem servidor nem formul\u00e1rios/.test(html));
+
+secao('6. Sobre com secções recolhíveis');
+t('função toggleAboutSection', /function toggleAboutSection/.test(html));
+{
+  const i = html.indexOf('id="aboutView"');
+  const j = html.indexOf('id="faqView"');
+  const sobre = html.slice(i, j);
+  t('3 secções recolhíveis', (sobre.match(/toggleAboutSection\(this\)/g) || []).length === 3);
+  t('Autoria fora do acordeão', /Autoria<\/h3>/.test(sobre) && !/toggleAboutSection[^]*?Autoria<\/h3>/.test(sobre.split('Autoria</h3>')[0] + 'Autoria</h3>'));
+  t('secções recolhidas por omissão', (sobre.match(/<div class="hidden px-4 py-3/g) || []).length === 3);
+}
+
+secao('7. Equivalências e STOPP/START');
+t('sem quadro "Sem equivalências aplicáveis"', !/Sem equivalências aplicáveis/.test(html));
+t('sem item "Critérios STOPP/START não aplicados"', !/Critérios STOPP\/START não aplicados/.test(html));
+t('separador stopp condicionado a isElderly', /k==='stopp'\s*\n?\s*\?\s*\(opts\.stopp && isElderly\)/.test(html));
+
+secao('8. Dados clínicos agrupados');
+t('DX_SUBS definido', /const DX_SUBS = \{\}/.test(html));
+t('DX_PARENT definido', /const DX_PARENT = \{\}/.test(html));
+t('modal dxSubModal', /id="dxSubModal"/.test(html));
+t('função openDxSubModal', /function openDxSubModal/.test(html));
+t('função onDxParentToggle', /function onDxParentToggle/.test(html));
+
+/* ---------- 2. Funcional (execução do script em jsdom) ---------- */
+secao('9. Execução em jsdom');
+const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://example.org/' });
+const win = dom.window, doc = win.document;
+t('script executou sem erro', typeof win.doseOptionsFor === 'function');
+// `const` de topo num script clássico não fica em window: acede-se pelo eval do próprio dom.
+const G = nome => win.eval(nome);
+const SET = (nome, valorJs) => win.eval(nome + ' = ' + valorJs);
+
+secao('10. Doses: todas as apresentações do DCI');
+{
+  const e = G('MEDS_BY_KEY').get('sertralina');
+  const doses = win.doseOptionsFor(e, null).map(x => x.dose);
+  t('sertralina inclui 50 mg', doses.includes('50 mg'));
+  t('sertralina inclui 100 mg', doses.includes('100 mg'));
+  t('sertralina inclui 150 mg (só Semonic)', doses.includes('150 mg'));
+  t('sertralina inclui 20 mg/ml (só Zoloft)', doses.includes('20 mg/ml'));
+  t('doses ordenadas por valor', doses.indexOf('50 mg') < doses.indexOf('100 mg'));
+  t('sem doses duplicadas', new Set(doses).size === doses.length);
+
+  // 50 mg tem genérico: a apresentação escolhida deve ser genérica, não Zoloft
+  const opt50 = win.doseOptionsFor(e, null).find(x => x.dose === '50 mg');
+  t('50 mg escolhe apresentação genérica', win.isGenericBrand(e.dci, e.apres[opt50.i][0]));
+
+  // filtro por marca continua restrito
+  const zoloft = win.doseOptionsFor(e, 'zoloft').map(x => x.dose);
+  t('filtro por marca continua restrito', zoloft.includes('20 mg/ml') && !zoloft.includes('150 mg'));
+}
+{
+  // controlo noutra substância: nenhuma dose desaparece face à lista completa
+  let verificadas = 0, falhas = 0;
+  for (const [key] of G('MEDS').slice(0, 400)) {
+    const e = G('MEDS_BY_KEY').get(key);
+    const todas = new Set(e.apres.map(a => a[2]));
+    const oferecidas = new Set(win.doseOptionsFor(e, null).map(x => x.dose));
+    verificadas++;
+    if (todas.size !== oferecidas.size) falhas++;
+  }
+  t(`400 substâncias oferecem todas as doses (falhas: ${falhas})`, falhas === 0 && verificadas === 400);
+}
+
+secao('11. Contador de caracteres');
+{
+  const inp = doc.getElementById('formMedNotes');
+  const cont = doc.querySelector('[data-nota-contador="formMedNotes"]');
+  t('arranca em 0/260', cont.textContent === '0/260');
+  inp.value = 'abcde';
+  win.atualizarContadorNota(inp);
+  t('5 caracteres → 5/260', cont.textContent === '5/260');
+  inp.value = 'x'.repeat(300);
+  win.atualizarContadorNota(inp);
+  t('trunca aos 260', inp.value.length === 260 && cont.textContent === '260/260');
+  t('assinala o limite a laranja', cont.classList.contains('text-orange-600'));
+  t('maxlength do textarea geral é 260', doc.getElementById('notesArea').getAttribute('maxlength') === '260');
+}
+
+secao('12. Vista de contacto');
+{
+  win.showView('contactView');
+  const cv = doc.getElementById('contactView');
+  t('vista de contacto vis\u00edvel', !cv.classList.contains('hidden'));
+  t('mostra o endere\u00e7o como link', cv.querySelector('a[href="mailto:pempal@proton.me"]') !== null);
+  t('sem campos de formul\u00e1rio na vista', cv.querySelectorAll('input,textarea').length === 0);
+}
+
+secao('13. Sobre: abrir/fechar secções');
+{
+  win.showView('aboutView');
+  const btn = doc.querySelector('#aboutView button[onclick="toggleAboutSection(this)"]');
+  const corpo = btn.nextElementSibling;
+  t('secção começa recolhida', corpo.classList.contains('hidden'));
+  win.toggleAboutSection(btn);
+  t('abre ao clicar', !corpo.classList.contains('hidden'));
+  t('aria-expanded actualizado', btn.getAttribute('aria-expanded') === 'true');
+  win.toggleAboutSection(btn);
+  t('fecha ao clicar de novo', corpo.classList.contains('hidden'));
+}
+
+secao('14. Diagnósticos agrupados');
+{
+  win.showView('guideContentView');
+  SET('clinicalData', 'null');
+  win.openClinicalModal();
+  const cont = doc.getElementById('clDxContainer');
+  const visiveis = [...cont.querySelectorAll('label input[data-dx]')].map(c => c.dataset.dx);
+  t('IC aparece na lista', visiveis.includes('ic'));
+  t('IC FEr não aparece solta', !visiveis.includes('icFer'));
+  t('IC NYHA III-IV não aparece solta', !visiveis.includes('icNyha34'));
+  t('DPOC aparece na lista', visiveis.includes('dpoc'));
+  t('DPOC com exacerbações não aparece solta', !visiveis.includes('dpocExacerbacoes'));
+  t('subopções guardadas em cofre', cont.querySelector('[data-dx-subs="ic"]') !== null);
+  t('todos os ids continuam no DOM',
+    [...cont.querySelectorAll('input[data-dx]')].length === Object.keys(G('DX_LABEL')).length);
+
+  // marcar IC abre o pop-up
+  const ic = cont.querySelector('input[data-dx="ic"]');
+  ic.checked = true;
+  win.onDxParentToggle('ic');
+  t('pop-up abre ao marcar IC', !doc.getElementById('dxSubModal').classList.contains('hidden'));
+  t('pop-up com 3 subopções', doc.querySelectorAll('#dxSubBody label').length === 3);
+  t('título do pop-up correcto', doc.getElementById('dxSubTitle').innerText === 'Insuficiência cardíaca');
+
+  // escolher FEr e NYHA III-IV
+  const cbs = [...doc.querySelectorAll('#dxSubBody input')];
+  cbs[0].checked = true; cbs[0].onchange();
+  cbs[2].checked = true; cbs[2].onchange();
+  win.closeDxSubModal();
+  t('pop-up fechou', doc.getElementById('dxSubModal').classList.contains('hidden'));
+  const resumo = cont.querySelector('[data-dx-resumo="ic"]').textContent;
+  t('resumo mostra as escolhas', /fração de ejeção reduzida/.test(resumo) && /NYHA III-IV/.test(resumo));
+
+  win.saveClinicalData();
+  t('guarda o diagnóstico principal', G('clinicalData').dx.ic === true);
+  t('guarda a subopção FEr', G('clinicalData').dx.icFer === true);
+  t('guarda a subopção NYHA', G('clinicalData').dx.icNyha34 === true);
+  t('não guarda a subopção não escolhida', !G('clinicalData').dx.icFep);
+
+  // desmarcar o principal limpa as qualificações
+  win.openClinicalModal();
+  const cont2 = doc.getElementById('clDxContainer');
+  t('reabre com IC marcado', cont2.querySelector('input[data-dx="ic"]').checked);
+  t('reabre com FEr marcado no cofre', cont2.querySelector('[data-dx-subs="ic"] input[data-dx="icFer"]').checked);
+  const ic2 = cont2.querySelector('input[data-dx="ic"]');
+  ic2.checked = false;
+  win.onDxParentToggle('ic');
+  t('desmarcar IC limpa as subopções',
+    ![...cont2.querySelectorAll('[data-dx-subs="ic"] input')].some(c => c.checked));
+  win.saveClinicalData();
+  t('nada de IC fica guardado', !G('clinicalData').dx.ic && !G('clinicalData').dx.icFer && !G('clinicalData').dx.icNyha34);
+
+  // compatibilidade: guia antiga com subopção sem o principal
+  SET('clinicalData', JSON.stringify({ dx: { dpocExacerbacoes: true }, duracoes: {} }));
+  win.openClinicalModal();
+  const cont3 = doc.getElementById('clDxContainer');
+  t('subopção órfã marca o diagnóstico principal', cont3.querySelector('input[data-dx="dpoc"]').checked);
+  t('subopção órfã continua marcada', cont3.querySelector('[data-dx-subs="dpoc"] input[data-dx="dpocExacerbacoes"]').checked);
+}
+
+secao('15. Análise: STOPP/START e equivalências');
+{
+  SET('clinicalData', 'null');
+  SET('medications', '[]');
+  const add = (key, doseTxt) => {
+    const e = G('MEDS_BY_KEY').get(key);
+    const a = e.apres.find(x => x[2] === doseTxt) || e.apres[0];
+    G('medications').push({ id: G('medications').length + 1, key, dci: e.dci, comp: e.comp,
+      nome: a[0], forma: a[1], doseTxt: a[2], emb: a[3], pvp: a[4], pu: a[5],
+      jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', notes: '' });
+  };
+  add('sinvastatina', '20 mg');
+  add('diazepam', '5 mg');
+  const opts = { dup: true, inter: true, price: true, combo: true, stopp: true };
+
+  // < 65 anos
+  win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts));
+  win.runAnalysis(false, opts);
+  const tabs = () => [...document.querySelectorAll('#resultsContent button')].map(b => b.textContent.trim());
+  const document_ = doc;
+  const abas = [...document_.querySelectorAll('#resultsContent button')].map(b => b.textContent.trim());
+  t('sem separador STOPP/START abaixo dos 65', !abas.some(x => /STOPP/i.test(x)));
+  t('sem texto "não aplicados"', !/não foi aplicada/.test(document_.getElementById('resultsContent').textContent));
+
+  // >= 65 anos
+  win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts));
+  win.runAnalysis(true, opts);
+  const abas65 = [...document_.querySelectorAll('#resultsContent button')].map(b => b.textContent.trim());
+  t('com separador STOPP/START aos 65+', abas65.some(x => /STOPP/i.test(x)));
+  t('sem "Sem equivalências aplicáveis" no resultado',
+    !/Sem equivalências aplicáveis/.test(document_.getElementById('resultsContent').textContent));
+}
+
+secao('16. Painel de equivalências');
+{
+  const rc = doc.getElementById('resultsContent');
+  const opts = { dup: false, inter: false, price: true, combo: false, stopp: false };
+  const add = (key, doseTxt) => {
+    const e = G('MEDS_BY_KEY').get(key);
+    const a = e.apres.find(x => x[2] === doseTxt) || e.apres[0];
+    G('medications').push({ id: G('medications').length + 1, key, dci: e.dci, comp: e.comp,
+      nome: a[0], forma: a[1], doseTxt: a[2], emb: a[3], pvp: a[4], pu: a[5],
+      jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', notes: '' });
+  };
+
+  // (a) guia sem fármacos das classes abrangidas -> cartão "Sem fármacos abrangidos"
+  SET('medications', '[]');
+  add('paracetamol');
+  win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts));
+  win.runAnalysis(true, opts);
+  t('sem fármacos abrangidos mostra o cartão certo', /Sem fármacos abrangidos/.test(rc.textContent));
+
+  // (b) guia com estatina -> nunca mostra "Sem fármacos abrangidos"
+  SET('medications', '[]');
+  add('sinvastatina', '20 mg');
+  win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts));
+  win.runAnalysis(true, opts);
+  t('estatina não é dada como não abrangida', !/Sem fármacos abrangidos/.test(rc.textContent));
+  t('estatina não gera "Sem equivalências aplicáveis"', !/Sem equivalências aplicáveis/.test(rc.textContent));
+}
+
+secao('17. Sobre: data da base do Infarmed');
+{
+  const el = doc.getElementById('sobreDataBase');
+  t('existe o parágrafo da data', !!el);
+  win.showMedsDate();
+  t('mostra o dia, o mês por extenso e o ano', /^Dados do Infarmed de \d{1,2} de \p{L}+ de \d{4}\.$/u.test(el.textContent));
+  SET('MEDS_UPDATED_AT', String(Date.UTC(2026, 11, 4, 12)));
+  win.showMedsDate();
+  t('a data vem de MEDS_UPDATED_AT', el.textContent === 'Dados do Infarmed de 4 de dezembro de 2026.');
+  t('fica dentro do bloco dos medicamentos e preços', /Medicamentos, apresentações e preços/.test(el.parentElement.textContent));
+}
+
+secao('18. Interações: sentido das frases, fármacos acrescentados e associações');
+{
+  const fi = (a, b) => win.findInteraction(a, b);
+  const frase = (a, b) => (fi(a, b) || {}).desc || '';
+  // sentido: o fármaco afetado é o que a frase diz
+  t('AAS aumenta o efeito anticoagulante da varfarina (e não o contrário)',
+    frase('varfarina', 'acido acetilsalicilico') === 'Ácido acetilsalicílico pode aumentar o efeito anticoagulante de Varfarina.');
+  t('a frase é a mesma seja qual for a ordem do par',
+    frase('acido acetilsalicilico', 'varfarina') === frase('varfarina', 'acido acetilsalicilico'));
+  t('claritromicina sobe a concentração da sinvastatina',
+    frase('sinvastatina', 'claritromicina') === 'A concentração sérica de Sinvastatina pode aumentar quando associado a Claritromicina.');
+  t('claritromicina diminui o metabolismo da varfarina',
+    frase('varfarina', 'claritromicina') === 'O metabolismo de Varfarina pode diminuir quando associado a Claritromicina.');
+  t('ibuprofeno diminui o efeito anti-hipertensor do bisoprolol',
+    frase('bisoprolol', 'ibuprofeno') === 'Ibuprofeno pode diminuir o efeito anti-hipertensor de Bisoprolol.');
+  t('gemfibrozil aumenta o risco de miopatia da sinvastatina',
+    frase('sinvastatina', 'gemfibrozil') === 'Gemfibrozil pode aumentar o risco de miopatia e rabdomiólise associado a Sinvastatina.');
+  t('indutores continuam certos (carbamazepina e apixabano)',
+    frase('apixabano', 'carbamazepina') === 'O metabolismo de Apixabano pode aumentar quando associado a Carbamazepina.');
+  t('omeprazol e clopidogrel continua certo',
+    frase('clopidogrel', 'omeprazol') === 'Omeprazol pode diminuir o efeito antiagregante plaquetário de Clopidogrel.');
+  t('nenhum modelo ficou sem {A} ou sem {B}', G('INTER_TMPL').every(m => m.includes('{A}') && m.includes('{B}')));
+
+  // fármacos que não estavam ligados
+  t('lítio + lisinopril tem interação com descrição', !!frase('litio', 'lisinopril'));
+  t('lítio + hidroclorotiazida tem interação', !!fi('litio', 'hidroclorotiazida'));
+  t('cloreto de potássio + espironolactona tem interação', !!fi('cloreto de potassio', 'espironolactona'));
+  t('sulfato ferroso + levotiroxina tem interação', !!fi('sulfato ferroso', 'levotiroxina sodica'));
+  t('insulina pré-misturada tem interações', !!fi('insulina humana (soluvel + isofanica)', 'bisoprolol'));
+  {
+    const a = fi('valproato semisodico', 'lamotrigina'), b = fi('acido valproico', 'lamotrigina');
+    t('o valproato semissódico herda as interações do ácido valpróico', !!a && !!b && a.lv === b.lv);
+    t('a frase herdada usa o nome do próprio fármaco', !!a && /Valproato semiss?ódico/i.test(a.desc || '') && !/Ácido valpróico/i.test(a.desc || ''));
+  }
+  t('todos os pares apontam para substâncias e modelos que existem', G('INTER_PAIRS').every(p =>
+    p[0] !== p[1] && p[0] < G('INTER_SUBST').length && p[1] < G('INTER_SUBST').length && p[3] < G('INTER_TMPL').length && p[2] >= 0 && p[2] <= 3));
+  t('não há pares repetidos', new Set(G('INTER_PAIRS').map(p => Math.min(p[0], p[1]) + '|' + Math.max(p[0], p[1]))).size === G('INTER_PAIRS').length);
+
+  // nomes com «+» dentro de parênteses são uma substância só
+  t('insulina pré-misturada é um só componente', G('MEDS_BY_KEY').get('insulina humana (soluvel + isofanica)').comp.length === 1);
+  t('sem nomes partidos a meio dos parênteses', !Object.keys(G('PRETTY')).some(k => (k.match(/\(/g) || []).length !== (k.match(/\)/g) || []).length));
+
+  // componentes do mesmo comprimido não são assinalados entre si
+  const rc = doc.getElementById('resultsContent');
+  const opts = { dup: false, inter: true, price: false, combo: false, stopp: false };
+  const add = (key) => {
+    const e = G('MEDS_BY_KEY').get(key); const a = e.apres[0];
+    G('medications').push({ id: G('medications').length + 1, key, dci: e.dci, comp: e.comp,
+      nome: a[0], forma: a[1], doseTxt: a[2], emb: a[3], pvp: a[4], pu: a[5],
+      jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', notes: '' });
+  };
+  const analisar = () => { win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts)); win.runAnalysis(true, opts); return rc.textContent; };
+  t('a base regista amlodipina + valsartan como interação', !!fi('amlodipina', 'valsartan'));
+  SET('medications', '[]'); add('amlodipina'); add('valsartan');
+  t('separados: a interação é assinalada', /Amlodipina \+ Valsartan/.test(analisar()));
+  SET('medications', '[]'); add('amlodipina + valsartan');
+  t('no mesmo comprimido: não é assinalada', /Sem interações conhecidas/.test(analisar()));
+  SET('medications', '[]'); add('amlodipina + valsartan'); add('ibuprofeno');
+  {
+    const txt = analisar();
+    t('associação + outro fármaco: só aparecem as interações com o outro', /Ibuprofeno/.test(txt) && !/Amlodipina \+ Valsartan(?! \+)/.test(txt.replace(/Amlodipina \+ Valsartan \+ /g, '')));
+  }
+  SET('medications', '[]');
+
+  // fontes citadas
+  const sobreTxt = html.slice(html.indexOf('Interações medicamentosas</p>'), html.indexOf('Interações medicamentosas</p>') + 2600);
+  t('«Sobre» cita o DrugBank e o DDInter', /DrugBank/.test(sobreTxt) && /DDInter/.test(sobreTxt) && /CC BY-NC-SA 4\.0/.test(sobreTxt));
+}
+
+secao('19. Equivalências: revisão de potência');
+{
+  const E = G('EQUIV_DOSE');
+  const tem = (a, b) => { const [s, mg] = [b.slice(0, b.lastIndexOf('@')), +b.slice(b.lastIndexOf('@') + 1)]; return !!E[a] && E[a][1].some(x => x[0] === s && x[1] === mg); };
+  t('todas as equivalências valem nos dois sentidos', Object.entries(E).every(([k, r]) => r[1].every(([s, mg]) => tem(s + '@' + mg, k))));
+  t('nenhuma dose é equivalente a outra dose da mesma substância', Object.entries(E).every(([k, r]) => r[1].every(([s]) => s !== k.slice(0, k.lastIndexOf('@')))));
+  t('cada dose está na classe da sua substância', Object.entries(E).every(([k, r]) => G('EQUIV_CLASSES')[r[0]].keys.includes(k.slice(0, k.lastIndexOf('@')))));
+  t('ramipril 2,5 mg ↔ perindopril 4 e 5 mg', tem('ramipril@2.5', 'perindopril@4') && tem('ramipril@2.5', 'perindopril@5') && !tem('ramipril@2.5', 'perindopril@2'));
+  t('ramipril 5 mg ↔ perindopril 8 e 10 mg', tem('ramipril@5', 'perindopril@8') && tem('ramipril@5', 'perindopril@10') && !tem('ramipril@5', 'perindopril@4'));
+  t('ramipril e perindopril coerentes com o enalapril', ['enalapril@5', 'enalapril@10', 'enalapril@20'].every(k => {
+    const r = E[k][1].filter(x => x[0] === 'ramipril').map(x => 'ramipril@' + x[1]);
+    const p = E[k][1].filter(x => x[0] === 'perindopril').map(x => 'perindopril@' + x[1]);
+    return r.every(a => p.every(b => tem(a, b)));
+  }));
+  t('pitavastatina 2 mg ↔ atorvastatina 10 mg (e não 20)', tem('pitavastatina@2', 'atorvastatina@10') && !tem('pitavastatina@2', 'atorvastatina@20'));
+  t('pitavastatina 4 mg ↔ atorvastatina 20 mg (e não 40 nem 80)', tem('pitavastatina@4', 'atorvastatina@20') && !tem('pitavastatina@4', 'atorvastatina@40') && !tem('pitavastatina@4', 'atorvastatina@80'));
+  t('telmisartan 40 mg já não equivale a olmesartan 40 mg', tem('telmisartan@40', 'olmesartan medoxomilo@20') && !tem('telmisartan@40', 'olmesartan medoxomilo@40'));
+  t('losartan 100 mg já não equivale a candesartan 32 mg', tem('losartan@100', 'candesartan@16') && !tem('losartan@100', 'candesartan@32'));
+  t('sinvastatina 40 mg já não equivale a sinvastatina 20 mg + ezetimiba', !tem('sinvastatina@40', 'sinvastatina + ezetimiba@20'));
+  // degraus: se A ≡ B e B ≡ C (e C não é a substância de A), então A ≡ C
+  const subst = k => k.slice(0, k.lastIndexOf('@'));
+  t('a tabela é feita de degraus (duas trocas seguidas nunca mudam a dose de partida)', Object.entries(E).every(([a, r]) =>
+    r[1].every(([sb, mb]) => E[sb + '@' + mb][1].every(([sc, mc]) => sc === subst(a) ? (sc + '@' + mc === a || sc === 'perindopril') : tem(a, sc + '@' + mc)))));
+  t('só o perindopril tem duas doses no mesmo degrau (os dois sais)', Object.entries(E).every(([a, r]) => {
+    const n = {}; r[1].forEach(([s]) => { n[s] = (n[s] || 0) + 1; });
+    return Object.entries(n).every(([s, q]) => q === 1 || (s === 'perindopril' && q === 2));
+  }));
+  t('trandolapril 4 mg ↔ ramipril 10 mg', tem('trandolapril@4', 'ramipril@10'));
+  t('valsartan 320 mg ↔ candesartan 32 mg', tem('valsartan@320', 'candesartan@32'));
+  t('olmesartan 20 mg fica só no degrau do losartan 50 mg', tem('olmesartan medoxomilo@20', 'losartan@50') && !tem('olmesartan medoxomilo@20', 'losartan@100'));
+  t('atorvastatina 20 mg ↔ rosuvastatina 10 mg (e não 5)', tem('atorvastatina@20', 'rosuvastatina@10') && !tem('atorvastatina@20', 'rosuvastatina@5'));
+  t('pravastatina 20 mg ↔ sinvastatina 10 mg', tem('pravastatina@20', 'sinvastatina@10'));
+  t('pravastatina 10 mg e rosuvastatina 40 mg + ezetimiba não têm equivalente', !E['pravastatina@10'] && !E['rosuvastatina + ezetimiba@40']);
+}
+
+console.log(`\n${'='.repeat(46)}\n${ok} verificações passaram, ${fail} falharam\n${'='.repeat(46)}`);
+process.exit(fail ? 1 : 0);

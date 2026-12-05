@@ -1,0 +1,58 @@
+# Atualiza sozinho a base de medicamentos do PEMPal a partir do Infarmed.
+#
+# Todos os dias de manhã os servidores do GitHub descarregam o allPackages.xls,
+# comparam-no com a base que está dentro do pempal.html e, só se houver diferenças
+# e os testes passarem, gravam o pempal.html novo no repositório. O GitHub Pages
+# publica-o logo a seguir. Se alguma coisa falhar (o Infarmed mudou o ficheiro, os
+# testes não passam), nada é publicado e o GitHub envia um e-mail ao dono do
+# repositório.
+#
+# Cada alteração fica numa linha de tools/registo-infarmed.txt. Quando esse registo
+# mostrar o ritmo a que o Infarmed muda os dados, pode trocar-se a linha "cron"
+# abaixo (por exemplo '30 5 * * 1' = só às segundas-feiras).
+
+name: Atualizar a base do Infarmed
+
+on:
+  schedule:
+    - cron: '30 5 * * *'   # todos os dias às 05:30 UTC
+  workflow_dispatch:        # também se pode correr à mão, no separador Actions
+
+permissions:
+  contents: write
+
+concurrency:
+  group: atualizar-base
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Descarregar do Infarmed e atualizar o pempal.html
+        run: node tools/update-infarmed.js
+
+      - name: Correr os testes
+        run: npm test
+
+      - name: Gravar no repositório, se houve alterações
+        run: |
+          if git diff --quiet -- pempal.html tools/registo-infarmed.txt; then
+            echo "Sem alterações na base."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pempal.html tools/registo-infarmed.txt
+          git commit -m "Base do Infarmed atualizada em $(date -u +%Y-%m-%d)"
+          git push

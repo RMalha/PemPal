@@ -1,0 +1,4 @@
+Registo das alterações à base do Infarmed dentro do pempal.html.
+Só fica uma linha quando os dados mudaram; as datas mostram o ritmo a que o Infarmed os altera.
+
+2026-12-04 | 1058 substâncias, 8769 apresentações | preço diferente: 2265 | saíram: 527 | entraram: 568
