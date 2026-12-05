@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PEMPal — Política de privacidade</title>
+<style>
+  body { margin: 0; background: #f3f4f6; color: #1f2937; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 720px; margin: 24px auto; background: #fff; border-radius: 12px; padding: 24px 28px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h1 span { color: #c65b27; }
+  h2 { font-size: 1.1rem; margin: 28px 0 6px; color: #c65b27; }
+  p, li { margin: 6px 0; }
+  ul { padding-left: 22px; }
+  a { color: #c65b27; }
+  .data { color: #6b7280; font-size: .9rem; margin: 0 0 18px; }
+  .voltar { display: inline-block; margin-top: 24px; font-weight: 600; }
+  code { background: #f3f4f6; padding: 1px 4px; border-radius: 4px; font-size: .9em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>PEM<span>Pal</span> — Política de privacidade</h1>
+  <p class="data">Última atualização: 5 de dezembro de 2026</p>
+
+  <p>O PEMPal é uma guia terapêutica que funciona inteiramente no seu navegador, em
+  <a href="https://pempal.pages.dev/">pempal.pages.dev</a>. Não tem contas, não tem servidor de
+  dados e não recolhe informação sobre si nem sobre os seus utentes.</p>
+
+  <h2>O que fica guardado e onde</h2>
+  <ul>
+    <li>As guias que grava ficam <strong>só no seu dispositivo</strong>, no armazenamento do navegador.
+      Não são enviadas para o PEMPal nem para ninguém.</li>
+    <li>Não se pede o nome nem o número de utente de ninguém: cada guia é identificada pelo nome que lhe quiser dar.</li>
+    <li>As fotografias de caixas de medicamentos são lidas no próprio dispositivo; a imagem não sai dele.</li>
+    <li>Não há cookies, publicidade nem estatísticas de visitas.</li>
+  </ul>
+
+  <h2>Sincronização opcional com o Google Drive ou o OneDrive</h2>
+  <p>Se carregar em <strong>Entrar</strong> e escolher uma conta Google ou Microsoft, as suas guias passam a ser
+  copiadas para essa conta, para as ter em vários dispositivos. Nesse caso:</p>
+  <ul>
+    <li>As guias ficam num único ficheiro (<code>pempal-guias.json</code>) numa pasta privada da sua conta, reservada
+      a esta aplicação: a pasta de dados da aplicação no Google Drive, ou a pasta «Aplicações/PEMPal» no OneDrive.
+      O PEMPal não tem acesso a mais nenhum ficheiro seu.</li>
+    <li>O PEMPal pede apenas duas autorizações: ler e escrever nessa pasta, e saber o endereço de e-mail da conta,
+      para lhe mostrar com que conta está ligado.</li>
+    <li>Os dados vão diretamente do seu navegador para a Google ou a Microsoft. O PEMPal não tem servidor e nunca os vê.</li>
+    <li>No dispositivo fica guardado apenas o e-mail da conta usada, nunca a palavra-passe. O acesso dura cerca de uma
+      hora e volta a ser pedido quando é preciso.</li>
+    <li>A partir daí, essas guias ficam também sujeitas às condições e à localização de armazenamento da Google ou da
+      Microsoft, que estão fora do controlo do PEMPal.</li>
+    <li>O PEMPal não usa estes dados para mais nada, não os partilha e não os vende. O uso de informação recebida das
+      APIs da Google respeita a <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API
+      Services User Data Policy</a>, incluindo os requisitos de Uso Limitado.</li>
+  </ul>
+
+  <h2>Como desligar e apagar</h2>
+  <ul>
+    <li>Para deixar de sincronizar: menu <strong>Entrar</strong> → <strong>Sair</strong>. As guias continuam neste dispositivo.</li>
+    <li>Para retirar a autorização: na conta Google, em
+      <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>; na conta Microsoft, em
+      <a href="https://account.live.com/consent/Manage">account.live.com/consent/Manage</a>.</li>
+    <li>Para apagar a cópia na nuvem: no Google Drive, <em>Definições → Gerir aplicações → PEMPal → Eliminar dados
+      ocultos da aplicação</em>; no OneDrive, apague a pasta «Aplicações/PEMPal».</li>
+    <li>Para apagar as guias deste dispositivo: elimine-as na Lista de Guias, ou apague os dados do site nas definições do navegador.</li>
+  </ul>
+
+  <h2>Serviços externos que a página usa</h2>
+  <p>Para funcionar, a página descarrega o seu próprio código de alguns serviços públicos: o alojamento
+  (Cloudflare), os ícones (Google Fonts), o estilo (Tailwind) e as bibliotecas de leitura de fotografias e de códigos QR
+  (jsDelivr). Como acontece em qualquer site, esses serviços veem o endereço de internet do seu dispositivo quando
+  a página é aberta. Não recebem as suas guias.</p>
+
+  <h2>Contacto</h2>
+  <p><a href="mailto:pempal@proton.me">pempal@proton.me</a>. Por favor, não envie dados de utentes.</p>
+
+  <a class="voltar" href="./">← Voltar ao PEMPal</a>
+</main>
+</body>
+</html>

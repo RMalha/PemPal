@@ -447,6 +447,9 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     t('guia alterada depois de apagada fica', fundidas.includes('b'));
     t('fica a versão mais recente de cada guia', CS._fundir([{ id: 'x', updatedAt: 5, v: 1 }], [{ id: 'x', updatedAt: 9, v: 2 }], {})[0].v === 2);
     t('o ficheiro antigo da nuvem (só uma lista) continua a ser lido', CS._lerFicheiro([a]).guias.length === 1 && Object.keys(CS._lerFicheiro([a]).apagadas).length === 0);
+    const priv = fs.readFileSync(path.join(__dirname, 'privacidade.html'), 'utf8');
+    t('existe a política de privacidade e fala da pasta privada e do e-mail', /drive|Drive/.test(priv) && /e-mail/.test(priv) && /pempal@proton\.me/.test(priv));
+    t('o «Sobre» e o menu «Entrar» ligam à política de privacidade', (html.match(/href="privacidade\.html"/g) || []).length === 2);
     t('a biblioteca da Microsoft vem de um endereço que existe (jsDelivr)', /cdn\.jsdelivr\.net\/npm\/@azure\/msal-browser@3\./.test(html) && !/alcdn\.msauth\.net/.test(html));
   }
 })().catch((e) => { fail++; console.log('  ✗ secção 20 deu erro: ' + e.message); }).then(() => {
