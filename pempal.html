@@ -1936,10 +1936,22 @@
             alert(`Guia guardada. Código: ${guideCode} (${medications.length} medicamento(s)).\nLink: ${buildGuideLink(guideCode)}`);
         }
         /* ===== Código/Link da guia, pesquisa e nova guia ===== */
+        // O link de uma guia é o endereço da página com ?guia=CÓDIGO. Funciona em qualquer
+        // alojamento (GitHub Pages, Cloudflare, ficheiro local); um link .../CÓDIGO só
+        // funcionava com o servidor antigo.
         function buildGuideLink(code){
             if(!code) return '';
-            const base=(location.origin+location.pathname).replace(/\/$/,'');
-            return `${base}/${code}`;
+            return `${location.href.split(/[?#]/)[0]}?guia=${code}`;
+        }
+        // Código de guia pedido no endereço: ?guia=CÓDIGO ou, nos links antigos, .../CÓDIGO.
+        // O nome da própria página nunca conta: a Cloudflare serve o pempal.html como /pempal,
+        // e "PEMPAL" tem o formato de um código (6 caracteres do alfabeto dos códigos).
+        function guideCodeFromUrl(){
+            const valido=c=>/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(c);
+            const q=(new URLSearchParams(location.search).get('guia')||'').trim().toUpperCase();
+            if(valido(q)) return q;
+            const seg=(location.pathname.split('/').pop()||'').replace(/\.html?$/i,'').toUpperCase();
+            return (valido(seg) && seg!=='PEMPAL' && seg!=='INDEX') ? seg : '';
         }
         function updateGuideHeaderUI(){
             const linkEl=document.getElementById('guideLinkDisplay'), newGuideBtn=document.getElementById('newGuideBtn');
@@ -3197,12 +3209,12 @@
             updateLoginUI(); renderTable(); setupPwaManifest();
             // A página inicial é sempre uma guia terapêutica em branco.
             startNewGuide();
-            // Se o URL terminar em /[CÓDIGO] (6 caracteres do alfabeto dos códigos),
-            // pré-preenche o campo de pesquisa para facilitar a abertura dessa guia.
-            const seg=(location.pathname.split('/').pop()||'').toUpperCase();
-            if(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(seg)){
+            // Se o endereço pedir uma guia (?guia=CÓDIGO ou .../CÓDIGO), procura-a nas guias
+            // guardadas neste dispositivo.
+            const codigoPedido=guideCodeFromUrl();
+            if(codigoPedido){
                 const gs=document.getElementById('guideSearch');
-                if(gs){ gs.value=seg; searchGuideByCode(); }
+                if(gs){ gs.value=codigoPedido; searchGuideByCode(); }
             }
         });
 

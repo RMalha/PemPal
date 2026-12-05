@@ -387,5 +387,26 @@ secao('19. Equivalências: revisão de potência');
   t('pravastatina 10 mg e rosuvastatina 40 mg + ezetimiba não têm equivalente', !E['pravastatina@10'] && !E['rosuvastatina + ezetimiba@40']);
 }
 
-console.log(`\n${'='.repeat(46)}\n${ok} verificações passaram, ${fail} falharam\n${'='.repeat(46)}`);
-process.exit(fail ? 1 : 0);
+secao('20. Endereço da página e link da guia');
+// Abre a página num endereço e devolve, ao fim de um instante, os avisos (alert) e o campo de pesquisa.
+const abrirEm = (url) => new Promise((resolve) => {
+  const avisos = [];
+  const d = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url,
+    beforeParse(w) { w.alert = (m) => avisos.push(String(m)); } });
+  setTimeout(() => resolve({ avisos, pesquisa: d.window.document.getElementById('guideSearch').value, w: d.window }), 300);
+});
+const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
+(async () => {
+  for (const url of ['https://pempal.pages.dev/pempal', 'https://pempal.pages.dev/pempal.html', 'https://rmalha.github.io/PemPal/pempal.html', 'https://pempal.pages.dev/']) {
+    const r = await abrirEm(url);
+    t('sem aviso de guia ao abrir ' + url, !avisoGuia(r) && r.pesquisa === '');
+  }
+  const r1 = await abrirEm('https://pempal.pages.dev/pempal?guia=ab3k7q');
+  t('?guia=CÓDIGO procura essa guia', r1.pesquisa === 'AB3K7Q' && avisoGuia(r1));
+  const r2 = await abrirEm('https://exemplo.pt/pempal.html/AB3K7Q');
+  t('links antigos .../CÓDIGO continuam a ser lidos', r2.pesquisa === 'AB3K7Q');
+  t('link da guia usa ?guia=', r1.w.buildGuideLink('AB3K7Q') === 'https://pempal.pages.dev/pempal?guia=AB3K7Q');
+})().catch((e) => { fail++; console.log('  ✗ secção 20 deu erro: ' + e.message); }).then(() => {
+  console.log(`\n${'='.repeat(46)}\n${ok} verificações passaram, ${fail} falharam\n${'='.repeat(46)}`);
+  process.exit(fail ? 1 : 0);
+});
