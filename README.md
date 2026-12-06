@@ -58,7 +58,9 @@ Desde 2024 a Microsoft só deixa registar aplicações dentro de um diretório
 conta Azure gratuita, que pode pedir um cartão para confirmar a identidade.
 
 1. Em https://entra.microsoft.com → **Registos de aplicações → Novo registo**.
-2. Tipos de conta: **Apenas contas Microsoft pessoais**.
+2. Tipos de conta: **Contas em qualquer diretório organizacional e contas Microsoft
+   pessoais** (o código usa a autoridade `common`). Nas contas institucionais a ligação
+   só funciona se a instituição autorizar aplicações externas; senão o PEMPal avisa.
 3. URI de redirecionamento: plataforma **Aplicação de página única (SPA)**, endereço
    `https://pempal.pages.dev/pempal` (é o endereço em que a Cloudflare serve o
    `pempal.html`).

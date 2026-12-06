@@ -1005,7 +1005,7 @@
            Lista de Guias ficam escondidos e a aplicação funciona exatamente como sem isto.
         ================================================================================ */
         const GOOGLE_CLIENT_ID = '643789537571-p22k8sacag9j2u9g5ekb8v99vvanf2u9.apps.googleusercontent.com';     // Google Cloud Console → Credenciais → ID de cliente OAuth (Aplicação Web)
-        const MICROSOFT_CLIENT_ID = '';  // Microsoft Entra ID → Registos de aplicações → ID da aplicação (cliente)
+        const MICROSOFT_CLIENT_ID = '232d459e-5f2e-43ff-a1a6-5c0f0a7ec47d';  // Microsoft Entra ID → Registos de aplicações → ID da aplicação (cliente)
         const CLOUD_FILE_NAME = 'pempal-guias.json';
         const CLOUD_LS_KEY = 'pempal.cloud';
 
@@ -1137,7 +1137,7 @@
                 await carregarScript(MSAL_URL);
                 if(!window.__msalApp){
                     const app = new msal.PublicClientApplication({
-                        auth:{ clientId: MICROSOFT_CLIENT_ID, authority:'https://login.microsoftonline.com/consumers', redirectUri: location.origin+location.pathname },
+                        auth:{ clientId: MICROSOFT_CLIENT_ID, authority:'https://login.microsoftonline.com/common' /* contas pessoais e institucionais */, redirectUri: location.origin+location.pathname },
                         cache:{ cacheLocation:'localStorage' }
                     });
                     await app.initialize();
@@ -1171,7 +1171,11 @@
                     await sincronizar();
                     if(!voltar) alert('OneDrive ligado. As guias foram sincronizadas.');
                 }catch(e){
-                    alert('Não foi possível ligar ao OneDrive: '+(e.message||e)+'.');
+                    const txt=String((e && (e.errorCode+' '+e.message)) || e);
+                    if(/user_cancelled|popup_window_error.*closed/i.test(txt)) return;
+                    if(/AADSTS(65001|90094|90095|50105|53003|7000112)|admin|administra/i.test(txt))
+                        alert('A sua instituição não deixa ligar o PEMPal a esta conta Microsoft (é preciso autorização dos serviços informáticos).\n\nPode usar uma conta Microsoft pessoal ou o Google Drive.');
+                    else alert('Não foi possível ligar ao OneDrive: '+(e.message||e)+'.');
                 }
             }
             function microsoftDesligar(){
