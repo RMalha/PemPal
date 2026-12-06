@@ -456,6 +456,8 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     const priv = fs.readFileSync(path.join(__dirname, 'privacidade.html'), 'utf8');
     t('existe a política de privacidade e fala da pasta privada e do e-mail', /drive|Drive/.test(priv) && /e-mail/.test(priv) && /pempal@proton\.me/.test(priv));
     t('o «Sobre» e o menu «Entrar» ligam à política de privacidade', (html.match(/href="privacidade\.html"/g) || []).length === 2);
+    t('sincroniza sozinho: de 30 em 30 s e ao voltar à página', /setInterval\(sincronizarSeVisivel, 30000\)/.test(html) && /addEventListener\('visibilitychange', sincronizarSeVisivel\)/.test(html));
+    t('só escreve na nuvem quando há mudanças', /if\(lido\[f\]===novo\) continue;/.test(html));
     t('a biblioteca da Microsoft vem de um endereço que existe (jsDelivr)', /cdn\.jsdelivr\.net\/npm\/@azure\/msal-browser@3\./.test(html) && !/alcdn\.msauth\.net/.test(html));
   }
 })().catch((e) => { fail++; console.log('  ✗ secção 20 deu erro: ' + e.message); }).then(() => {

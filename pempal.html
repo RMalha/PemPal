@@ -1209,10 +1209,32 @@
             // O ficheiro na nuvem era uma lista de guias; agora é { versao, guias, apagadas }.
             const lerFicheiro = (d) => Array.isArray(d) ? {guias:d, apagadas:{}} : {guias:(d && d.guias)||[], apagadas:(d && d.apagadas)||{}};
 
-            async function sincronizar(){
+            // Forma fixa do ficheiro (guias por ordem de id) para saber se mudou alguma coisa.
+            const assinatura = (f) => JSON.stringify({guias:[...f.guias].sort((a,b)=>String(a.id).localeCompare(String(b.id))), apagadas:f.apagadas});
+
+            // Sincronização automática: de 30 em 30 segundos com a página à vista e sempre
+            // que se volta a ela (outro separador, telemóvel desbloqueado, janela em primeiro plano).
+            let automatico=null, ultimaTentativa=0;
+            function sincronizarSeVisivel(){
+                if(document.visibilityState!=='visible' || !(estado.google.conectado||estado.microsoft.conectado)) return;
+                if(Date.now()-ultimaTentativa < 5000) return;
+                sincronizar(true);
+            }
+            function ligarAutomatico(){
+                if(automatico) return;
+                automatico=setInterval(sincronizarSeVisivel, 30000);
+                document.addEventListener('visibilitychange', sincronizarSeVisivel);
+                window.addEventListener('focus', sincronizarSeVisivel);
+                window.addEventListener('online', sincronizarSeVisivel);
+            }
+
+            async function sincronizar(auto){
                 if(!estado.google.conectado && !estado.microsoft.conectado) return;
                 if(aSincronizar){ pendente=true; return; }
-                aSincronizar=true; avisar();
+                ultimaTentativa=Date.now();
+                ligarAutomatico();
+                // nas sincronizações automáticas o botão não pisca «A sincronizar…»
+                aSincronizar=true; if(auto!==true) avisar();
                 const erros=[];
                 const falhou=(f, nome, e)=>{
                     if(e instanceof SessaoTerminada){
@@ -1229,11 +1251,12 @@
                     }
                     const local=await GuiaStore.listar();
                     let guias=local, apagadas=lerApagadas();
-                    const leram=[];
+                    const leram=[], lido={};
                     for(const [f,nome,pull] of fornecedores){
                         if(!estado[f].conectado) continue;
                         try{
                             const d=lerFicheiro(await pull());
+                            lido[f]=assinatura(d);
                             for(const [id,t] of Object.entries(d.apagadas)) apagadas[id]=Math.max(apagadas[id]||0, t);
                             guias=fundir(guias, d.guias, {});
                             leram.push(f);
@@ -1247,8 +1270,10 @@
                     // Só se escreve num fornecedor que se conseguiu ler: assim nunca se apagam
                     // na nuvem guias que este dispositivo ainda não tinha recebido.
                     const ficheiro={versao:2, guias, apagadas};
+                    const novo=assinatura(ficheiro);
                     for(const [f,nome,,push] of fornecedores){
                         if(!leram.includes(f) || !estado[f].conectado) continue;
+                        if(lido[f]===novo) continue;   // na nuvem já está igual: não se escreve
                         try{ await push(ficheiro); }catch(e){ falhou(f,nome,e); }
                     }
                     if(!erros.length) estado.ultimaSinc=Date.now();
