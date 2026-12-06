@@ -461,7 +461,39 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     t('só escreve na nuvem quando há mudanças', /if\(lido\[f\]===novo\) continue;/.test(html));
     t('a biblioteca da Microsoft vem de um endereço que existe (jsDelivr)', /cdn\.jsdelivr\.net\/npm\/@azure\/msal-browser@3\./.test(html) && !/alcdn\.msauth\.net/.test(html));
   }
-})().catch((e) => { fail++; console.log('  ✗ secção 20 deu erro: ' + e.message); }).then(() => {
+  secao('21. Lista recebida pela ligação (Ajudante PEM do MGF+)');
+  {
+    const abrirCom = (url, espera) => new Promise((resolve) => {
+      const avisos = [];
+      const d = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url,
+        beforeParse(w) { w.alert = (m) => avisos.push(String(m)); } });
+      setTimeout(() => resolve({ avisos, w: d.window }), espera || 600);
+    });
+    const lista = encodeURIComponent('Sertralina 50 mg ao jantar\nAtorvastatina 10 mg\nCoisa que nao existe 3 mg');
+    const r = await abrirCom('https://pempal.mgfmais.pt/pempal#juntar=' + lista);
+    const d = r.w.document, pend = r.w.eval('listPending');
+    t('os 3 fármacos da ligação ficam para rever', pend.length === 3);
+    t('abre logo o ecrã de revisão', !d.getElementById('listModal').classList.contains('hidden') && !d.getElementById('listStepReview').classList.contains('hidden'));
+    t('a sertralina vem com a dose e a toma', pend[0].key === 'sertralina' && pend[0].apresIdx != null && !!pend[0].slots.jantar);
+    t('o que não se reconhece fica por resolver', pend[2].entry == null);
+    t('a lista sai do endereço', r.w.location.hash === '' && !/juntar/.test(r.w.location.href));
+    t('nada entra na guia sem o médico confirmar', r.w.eval('medications').length === 0);
+    r.w.confirmListAdd();
+    t('ao confirmar, só entra o que está completo', r.w.eval('medications').length === 1 && r.avisos.some((m) => /a partir da PEM/.test(m)));
+    // com o código de uma guia guardada: abre-a e não repete o que já lá está
+    await r.w.eval("GuiaStore.guardar({id:'g-teste', code:'AB3K7Q', nome:'teste', createdAt:1, updatedAt:1, meds:[{key:'sertralina', dci:'Sertralina', comp:'', nome:'Sertralina', forma:'Comprimido', doseTxt:'50 mg', put:'', jantar:1}]})");
+    r.avisos.length = 0;
+    await r.w.juntarListaRecebida(['Sertralina 50 mg ao jantar', 'Atorvastatina 10 mg'], 'AB3K7Q');
+    t('com o código, abre essa guia', r.w.eval('guideCode') === 'AB3K7Q' && r.w.eval('medications').length === 1);
+    t('o que já está na guia não se repete', r.w.eval('listPending').length === 1 && r.avisos.some((m) => /já estava/.test(m)));
+    // um código que não está neste dispositivo
+    const r3 = await abrirCom('https://pempal.mgfmais.pt/pempal?guia=ZZZZZZ#juntar=' + lista, 2800);
+    t('guia que não está no dispositivo: avisa e fica numa guia nova', r3.avisos.some((m) => /não está guardada/.test(m)) && r3.w.eval('guideCode') === null && r3.w.eval('listPending').length === 3);
+    // sem lista no endereço, tudo como antes
+    const r4 = await abrirCom('https://pempal.mgfmais.pt/pempal#outra-coisa');
+    t('sem lista no endereço não abre nada', r4.w.document.getElementById('listModal').classList.contains('hidden'));
+  }
+})().catch((e) => { fail++; console.log('  ✗ secção 20 ou 21 deu erro: ' + e.message); }).then(() => {
   console.log(`\n${'='.repeat(46)}\n${ok} verificações passaram, ${fail} falharam\n${'='.repeat(46)}`);
   process.exit(fail ? 1 : 0);
 });

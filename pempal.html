@@ -3408,6 +3408,49 @@
 
         /* (o tratamento de fotografias está definido acima, na secção de OCR) */
 
+        /* ===== LISTA RECEBIDA PELA LIGAÇÃO (Ajudante PEM do MGF+) ==========================
+           O Ajudante PEM abre .../pempal?guia=CÓDIGO#juntar=<lista>, com uma linha por fármaco
+           («substância dose tomas»). O que vem depois do «#» fica no navegador: não é enviado ao
+           servidor. A lista entra pelo ecrã de revisão de «Adicionar lista»: nada entra na guia
+           sem o médico confirmar a dose e as tomas. */
+        function listaDoEndereco(){
+            const m=/^#juntar=(.+)$/.exec(location.hash||'');
+            if(!m) return null;
+            let texto='';
+            try{ texto=decodeURIComponent(m[1]); }catch(e){ texto=''; }
+            // tira a lista do endereço: não fica na barra, nos favoritos nem numa ligação copiada
+            try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+            const linhas=texto.split(/[\n\r]+/).map(s=>s.replace(/[<>]/g,' ').trim())
+                              .filter(s=>s.length>1).map(s=>s.slice(0,200)).slice(0,40);
+            return linhas.length?linhas:null;
+        }
+        async function juntarListaRecebida(linhas, codigo){
+            let aviso='';
+            if(codigo){
+                // com «Entrar» ligado, a guia pode ainda estar a chegar da nuvem: espera-se um pouco por ela
+                let guia=null;
+                for(let i=0;i<10 && !guia;i++){
+                    const todas=await GuiaStore.listar();
+                    guia=todas.find(g=>(g.code||'').toUpperCase()===codigo)||null;
+                    if(!guia){
+                        if(i>=2 && !CloudSync.ligado) break;
+                        await new Promise(r=>setTimeout(r,800));
+                    }
+                }
+                if(guia) loadGuideIntoTable(guia);
+                else aviso=`A guia ${codigo} não está guardada neste dispositivo. Os fármacos recebidos ficam numa guia nova.`;
+            }
+            const pendentes=linhas.map(buildPendingItem);
+            const novos=pendentes.filter(p=>!(p.key && medications.some(m=>m.key===p.key)));
+            const repetidos=pendentes.length-novos.length;
+            if(repetidos) aviso+=(aviso?'\n\n':'')+`${repetidos} dos fármacos recebidos já estava(m) na guia e não se repete(m).`;
+            if(aviso) alert(aviso);
+            if(!novos.length) return;
+            listSourceLabel='PEM';
+            listPending=novos;
+            showListReview();
+        }
+
         document.addEventListener("DOMContentLoaded", ()=>{
             showMedsDate();
             GuiaStore.init();   // arranca o armazenamento local das guias (IndexedDB → localStorage → memória)
@@ -3418,7 +3461,10 @@
             // Se o endereço pedir uma guia (?guia=CÓDIGO ou .../CÓDIGO), procura-a nas guias
             // guardadas neste dispositivo.
             const codigoPedido=guideCodeFromUrl();
-            if(codigoPedido){
+            const listaRecebida=listaDoEndereco();
+            if(listaRecebida){
+                juntarListaRecebida(listaRecebida, codigoPedido);
+            } else if(codigoPedido){
                 const gs=document.getElementById('guideSearch');
                 if(gs){ gs.value=codigoPedido; searchGuideByCode(); }
             }
