@@ -4,10 +4,12 @@
   "description": "PEMPal - guia terapêutica em ficheiro único (pempal.html). Este ficheiro só serve para correr os testes.",
   "scripts": {
     "test": "node test-alteracoes.js",
-    "atualizar-base": "node tools/update-infarmed.js"
+    "atualizar-base": "node tools/update-infarmed.js",
+    "estilo": "node tools/estilo.js"
   },
   "devDependencies": {
     "jsdom": "^24.1.0",
-    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "tailwindcss": "3.4.19"
   }
 }

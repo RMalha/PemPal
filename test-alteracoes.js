@@ -11,6 +11,22 @@ const t = (nome, cond) => { if (cond) { ok++; } else { fail++; console.log('  �
 const secao = n => console.log('\n' + n);
 
 /* ---------- 1. Estático (HTML/JS como texto) ---------- */
+secao('0. Nada vem de fora ao abrir (segurança e redes que bloqueiam CDNs)');
+{
+  const head = html.slice(0, html.indexOf('</head>'));
+  t('sem <script src> nem <link> de outros sites no <head>', !/<script[^>]+src="https?:|<link[^>]+href="https?:/.test(head));
+  t('sem cdn.tailwindcss.com', !/cdn\.tailwindcss\.com/.test(html));
+  t('sem fonts.googleapis.com', !/fonts\.googleapis\.com/.test(html));
+  t('estilo do Tailwind dentro do ficheiro', /<style id="estilo-tailwind">[^<]{10000,}<\/style>/.test(html));
+  t('ícones dentro do ficheiro', /font-family:'Material Icons'[^<]*data:font\/woff2;base64,/.test(html));
+  t('QR code dentro do ficheiro', /var QRCode=function/.test(head));
+  t('Tesseract em versão fixa, com SRI', /tesseract\.js@5\.\d+\.\d+\/dist/.test(html) && /TESSERACT_SRI='sha384-/.test(html) && !/tesseract\.js@5\//.test(html));
+  t('MSAL com SRI', /MSAL_SRI = 'sha384-/.test(html) && /carregarScript\(MSAL_URL, MSAL_SRI\)/.test(html));
+  const cab = fs.readFileSync(path.resolve(__dirname, '_headers'), 'utf8');
+  t('_headers com CSP e frame-ancestors', /Content-Security-Policy:.*frame-ancestors 'none'/.test(cab));
+  t('_headers publicado (.assetsignore)', /^!_headers$/m.test(fs.readFileSync(path.resolve(__dirname, '.assetsignore'), 'utf8')));
+}
+
 secao('1. Aviso de cookies removido');
 t('sem div cookieConsent', !/cookieConsent/.test(html));
 t('sem botão Entendido', !/>Entendido</.test(html));

@@ -1,5 +1,6 @@
 # O que a Cloudflare NÃO publica (mesma escrita do .gitignore).
-# Fica tudo de fora menos as duas páginas do site.
+# Fica tudo de fora menos as duas páginas do site e as regras de segurança (_headers).
 *
 !index.html
 !pempal.html
+!_headers
