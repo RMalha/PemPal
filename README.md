@@ -26,6 +26,10 @@ ficheiro (`pempal-guias.json`) numa pasta privada da conta, a que só o PEMPal a
 - O acesso dura cerca de uma hora. O OneDrive renova-o sozinho; no Google, quando
   acaba, o botão volta a dizer «Entrar» e basta um clique (sem novas perguntas).
 - Fica guardado só o e-mail da conta usada, nunca a palavra-passe nem o acesso.
+- «Lembrar-me neste computador» (no menu «Entrar», desligado por omissão): desligado, o
+  e-mail e a sessão da Microsoft ficam só nesta sessão do navegador (`sessionStorage`) e,
+  ao fechá-lo, é preciso voltar a entrar; ligado, ficam no `localStorage`. Só muda com a
+  sessão fechada. A sessão da própria Google (os cookies dela) não depende do PEMPal.
 
 Um fornecedor só aparece quando o seu ID de cliente está preenchido no `pempal.html`
 (logo a seguir ao comentário «CloudSync»). Sem nenhum, o botão e a caixa ficam

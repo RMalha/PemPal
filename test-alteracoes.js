@@ -459,8 +459,43 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     const menu = dg.window.document.getElementById('cloudMenu');
     t('carregar em «Entrar» abre o menu da nuvem', !menu.classList.contains('hidden'));
     t('o menu mostra o Google Drive e não o OneDrive (sem ID)', /Google Drive/.test(menu.textContent) && !/OneDrive/.test(menu.textContent));
+    const caixaLembrar = menu.querySelector('input[data-lembrar]');
+    t('o menu «Entrar» tem «Lembrar-me neste computador», desligado por omissão', !!caixaLembrar && /Lembrar-me neste computador/.test(caixaLembrar.parentNode.textContent) && !caixaLembrar.checked);
+    t('com a dica «Não use em computadores partilhados.»', /Não use em computadores partilhados\./.test(menu.textContent));
+    caixaLembrar.click();
+    t('marcar a caixa fica guardado neste navegador', dg.window.localStorage.getItem('pempal.lembrar') === '1' && dg.window.eval('CloudSync.lembrar') === true);
+    t('a caixa continua marcada ao voltar a desenhar o menu', menu.querySelector('input[data-lembrar]').checked);
+    t('clicar na caixa não fecha o menu', !menu.classList.contains('hidden'));
+    menu.querySelector('input[data-lembrar]').click();
+    t('desmarcar volta a «só nesta sessão»', dg.window.localStorage.getItem('pempal.lembrar') === '0');
     dg.window.document.body.dispatchEvent(new dg.window.MouseEvent('click', { bubbles: true }));
     t('clicar fora fecha o menu da nuvem', menu.classList.contains('hidden'));
+    t('Microsoft: a sessão fica no localStorage só com «Lembrar-me»', /cacheLocation: lembrar\(\) \? 'localStorage' : 'sessionStorage'/.test(html));
+    // sem «Lembrar-me» (por omissão): a conta passa para a sessão e a cache antiga da Microsoft sai do disco
+    const abrirCom = (prep) => new Promise((resolve) => {
+      const d = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://pempal.pages.dev/pempal',
+        beforeParse(w) { w.alert = () => {}; prep(w); } });
+      setTimeout(() => resolve(d.window), 300);
+    });
+    const msId = (/const MICROSOFT_CLIENT_ID = '([^']*)'/.exec(html) || [])[1];
+    const guardarAntigo = (w) => {
+      w.localStorage.setItem('pempal.cloud', JSON.stringify({ google: { email: 'a@b.pt' }, microsoft: null }));
+      w.localStorage.setItem('msal.account.keys', JSON.stringify(['conta-1']));
+      w.localStorage.setItem('conta-1', '{}');
+      w.localStorage.setItem('msal.token.keys.' + msId, JSON.stringify({ refreshToken: ['rt-1'], accessToken: [], idToken: [] }));
+      w.localStorage.setItem('rt-1', '{}');
+      w.localStorage.setItem('pempal.outra', 'fica');
+    };
+    const ws = await abrirCom(guardarAntigo);
+    t('sem «Lembrar-me», a conta guardada passa para esta sessão', ws.localStorage.getItem('pempal.cloud') === null && /a@b\.pt/.test(ws.sessionStorage.getItem('pempal.cloud') || '') && ws.eval('CloudSync.google.lembrado') === true);
+    t('sem «Lembrar-me», a sessão antiga da Microsoft sai do disco', ['msal.account.keys', 'conta-1', 'msal.token.keys.' + msId, 'rt-1'].every((k) => ws.localStorage.getItem(k) === null) && ws.localStorage.getItem('pempal.outra') === 'fica');
+    ws.eval('CloudSync.mudarLembrar(true)');
+    t('ao marcar «Lembrar-me», a conta passa para o disco', /a@b\.pt/.test(ws.localStorage.getItem('pempal.cloud') || '') && ws.sessionStorage.getItem('pempal.cloud') === null);
+    ws.close();
+    const wl = await abrirCom((w) => { guardarAntigo(w); w.localStorage.setItem('pempal.lembrar', '1'); });
+    t('com «Lembrar-me», fica tudo como estava', /a@b\.pt/.test(wl.localStorage.getItem('pempal.cloud') || '') && wl.localStorage.getItem('rt-1') === '{}'
+      && wl.document.querySelector('#cloudSyncBoxHeader input[data-lembrar]').checked);
+    wl.close();
     // fusão: guias apagadas não voltam
     const CS = r1.w.eval('CloudSync');
     const a = { id: 'a', createdAt: 1, updatedAt: 10 }, b2 = { id: 'b', createdAt: 1, updatedAt: 30 };
@@ -555,6 +590,38 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     t('com vários começados assim, espera que se escolha', meds[+$('fcPedMed').value].nome === 'Cetirizina');
     t('o medicamento é o 1.º campo e o peso o 2.º', [...doc.querySelectorAll('#fcPedView .fc-form input')].map((i) => i.id).slice(0, 2).join() === 'fcPedBusca,fcPedPeso');
 
+    // «Copiar para o SOAP»: uma linha só, com a duração quando o esquema a tem
+    pede('Amoxicilina', 'Otite média aguda', 0, 12, 2);
+    const btnSoap = $('fcPedSoapBtn');
+    t('há o botão «Copiar para o SOAP» junto ao resultado', !!btnSoap && btnSoap.textContent === 'Copiar para o SOAP' && !!btnSoap.closest('.fc-resultado'));
+    t('linha do SOAP: medicamento, apresentação, mL (e mg), frequência e dias',
+      G('fcPedSoap') === 'Amoxicilina 250 mg/5 mL susp. oral: 9,6 mL (480 mg) de 12/12 h durante 5 a 7 dias');
+    t('a linha do SOAP é uma linha só', !/\n/.test(G('fcPedSoap')));
+    pede('Paracetamol', 'Febre e dor, de 6/6 h', 0, 10, 2);
+    t('sem duração nos dados, a linha não inventa dias', G('fcPedSoap') === 'Paracetamol 40 mg/mL xarope: 3,8 mL (150 mg) de 6/6 h');
+    pede('Azitromicina', 'Otite média aguda — dose única', 0, 10, 2);
+    t('dose única: sem frequência', / mL \(\d+ mg\), dose única$/.test(G('fcPedSoap')) && !/vez por dia/.test(G('fcPedSoap')));
+    pede('Prednisolona', 'Agudização de asma, criança', 0, 15, 4);
+    t('sem número de tomas: dose do dia e «até 5 dias»', /^Prednisolona 5 mg comp\.: 15 a 30 mg \(3 a 6 comp\.\) por dia, até 5 dias$/.test(G('fcPedSoap')));
+    pede('Cotrimoxazol', 'Shigelose', 0, 12, 2);
+    t('diz a que se refere a dose em mg (trimetoprim)', /mg de trimetoprim\) de 12\/12 h durante 5 dias$/.test(G('fcPedSoap')));
+    t('só há «duracao» onde as notas do esquema falam em dias ou dose única (não se inventam dias)',
+      meds.every((m) => m.esquemas.every((e) => !e.duracao || /\d+ dias|única|1 só dia/i.test(e.notas || ''))));
+    // copiar: pela área de transferência e, sem ela, pela caixa de texto escondida
+    pede('Amoxicilina', 'Otite média aguda', 0, 12, 2);
+    let copiado = null;
+    Object.defineProperty(w.navigator, 'clipboard', { configurable: true, value: { writeText: async (x) => { copiado = x; } } });
+    $('fcPedSoapBtn').click();
+    await new Promise((r) => setTimeout(r, 20));
+    t('copia a linha e mostra «Copiado»', copiado === G('fcPedSoap') && $('fcPedSoapOk').textContent === 'Copiado');
+    Object.defineProperty(w.navigator, 'clipboard', { configurable: true, value: undefined });
+    let pelaCaixa = null;
+    d.execCommand = (cmd) => { const ta = d.querySelector('textarea[aria-hidden="true"]'); pelaCaixa = cmd === 'copy' && ta ? ta.value : null; return true; };
+    $('fcPedSoapOk').textContent = '';
+    await w.fcCopiar('linha de teste', $('fcPedSoapOk'));
+    t('sem a área de transferência, copia pela caixa escondida (e tira-a)', pelaCaixa === 'linha de teste' && $('fcPedSoapOk').textContent === 'Copiado' && !d.querySelector('textarea[aria-hidden="true"]'));
+    delete d.execCommand;
+
     w.fcEstAbrir();
     $('fcEstUnidade').value = 'mg'; $('fcEstLdl').value = '160'; $('fcEstRisco').value = 'alto'; $('fcEstAtual').value = '';
     w.fcEstCalcular();
@@ -563,6 +630,12 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     const linhasEst = () => [...$('fcEstResultado').querySelectorAll('tbody tr')];
     t('só aparecem as doses que chegam ao alvo', linhasEst().length > 0 && linhasEst().every((tr) => tr.querySelector('.fc-ok')));
     t('com o preço mais barato por comprimido', linhasEst().some((tr) => /\d,\d\d €/.test(tr.lastElementChild.textContent)));
+    const precos = linhasEst().map((tr) => tr.lastElementChild).filter((td) => td.classList.contains('fc-preco'));
+    t('preço: PVP numa linha e «utente» noutra, sem se colarem', precos.length > 0 && precos.every((td) => {
+      const [pvp, ut] = td.querySelectorAll('span');
+      return /^\d+,\d\d €$/.test(pvp.textContent) && /^utente \d+,\d\d €$/.test(ut.textContent) && !/€utente/.test(td.textContent);
+    }));
+    t('preços sempre com 2 casas decimais (0,10 € e não 0,1 €)', G('fcEuro')(0.1) === '0,10 €' && G('fcEuro')(0.064) === '0,06 €');
     const quantas = linhasEst().length;
     $('fcEstTodas').checked = true; w.fcEstCalcular();
     t('«Mostrar todas» mostra também as que não chegam', linhasEst().length > quantas && linhasEst().some((tr) => !tr.querySelector('.fc-ok')));
@@ -626,6 +699,41 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     const w3 = await abrir('https://pempal.mgfmais.pt/pempal.html#outra-coisa');
     t('outro endereço abre a guia, como sempre', !w3.document.getElementById('guideContentView').classList.contains('hidden'));
     w3.close();
+  }
+  secao('26. Aspeto: Claro / Escuro / Automático');
+  {
+    const iScript = html.indexOf('window.aplicarTema'), iStyle = html.indexOf('<style'), iBody = html.indexOf('<body');
+    t('o aspeto aplica-se no <head>, antes do estilo e da página (sem piscar)', iScript > 0 && iScript < iStyle && iScript < iBody);
+    const abrir = (prep) => new Promise((resolve) => {
+      const d = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://pempal.pages.dev/pempal',
+        beforeParse(w) { w.alert = () => {}; if (prep) prep(w); } });
+      setTimeout(() => resolve(d.window), 300);
+    });
+    const w1 = await abrir();
+    const raiz = w1.document.documentElement, opcao = (t) => w1.document.querySelector(`[data-tema-opcao="${t}"]`);
+    t('por omissão fica claro, como sempre', !raiz.classList.contains('escuro') && opcao('claro').getAttribute('aria-pressed') === 'true');
+    t('o menu tem Claro, Escuro e Automático', ['claro', 'escuro', 'auto'].every((x) => !!opcao(x) && opcao(x).closest('#hamburgerMenu'))
+      && opcao('claro').textContent === 'Claro' && opcao('escuro').textContent === 'Escuro' && opcao('auto').textContent === 'Automático');
+    w1.document.getElementById('hamburgerBtn').click();
+    opcao('escuro').click();
+    t('«Escuro» escurece logo e fica guardado', raiz.classList.contains('escuro') && w1.localStorage.getItem('pempal.tema') === 'escuro'
+      && opcao('escuro').getAttribute('aria-pressed') === 'true' && opcao('claro').getAttribute('aria-pressed') === 'false');
+    t('escolher o aspeto não fecha o menu', !w1.document.getElementById('hamburgerMenu').classList.contains('hidden'));
+    opcao('claro').click();
+    t('«Claro» volta ao normal', !raiz.classList.contains('escuro') && w1.localStorage.getItem('pempal.tema') === 'claro');
+    w1.close();
+    const w2 = await abrir((w) => w.localStorage.setItem('pempal.tema', 'escuro'));
+    t('a escolha guardada aplica-se ao abrir', w2.document.documentElement.classList.contains('escuro'));
+    w2.close();
+    const sistema = (escuro) => (w) => { w.localStorage.setItem('pempal.tema', 'auto'); w.matchMedia = () => ({ matches: escuro, addEventListener() {} }); };
+    const w3 = await abrir(sistema(true)), w4 = await abrir(sistema(false));
+    t('«Automático» segue o sistema', w3.document.documentElement.classList.contains('escuro') && !w4.document.documentElement.classList.contains('escuro'));
+    w3.close(); w4.close();
+    const escuro = (/<style id="estilo-escuro">([\s\S]*?)<\/style>/.exec(html) || [])[1] || '';
+    t('o estilo escuro vem depois do Tailwind e só no ecrã (a impressão não muda)', html.indexOf('id="estilo-escuro"') > html.indexOf('<!-- tailwind:fim -->') && /@media screen/.test(escuro));
+    t('o estilo escuro cobre as ferramentas, as tabelas e o que é novo',
+      ['.fc-resultado', '.fc-tabela th', '.fc-tabela td', '.fc-campo', '.fc-botao', '.fc-preco-ut', '.fc-copiado', '.nv-lembrar', '.nv-dica', '.modal-card', '.bg-white', '.text-gray-500']
+        .every((c) => escuro.includes('html.escuro ' + c)));
   }
 })().catch((e) => { fail++; console.log('  ✗ secção 20 ou 21 deu erro: ' + e.message); }).then(() => {
   console.log(`\n${'='.repeat(46)}\n${ok} verificações passaram, ${fail} falharam\n${'='.repeat(46)}`);

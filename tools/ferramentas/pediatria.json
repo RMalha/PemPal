@@ -1,6 +1,6 @@
 {
   "atualizado": "2026-12-08",
-  "nota_campos": "Campos extra além do formato pedido: max_dia_mg_kg (máximo diário em mg/kg), intervalo_min_h, peso_min_kg, e nas faixas dose_mg_max/tomas_dia_max/ml. Nos esquemas com fonte DGS cujo quadro o PDF parte em colunas, o excerto é o texto das células da linha, separado por « | ». A fonte principal das doses passou a ser o «Formulário de Pediatria, 3.ª ed.»: nos esquemas com essa fonte, o excerto é o texto das células do quadro (colunas NOME | VIA | Dose diária Criança | Dose diária Adulto | Tomas/dia | Observações), separado por « | » porque o PDF mistura as colunas; a coluna «Adulto» deu os máximos por toma ou por dia; quando as tomas vêm em intervalo (ex. 3–4), tomas_dia tem o valor mais baixo e a nota diz o intervalo. Os esquemas RCM/DGS que ficaram são os que o formulário não trata ou que são para uma indicação própria. A 08/12/2026: doses revistas com a calculadora do algoritMD (as mais atuais), formulário citado como do Hospital de Dona Estefânia, e retirado o que não está à venda em Portugal (lista do Infarmed do PEMPal).",
+  "nota_campos": "Campos extra além do formato pedido: max_dia_mg_kg (máximo diário em mg/kg), intervalo_min_h, peso_min_kg, e nas faixas dose_mg_max/tomas_dia_max/ml. Nos esquemas com fonte DGS cujo quadro o PDF parte em colunas, o excerto é o texto das células da linha, separado por « | ». A fonte principal das doses passou a ser o «Formulário de Pediatria, 3.ª ed.»: nos esquemas com essa fonte, o excerto é o texto das células do quadro (colunas NOME | VIA | Dose diária Criança | Dose diária Adulto | Tomas/dia | Observações), separado por « | » porque o PDF mistura as colunas; a coluna «Adulto» deu os máximos por toma ou por dia; quando as tomas vêm em intervalo (ex. 3–4), tomas_dia tem o valor mais baixo e a nota diz o intervalo. Os esquemas RCM/DGS que ficaram são os que o formulário não trata ou que são para uma indicação própria. A 08/12/2026: doses revistas com a calculadora do algoritMD (as mais atuais), formulário citado como do Hospital de Dona Estefânia, e retirado o que não está à venda em Portugal (lista do Infarmed do PEMPal). Campo duracao (08/12/2026): quanto tempo dura o tratamento, tal como vem nas notas do esquema (ex.: «durante 7 dias», «dose única»); só existe quando as notas o dizem sem ambiguidade para a indicação inteira. Serve para a linha «Copiar para o SOAP».",
   "medicamentos": [
     {
       "nome": "Paracetamol",
@@ -256,7 +256,8 @@
           "peso_adulto_kg": null,
           "notas": "Durante 10 dias.",
           "fonte": "DGS, Norma 020/2012; CDC, amigdalite estreptocócica; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
-          "excerto": null
+          "excerto": null,
+          "duracao": "durante 10 dias"
         },
         {
           "indicacao": "Otite média aguda (DGS 007/2012)",
@@ -270,7 +271,8 @@
           "peso_adulto_kg": null,
           "notas": "Durante 5 a 7 dias.",
           "fonte": "DGS, Norma 007/2012; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
-          "excerto": null
+          "excerto": null,
+          "duracao": "durante 5 a 7 dias"
         },
         {
           "indicacao": "Pneumonia adquirida na comunidade (CNFT 18/2024)",
@@ -284,7 +286,8 @@
           "peso_adulto_kg": null,
           "notas": "Durante 7 dias.",
           "fonte": "CNFT, Orientação n.º 18/2024; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
-          "excerto": null
+          "excerto": null,
+          "duracao": "durante 7 dias"
         },
         {
           "indicacao": "Dose habitual (Hosp. Dona Estefânia)",
@@ -408,7 +411,8 @@
           "notas": "Durante 5 a 7 dias. Para crianças de 8 a 40 kg.",
           "fonte": "DGS, Norma 007/2012; RCM do Augmentin ES-600; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
           "excerto": null,
-          "peso_min_kg": 8
+          "peso_min_kg": 8,
+          "duracao": "durante 5 a 7 dias"
         },
         {
           "indicacao": "Pneumonia adquirida na comunidade (CNFT 18/2024)",
@@ -422,7 +426,8 @@
           "peso_adulto_kg": 40,
           "notas": "Durante 7 dias.",
           "fonte": "CNFT, Orientação n.º 18/2024; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
-          "excerto": null
+          "excerto": null,
+          "duracao": "durante 7 dias"
         }
       ]
     },
@@ -449,7 +454,8 @@
           "peso_adulto_kg": null,
           "notas": "Uma vez por dia, durante 5 dias.",
           "fonte": "EMA, posologia harmonizada da azitromicina (2025); dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
-          "excerto": null
+          "excerto": null,
+          "duracao": "durante 5 dias"
         },
         {
           "indicacao": "Otite média aguda (DGS 007/2012)",
@@ -463,7 +469,8 @@
           "peso_adulto_kg": null,
           "notas": "Uma vez por dia, durante 3 dias.",
           "fonte": "DGS, Norma 007/2012; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
-          "excerto": null
+          "excerto": null,
+          "duracao": "durante 3 dias"
         },
         {
           "indicacao": "Pneumonia adquirida na comunidade (CNFT 18/2024)",
@@ -477,7 +484,8 @@
           "peso_adulto_kg": null,
           "notas": "Uma vez por dia, durante 5 dias.",
           "fonte": "CNFT, Orientação n.º 18/2024; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
-          "excerto": null
+          "excerto": null,
+          "duracao": "durante 5 dias"
         },
         {
           "indicacao": "Otite média aguda — dose única (RCM Zithromax)",
@@ -491,7 +499,8 @@
           "peso_adulto_kg": 45,
           "notas": "1 só dia.",
           "fonte": "https://extranet.infarmed.pt/INFOMED-fo/download-ficheiro.xhtml?med_id=9471&tipo_doc=rcm",
-          "excerto": "Otite média aguda bacteriana 30 mg/kg como uma dose única ou 10 mg/kg/dia durante 3 dias ou 10 mg/kg no dia 1, seguido de 5 mg/kg/dia nos dias 2-5 Amigdalite e faringite estreptocócicas agudas 20 mg/kg/dia durante 3 dias ou 12 mg/kg/dia durante 5 dias Devem ser tidos em consideração os regimes de tratamento, as doses e a duração do tratamento recomendados nas orientações de tratamento atualizadas para cada indicação. A dose diária de azitromicina não deve exceder a dose diária dos adultos de 500 mg, excetuando no caso de um ciclo de tratamento de 1 dia (dose única) para a otite média aguda bacteriana, para a qual não deve ser excedida a dose total máxima de 1500 mg."
+          "excerto": "Otite média aguda bacteriana 30 mg/kg como uma dose única ou 10 mg/kg/dia durante 3 dias ou 10 mg/kg no dia 1, seguido de 5 mg/kg/dia nos dias 2-5 Amigdalite e faringite estreptocócicas agudas 20 mg/kg/dia durante 3 dias ou 12 mg/kg/dia durante 5 dias Devem ser tidos em consideração os regimes de tratamento, as doses e a duração do tratamento recomendados nas orientações de tratamento atualizadas para cada indicação. A dose diária de azitromicina não deve exceder a dose diária dos adultos de 500 mg, excetuando no caso de um ciclo de tratamento de 1 dia (dose única) para a otite média aguda bacteriana, para a qual não deve ser excedida a dose total máxima de 1500 mg.",
+          "duracao": "dose única"
         }
       ]
     },
@@ -537,7 +546,8 @@
           "peso_adulto_kg": null,
           "notas": "De 12/12 h, durante 10 dias.",
           "fonte": "RCM do Klacid Pediátrico, secção 4.2; DGS, Normas 007/2012 e 020/2012; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
-          "excerto": null
+          "excerto": null,
+          "duracao": "durante 10 dias"
         }
       ]
     },
@@ -569,7 +579,8 @@
           "peso_adulto_kg": null,
           "notas": "De 12/12 h, durante 10 dias.",
           "fonte": "RCM da cefuroxima axetil, secção 4.2; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
-          "excerto": null
+          "excerto": null,
+          "duracao": "durante 10 dias"
         },
         {
           "indicacao": "Otite média aguda (DGS 007/2012)",
@@ -583,7 +594,8 @@
           "peso_adulto_kg": null,
           "notas": "De 12/12 h, durante 5 a 10 dias.",
           "fonte": "RCM da cefuroxima axetil, secção 4.2; DGS, Norma 007/2012; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
-          "excerto": null
+          "excerto": null,
+          "duracao": "durante 5 a 10 dias"
         },
         {
           "indicacao": "Infeção urinária: cistite ou pielonefrite",
@@ -656,7 +668,8 @@
           "peso_adulto_kg": null,
           "notas": "De 8/8 h, durante 5 a 7 dias.",
           "fonte": "RCM do Floxapen 250 mg/5 ml, secções 4.1 e 4.2; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
-          "excerto": null
+          "excerto": null,
+          "duracao": "durante 5 a 7 dias"
         }
       ]
     },
@@ -734,7 +747,8 @@
           "peso_adulto_kg": null,
           "notas": "mg de trimetoprim por toma. 5 dias.",
           "fonte": "https://extranet.infarmed.pt/INFOMED-fo/download-ficheiro.xhtml?med_id=774&tipo_doc=rcm",
-          "excerto": "Shigelose: 5 mg/kg de trimetoprim e 25 mg/kg de sulfametoxazol, duas vezes por dia, durante 5 dias."
+          "excerto": "Shigelose: 5 mg/kg de trimetoprim e 25 mg/kg de sulfametoxazol, duas vezes por dia, durante 5 dias.",
+          "duracao": "durante 5 dias"
         }
       ]
     },
@@ -769,7 +783,8 @@
             }
           ],
           "fonte": "https://extranet.infarmed.pt/INFOMED-fo/download-ficheiro.xhtml?med_id=5725&tipo_doc=rcm",
-          "excerto": "Cistite aguda, não complicada em mulheres e adolescentes do sexo feminino (> 12 anos): 3 g de fosfomicina uma vez Profilaxia antibiótica perioperatória para biópsia transretal à próstata: 3 g de fosfomicina 3 horas antes do procedimento e 3 g de fosfomicina 24 horas depois do procedimento. Compromisso renal: A utilização de Fosfomicina Monuril não é recomendada em doentes com compromisso renal (depuração de creatinina < 10 ml/min, ver secção 5.2). População pediátrica A segurança e eficácia de Fosfomicina Monuril em crianças com menos de 12 anos não foram estabelecidas."
+          "excerto": "Cistite aguda, não complicada em mulheres e adolescentes do sexo feminino (> 12 anos): 3 g de fosfomicina uma vez Profilaxia antibiótica perioperatória para biópsia transretal à próstata: 3 g de fosfomicina 3 horas antes do procedimento e 3 g de fosfomicina 24 horas depois do procedimento. Compromisso renal: A utilização de Fosfomicina Monuril não é recomendada em doentes com compromisso renal (depuração de creatinina < 10 ml/min, ver secção 5.2). População pediátrica A segurança e eficácia de Fosfomicina Monuril em crianças com menos de 12 anos não foram estabelecidas.",
+          "duracao": "dose única"
         }
       ]
     },
@@ -951,7 +966,8 @@
           "peso_adulto_kg": null,
           "notas": "Até 5 dias. A norma não diz o número de tomas. No texto de fundamentação, «criança» = idade inferior a 12 anos e «adolescente» = 12 anos ou mais. Não há forma líquida à venda em Portugal (só comprimidos).",
           "fonte": "https://normas.dgs.min-saude.pt/wp-content/uploads/2019/09/Monitorizacao-e-Tratamento-Para-o-Controlo-da-Asma-na-Crianca-no-Adolescente-e-no-Adulto.pdf",
-          "excerto": "i. Na criança: dose de 1 a 2 mg/Kg/dia (máximo de 40 mg/dia), até 5 dias;"
+          "excerto": "i. Na criança: dose de 1 a 2 mg/Kg/dia (máximo de 40 mg/dia), até 5 dias;",
+          "duracao": "até 5 dias"
         },
         {
           "indicacao": "Agudização de asma, adolescente ≥12 anos (DGS 006/2018)",
@@ -965,7 +981,8 @@
           "peso_adulto_kg": null,
           "notas": "Até 5 dias.",
           "fonte": "https://normas.dgs.min-saude.pt/wp-content/uploads/2019/09/Monitorizacao-e-Tratamento-Para-o-Controlo-da-Asma-na-Crianca-no-Adolescente-e-no-Adulto.pdf",
-          "excerto": "ii. No adolescente: dose de 1 a 2 mg/Kg/dia (máximo de 60 mg/dia), até 5 dias;"
+          "excerto": "ii. No adolescente: dose de 1 a 2 mg/Kg/dia (máximo de 60 mg/dia), até 5 dias;",
+          "duracao": "até 5 dias"
         }
       ]
     },
@@ -992,7 +1009,8 @@
           "peso_adulto_kg": null,
           "notas": "Dose única; a dose mais baixa parece ter eficácia semelhante. O comprimido mais pequeno é o de 0,5 mg e não há forma líquida à venda.",
           "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
-          "excerto": "LARINGITE AGUDA | 0,15-0,6 mg/Kg/dose | Dose única. A dose mais baixa parece ter eficácia semelhante"
+          "excerto": "LARINGITE AGUDA | 0,15-0,6 mg/Kg/dose | Dose única. A dose mais baixa parece ter eficácia semelhante",
+          "duracao": "dose única"
         },
         {
           "indicacao": "Asma aguda (RCM Dexametasona Kabi)",
@@ -1006,7 +1024,8 @@
           "peso_adulto_kg": null,
           "notas": "1 ou 2 dias. O teto de 16 mg/dia é a dose de adulto do mesmo parágrafo. O RCM não diz o número de tomas; pus 1.",
           "fonte": "https://extranet.infarmed.pt/INFOMED-fo/download-ficheiro.xhtml?med_id=653244&tipo_doc=rcm",
-          "excerto": "- Asma aguda: Adultos: 16 mg/ dia durante dois dias. Crianças: 0,6 mg/ kg de peso corporal durante um ou dois dias."
+          "excerto": "- Asma aguda: Adultos: 16 mg/ dia durante dois dias. Crianças: 0,6 mg/ kg de peso corporal durante um ou dois dias.",
+          "duracao": "durante 1 ou 2 dias"
         }
       ]
     },
@@ -1046,7 +1065,8 @@
             }
           ],
           "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
-          "excerto": "oral 100 mg/dose | Oxiurus | Toma única e repete 15 | Evitar em crianças < 2 Anos"
+          "excerto": "oral 100 mg/dose | Oxiurus | Toma única e repete 15 | Evitar em crianças < 2 Anos",
+          "duracao": "dose única, repetir 15 dias depois"
         },
         {
           "indicacao": "Ancilostoma, tricocéfalo e áscaris (Hosp. Dona Estefânia)",
@@ -1068,7 +1088,8 @@
             }
           ],
           "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
-          "excerto": "oral 100 mg/dose 100mg / dose 2 | 3 dias consecutivos | Evitar em crianças < 2 Anos"
+          "excerto": "oral 100 mg/dose 100mg / dose 2 | 3 dias consecutivos | Evitar em crianças < 2 Anos",
+          "duracao": "durante 3 dias"
         }
       ]
     },
@@ -1138,7 +1159,8 @@
           "notas": "De 6/6 h, durante 5 dias. Começar no 1.º dia de exantema.",
           "fonte": "RCM do Zovirax 80 mg/ml suspensão oral, secção 4.2; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
           "excerto": null,
-          "max_dia_mg_kg": 80
+          "max_dia_mg_kg": 80,
+          "duracao": "durante 5 dias"
         },
         {
           "indicacao": "Gengivoestomatite herpética primária",
@@ -1207,7 +1229,8 @@
           "peso_adulto_kg": null,
           "notas": "5 dias. Adulto: 800 mg/dia. Dar às refeições.",
           "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
-          "excerto": "Larva migrans cutânea | 10 mg/Kg – 5 dias | 800 mg"
+          "excerto": "Larva migrans cutânea | 10 mg/Kg – 5 dias | 800 mg",
+          "duracao": "durante 5 dias"
         },
         {
           "indicacao": "Strongyloides, triquiníase, teníase (Hosp. Dona Estefânia)",
@@ -1229,7 +1252,8 @@
             }
           ],
           "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
-          "excerto": "Strongyloides | Stercoralis, Triquiníase, | 400mg -3dias"
+          "excerto": "Strongyloides | Stercoralis, Triquiníase, | 400mg -3dias",
+          "duracao": "durante 3 dias"
         }
       ]
     },
@@ -1335,7 +1359,8 @@
           "peso_adulto_kg": null,
           "notas": "No 1.º dia, dose de carga de 6 mg/kg. Depois 3 mg/kg uma vez por dia, 14 a 21 dias.",
           "fonte": "RCM do Diflucan 40 mg/ml, secção 4.2; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
-          "excerto": null
+          "excerto": null,
+          "duracao": "durante 14 a 21 dias"
         },
         {
           "indicacao": "Infeção sistémica (Hosp. Dona Estefânia)",
@@ -1483,7 +1508,8 @@
           "peso_adulto_kg": null,
           "notas": "7 a 10 dias. Alternativa: 40 mg/kg numa toma por dia, 3 dias (esquema seguinte). Adulto: 750 mg/dia.",
           "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
-          "excerto": "GIARDIA | 15 mg/kg, 7 – 10 dias ou | 750 mg"
+          "excerto": "GIARDIA | 15 mg/kg, 7 – 10 dias ou | 750 mg",
+          "duracao": "durante 7 a 10 dias"
         },
         {
           "indicacao": "Giardíase, 3 dias (Hosp. Dona Estefânia)",
@@ -1497,7 +1523,8 @@
           "peso_adulto_kg": null,
           "notas": "3 dias, uma toma por dia. Adulto: 2 g/dia.",
           "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
-          "excerto": "40 mg/kg, 3 dias | 2g"
+          "excerto": "40 mg/kg, 3 dias | 2g",
+          "duracao": "durante 3 dias"
         },
         {
           "indicacao": "Tricomoníase (Hosp. Dona Estefânia)",
@@ -1511,7 +1538,8 @@
           "peso_adulto_kg": null,
           "notas": "7 dias. Adulto: 750 mg/dia.",
           "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
-          "excerto": "TRICOMONAS | 15 mg/kg 7 dias | 750 mg"
+          "excerto": "TRICOMONAS | 15 mg/kg 7 dias | 750 mg",
+          "duracao": "durante 7 dias"
         },
         {
           "indicacao": "Amebíase (Hosp. Dona Estefânia)",
@@ -1644,7 +1672,8 @@
           "peso_adulto_kg": null,
           "notas": "5 dias; começar nas primeiras 48 h. O formulário também dá doses fixas por peso (até 15 kg 60 mg; 15–23 kg 90 mg; 24–40 kg 120 mg; mais de 40 kg 150 mg por dia), que aqui não se calculam.",
           "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
-          "excerto": "TERAPÊUTICA DA GRIPE | 4 mg/kg | 150 mg | Duração da terapêutica: 5 dias."
+          "excerto": "TERAPÊUTICA DA GRIPE | 4 mg/kg | 150 mg | Duração da terapêutica: 5 dias.",
+          "duracao": "durante 5 dias"
         },
         {
           "indicacao": "Profilaxia da gripe, a partir dos 13 anos (Hosp. Dona Estefânia)",
