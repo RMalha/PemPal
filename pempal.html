@@ -3879,6 +3879,9 @@
                 const gs=document.getElementById('guideSearch');
                 if(gs){ gs.value=codigoPedido; searchGuideByCode(); }
             }
+            // A barra do MGF+ abre cada ferramenta diretamente: pempal.html#antibioterapia, #doses-pediatricas, #estatinas
+            const ferramentaPedida={'#antibioterapia':'fcAtbView','#doses-pediatricas':'fcPedView','#estatinas':'fcEstView'}[(location.hash||'').toLowerCase()];
+            if(ferramentaPedida && !listaRecebida && !codigoPedido) showView(ferramentaPedida);
         });
 
 

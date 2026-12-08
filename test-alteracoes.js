@@ -594,6 +594,21 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     t('Friedewald em mmol/L: 5,5 − 1,3 − 2,2/2,2 = 3,2', /3,2 mmol\/L/.test($('fcEstFriedRes').textContent));
     $('fcEstUnidade').value = 'mg';
   }
+  secao('25. A barra do MGF+ abre cada ferramenta pelo endereço');
+  {
+    const abrir = (url) => new Promise((resolve) => {
+      const d = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url });
+      setTimeout(() => resolve(d.window), 600);
+    });
+    for (const [hash, vista] of [['#antibioterapia', 'fcAtbView'], ['#doses-pediatricas', 'fcPedView'], ['#estatinas', 'fcEstView']]) {
+      const w2 = await abrir('https://pempal.mgfmais.pt/pempal.html' + hash);
+      t(`${hash} abre a ferramenta`, !w2.document.getElementById(vista).classList.contains('hidden') && w2.document.getElementById('guideContentView').classList.contains('hidden'));
+      w2.close();
+    }
+    const w3 = await abrir('https://pempal.mgfmais.pt/pempal.html#outra-coisa');
+    t('outro endereço abre a guia, como sempre', !w3.document.getElementById('guideContentView').classList.contains('hidden'));
+    w3.close();
+  }
 })().catch((e) => { fail++; console.log('  ✗ secção 20 ou 21 deu erro: ' + e.message); }).then(() => {
   console.log(`\n${'='.repeat(46)}\n${ok} verificações passaram, ${fail} falharam\n${'='.repeat(46)}`);
   process.exit(fail ? 1 : 0);
