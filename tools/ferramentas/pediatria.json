@@ -1,0 +1,1774 @@
+{
+  "atualizado": "2026-12-08",
+  "nota_campos": "Campos extra além do formato pedido: max_dia_mg_kg (máximo diário em mg/kg), intervalo_min_h, peso_min_kg, e nas faixas dose_mg_max/tomas_dia_max/ml. Nos esquemas com fonte DGS cujo quadro o PDF parte em colunas, o excerto é o texto das células da linha, separado por « | ». A fonte principal das doses passou a ser o «Formulário de Pediatria, 3.ª ed.»: nos esquemas com essa fonte, o excerto é o texto das células do quadro (colunas NOME | VIA | Dose diária Criança | Dose diária Adulto | Tomas/dia | Observações), separado por « | » porque o PDF mistura as colunas; a coluna «Adulto» deu os máximos por toma ou por dia; quando as tomas vêm em intervalo (ex. 3–4), tomas_dia tem o valor mais baixo e a nota diz o intervalo. Os esquemas RCM/DGS que ficaram são os que o formulário não trata ou que são para uma indicação própria. A 08/12/2026: doses revistas com a calculadora do algoritMD (as mais atuais), formulário citado como do Hospital de Dona Estefânia, e retirado o que não está à venda em Portugal (lista do Infarmed do PEMPal).",
+  "medicamentos": [
+    {
+      "nome": "Paracetamol",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Xarope 40 mg/ml (ex.: ben-u-ron)",
+          "mg": 200,
+          "ml": 5
+        },
+        {
+          "forma": "Solução oral 24 mg/ml (Paramolan)",
+          "mg": 120,
+          "ml": 5
+        },
+        {
+          "forma": "Solução oral 32 mg/ml (Paracetamol Algik / Azevedos)",
+          "mg": 160,
+          "ml": 5
+        },
+        {
+          "forma": "Solução oral 100 mg/ml, gotas (Apiretal)",
+          "mg": 100,
+          "ml": 1
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Febre e dor, de 6/6 h (RCM)",
+          "tipo": "mg_kg_toma",
+          "dose_min": 15,
+          "dose_max": 15,
+          "tomas_dia": 4,
+          "max_toma_mg": null,
+          "max_dia_mg": 3000,
+          "idade_min_meses": 3,
+          "peso_adulto_kg": null,
+          "notas": "Não juntar outros medicamentos com paracetamol. Cuidado com doença do fígado, desnutrição ou desidratação.",
+          "fonte": "RCM do ben-u-ron 40 mg/ml solução oral, secção 4.2; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null,
+          "max_dia_mg_kg": 60,
+          "peso_min_kg": 3
+        },
+        {
+          "indicacao": "Febre e dor, de 8/8 h (RCM)",
+          "tipo": "mg_kg_toma",
+          "dose_min": 20,
+          "dose_max": 20,
+          "tomas_dia": 3,
+          "max_toma_mg": null,
+          "max_dia_mg": 3000,
+          "idade_min_meses": 3,
+          "peso_adulto_kg": null,
+          "notas": "Não juntar outros medicamentos com paracetamol. Cuidado com doença do fígado, desnutrição ou desidratação.",
+          "fonte": "RCM do ben-u-ron 40 mg/ml solução oral, secção 4.2; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null,
+          "max_dia_mg_kg": 60,
+          "peso_min_kg": 3
+        }
+      ]
+    },
+    {
+      "nome": "Paracetamol",
+      "via": "retal",
+      "apresentacoes": [
+        {
+          "forma": "Supositório 75 mg",
+          "mg": 75,
+          "ml": null
+        },
+        {
+          "forma": "Supositório 125 mg",
+          "mg": 125,
+          "ml": null
+        },
+        {
+          "forma": "Supositório 250 mg",
+          "mg": 250,
+          "ml": null
+        },
+        {
+          "forma": "Supositório 500 mg",
+          "mg": 500,
+          "ml": null
+        },
+        {
+          "forma": "Supositório 1000 mg",
+          "mg": 1000,
+          "ml": null
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Febre e dor, de 6/6 h (RCM)",
+          "tipo": "mg_kg_toma",
+          "dose_min": 15,
+          "dose_max": 15,
+          "tomas_dia": 4,
+          "max_toma_mg": null,
+          "max_dia_mg": 3000,
+          "idade_min_meses": null,
+          "peso_adulto_kg": null,
+          "notas": "Não juntar outros medicamentos com paracetamol. Cuidado com doença do fígado, desnutrição ou desidratação. Escolher o supositório inteiro mais próximo da dose.",
+          "fonte": "RCM do ben-u-ron supositórios, secção 4.2 (mesmos limites da solução oral)",
+          "excerto": null,
+          "max_dia_mg_kg": 60,
+          "peso_min_kg": 3
+        },
+        {
+          "indicacao": "Febre e dor, de 8/8 h (RCM)",
+          "tipo": "mg_kg_toma",
+          "dose_min": 20,
+          "dose_max": 20,
+          "tomas_dia": 3,
+          "max_toma_mg": null,
+          "max_dia_mg": 3000,
+          "idade_min_meses": null,
+          "peso_adulto_kg": null,
+          "notas": "Não juntar outros medicamentos com paracetamol. Cuidado com doença do fígado, desnutrição ou desidratação. Escolher o supositório inteiro mais próximo da dose.",
+          "fonte": "RCM do ben-u-ron supositórios, secção 4.2 (mesmos limites da solução oral)",
+          "excerto": null,
+          "max_dia_mg_kg": 60,
+          "peso_min_kg": 3
+        },
+        {
+          "indicacao": "Febre e dor em recém-nascidos e lactentes ≥3 kg (ben-u-ron 75 mg supositórios)",
+          "tipo": "mg_kg_toma",
+          "dose_min": 10,
+          "dose_max": 15,
+          "tomas_dia": null,
+          "max_toma_mg": 75,
+          "max_dia_mg": 300,
+          "idade_min_meses": 0,
+          "peso_adulto_kg": null,
+          "notas": "Tabela do RCM: 3–4 kg (<3 meses) de 8/8 a 12/12 h, máx. 150 mg/dia; 4–5 kg (<3 meses) e 4 kg (>3 meses) de 6/6 a 8/8 h, máx. 225 mg/dia; 5–6 kg (>3 meses) de 6/6 h, máx. 300 mg/dia.",
+          "max_dia_mg_kg": 60,
+          "peso_min_kg": 3,
+          "fonte": "https://extranet.infarmed.pt/INFOMED-fo/download-ficheiro.xhtml?med_id=36964&tipo_doc=rcm",
+          "excerto": "População pediátrica A dose depende do peso corporal e da idade; uma dose única varia entre 10- 15 mg/Kg de peso corporal até um máximo de 60 mg/kg de dose diária total. O intervalo específico entre as doses depende dos sintomas e da dose máxima diária. No entanto, não deve ser inferior a 6 horas."
+        }
+      ]
+    },
+    {
+      "nome": "Ibuprofeno",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Suspensão oral 20 mg/ml",
+          "mg": 100,
+          "ml": 5
+        },
+        {
+          "forma": "Suspensão oral 40 mg/ml",
+          "mg": 200,
+          "ml": 5
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Febre e dor, de 8/8 h (RCM)",
+          "tipo": "mg_kg_toma",
+          "dose_min": 10,
+          "dose_max": 10,
+          "tomas_dia": 3,
+          "max_toma_mg": null,
+          "max_dia_mg": null,
+          "idade_min_meses": 3,
+          "peso_adulto_kg": 40,
+          "notas": "Não dar com desidratação importante, doença renal grave, hemorragia digestiva ou alergia a AINE. A suspensão de 40 mg/ml é só a partir dos 13 kg.",
+          "fonte": "RCM do ib-u-ron 20 mg/ml suspensão oral, secção 4.2; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null,
+          "max_dia_mg_kg": 30,
+          "peso_min_kg": 5
+        },
+        {
+          "indicacao": "Febre e dor, de 6/6 h (RCM)",
+          "tipo": "mg_kg_toma",
+          "dose_min": 7.5,
+          "dose_max": 7.5,
+          "tomas_dia": 4,
+          "max_toma_mg": null,
+          "max_dia_mg": null,
+          "idade_min_meses": 3,
+          "peso_adulto_kg": 40,
+          "notas": "Não dar com desidratação importante, doença renal grave, hemorragia digestiva ou alergia a AINE. A suspensão de 40 mg/ml é só a partir dos 13 kg.",
+          "fonte": "RCM do ib-u-ron 20 mg/ml suspensão oral, secção 4.2; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null,
+          "max_dia_mg_kg": 30,
+          "peso_min_kg": 5
+        }
+      ]
+    },
+    {
+      "nome": "Ibuprofeno",
+      "via": "retal",
+      "apresentacoes": [
+        {
+          "forma": "Supositório 75 mg (Dimidon)",
+          "mg": 75,
+          "ml": null
+        },
+        {
+          "forma": "Supositório 150 mg (Dimidon)",
+          "mg": 150,
+          "ml": null
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Febre e dor (RCM Dimidon supositórios)",
+          "tipo": "mg_kg_toma",
+          "dose_min": 7,
+          "dose_max": 10,
+          "tomas_dia": 4,
+          "max_toma_mg": null,
+          "max_dia_mg": null,
+          "idade_min_meses": 8,
+          "peso_adulto_kg": null,
+          "notas": "Tabela do RCM: 75 mg — 8 a 12 meses (7,5–9 kg) máx. 3/dia; 12 meses a 2 anos (10–12 kg) máx. 4/dia. 150 mg — 3 a 5 anos (15–19 kg) e 6 a 9 anos (20–29 kg). A tabela dos 150 mg diz «3 supositórios (225 mg por dia)» para 15–19 kg, o que não bate certo (3 × 150 = 450 mg): erro do próprio RCM.",
+          "max_dia_mg_kg": 30,
+          "intervalo_min_h": 6,
+          "peso_min_kg": 7.5,
+          "fonte": "https://extranet.infarmed.pt/INFOMED-fo/download-ficheiro.xhtml?med_id=641904&tipo_doc=rcm",
+          "excerto": "A posologia para crianças depende da idade e do peso corporal do doente. De um modo geral, a dose única é de 7 a 10 mg/Kg de peso corporal e a dose máxima diária é de 30 mg/Kg de peso corporal. O intervalo entre as doses depende dos sintomas e da dose máxima diária, devendo ser de, pelo menos, seis horas."
+        }
+      ]
+    },
+    {
+      "nome": "Amoxicilina",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Pó para suspensão oral 250 mg/5 ml",
+          "mg": 250,
+          "ml": 5
+        },
+        {
+          "forma": "Pó para suspensão oral 500 mg/5 ml",
+          "mg": 500,
+          "ml": 5
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Amigdalite estreptocócica (DGS 020/2012)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 50,
+          "dose_max": 50,
+          "tomas_dia": 2,
+          "max_toma_mg": null,
+          "max_dia_mg": 1000,
+          "idade_min_meses": null,
+          "peso_adulto_kg": null,
+          "notas": "Durante 10 dias.",
+          "fonte": "DGS, Norma 020/2012; CDC, amigdalite estreptocócica; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null
+        },
+        {
+          "indicacao": "Otite média aguda (DGS 007/2012)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 80,
+          "dose_max": 80,
+          "tomas_dia": 2,
+          "max_toma_mg": null,
+          "max_dia_mg": 3000,
+          "idade_min_meses": null,
+          "peso_adulto_kg": null,
+          "notas": "Durante 5 a 7 dias.",
+          "fonte": "DGS, Norma 007/2012; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null
+        },
+        {
+          "indicacao": "Pneumonia adquirida na comunidade (CNFT 18/2024)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 90,
+          "dose_max": 90,
+          "tomas_dia": 3,
+          "max_toma_mg": null,
+          "max_dia_mg": 3000,
+          "idade_min_meses": null,
+          "peso_adulto_kg": null,
+          "notas": "Durante 7 dias.",
+          "fonte": "CNFT, Orientação n.º 18/2024; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null
+        },
+        {
+          "indicacao": "Dose habitual (Hosp. Dona Estefânia)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 50,
+          "dose_max": 100,
+          "tomas_dia": 3,
+          "max_toma_mg": null,
+          "max_dia_mg": 3000,
+          "idade_min_meses": 0,
+          "peso_adulto_kg": null,
+          "notas": "Dar às refeições. Se o pneumococo for o mais provável, 80–100 mg/kg/dia. Na infeção urinária pode dar-se em 2 tomas. Adulto: 1,5–3 g/dia.",
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "50-100 mg/Kg 1,5 – 3g 3 | (Máx. 3 g) | Se o Pneumococo é o mais provável, a dose é 80-100 mg/Kg/dia"
+        }
+      ]
+    },
+    {
+      "nome": "Amoxicilina + ácido clavulânico 4:1 (250 mg + 62,5 mg/5 ml)",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Pó para suspensão oral 250 mg + 62,5 mg/5 ml (dose em amoxicilina)",
+          "mg": 250,
+          "ml": 5
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Infeção urinária: cistite ou pielonefrite",
+          "tipo": "mg_kg_dia",
+          "dose_min": 30,
+          "dose_max": 30,
+          "tomas_dia": 3,
+          "max_toma_mg": null,
+          "max_dia_mg": 2000,
+          "idade_min_meses": null,
+          "peso_adulto_kg": null,
+          "notas": "Cistite: 3 a 5 dias. Pielonefrite: 7 a 10 dias.",
+          "fonte": "algoritmo de infeção urinária pediátrica; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null
+        },
+        {
+          "indicacao": "Formulação 4:1 (Hosp. Dona Estefânia)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 40,
+          "dose_max": 50,
+          "tomas_dia": 3,
+          "max_toma_mg": null,
+          "max_dia_mg": 1500,
+          "idade_min_meses": 0,
+          "peso_adulto_kg": null,
+          "notas": "Dose em amoxicilina. Dar no início das refeições. Evitar mais de 14 dias e na insuficiência hepática. Adulto: 1,5 g/dia.",
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "Formulação 4:1 | 40 – 50mg/Kg | As doses são referentes à amoxicilina."
+        }
+      ]
+    },
+    {
+      "nome": "Amoxicilina + ácido clavulânico 7:1 (400 mg + 57 mg/5 ml)",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Pó para suspensão oral 400 mg + 57 mg/5 ml (dose em amoxicilina)",
+          "mg": 400,
+          "ml": 5
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Infeção urinária: cistite ou pielonefrite",
+          "tipo": "mg_kg_dia",
+          "dose_min": 40,
+          "dose_max": 40,
+          "tomas_dia": 2,
+          "max_toma_mg": null,
+          "max_dia_mg": 2000,
+          "idade_min_meses": null,
+          "peso_adulto_kg": null,
+          "notas": "Cistite: 3 a 5 dias. Pielonefrite: 7 a 10 dias.",
+          "fonte": "algoritmo de infeção urinária pediátrica; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null
+        },
+        {
+          "indicacao": "Formulação 7:1 (Hosp. Dona Estefânia)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 40,
+          "dose_max": 90,
+          "tomas_dia": 2,
+          "max_toma_mg": 875,
+          "max_dia_mg": null,
+          "idade_min_meses": 2,
+          "peso_adulto_kg": null,
+          "notas": "Dose em amoxicilina. O formulário dá 2 a 3 tomas por dia (usei 2). Adulto: 875 mg por toma. A idade mínima (2 meses) vem do RCM; o formulário não a indica.",
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "Formulação 7:1 | 40 – 90mg/Kg | 875mg/dose"
+        }
+      ]
+    },
+    {
+      "nome": "Amoxicilina + ácido clavulânico 14:1 (600 mg + 42,9 mg/5 ml)",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Pó para suspensão oral 600 mg + 42,9 mg/5 ml (dose em amoxicilina)",
+          "mg": 600,
+          "ml": 5
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Otite média aguda (DGS 007/2012)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 90,
+          "dose_max": 90,
+          "tomas_dia": 2,
+          "max_toma_mg": null,
+          "max_dia_mg": null,
+          "idade_min_meses": null,
+          "peso_adulto_kg": 40,
+          "notas": "Durante 5 a 7 dias. Para crianças de 8 a 40 kg.",
+          "fonte": "DGS, Norma 007/2012; RCM do Augmentin ES-600; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null,
+          "peso_min_kg": 8
+        },
+        {
+          "indicacao": "Pneumonia adquirida na comunidade (CNFT 18/2024)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 90,
+          "dose_max": 90,
+          "tomas_dia": 3,
+          "max_toma_mg": null,
+          "max_dia_mg": 3000,
+          "idade_min_meses": 3,
+          "peso_adulto_kg": 40,
+          "notas": "Durante 7 dias.",
+          "fonte": "CNFT, Orientação n.º 18/2024; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null
+        }
+      ]
+    },
+    {
+      "nome": "Azitromicina",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Pó para suspensão oral 40 mg/ml (Zithromax)",
+          "mg": 200,
+          "ml": 5
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Amigdalite estreptocócica (alergia à penicilina)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 12,
+          "dose_max": 12,
+          "tomas_dia": 1,
+          "max_toma_mg": null,
+          "max_dia_mg": 500,
+          "idade_min_meses": null,
+          "peso_adulto_kg": null,
+          "notas": "Uma vez por dia, durante 5 dias.",
+          "fonte": "EMA, posologia harmonizada da azitromicina (2025); dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null
+        },
+        {
+          "indicacao": "Otite média aguda (DGS 007/2012)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 10,
+          "dose_max": 10,
+          "tomas_dia": 1,
+          "max_toma_mg": null,
+          "max_dia_mg": 500,
+          "idade_min_meses": null,
+          "peso_adulto_kg": null,
+          "notas": "Uma vez por dia, durante 3 dias.",
+          "fonte": "DGS, Norma 007/2012; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null
+        },
+        {
+          "indicacao": "Pneumonia adquirida na comunidade (CNFT 18/2024)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 10,
+          "dose_max": 10,
+          "tomas_dia": 1,
+          "max_toma_mg": null,
+          "max_dia_mg": 500,
+          "idade_min_meses": null,
+          "peso_adulto_kg": null,
+          "notas": "Uma vez por dia, durante 5 dias.",
+          "fonte": "CNFT, Orientação n.º 18/2024; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null
+        },
+        {
+          "indicacao": "Otite média aguda — dose única (RCM Zithromax)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 30,
+          "dose_max": 30,
+          "tomas_dia": 1,
+          "max_toma_mg": null,
+          "max_dia_mg": 1500,
+          "idade_min_meses": 6,
+          "peso_adulto_kg": 45,
+          "notas": "1 só dia.",
+          "fonte": "https://extranet.infarmed.pt/INFOMED-fo/download-ficheiro.xhtml?med_id=9471&tipo_doc=rcm",
+          "excerto": "Otite média aguda bacteriana 30 mg/kg como uma dose única ou 10 mg/kg/dia durante 3 dias ou 10 mg/kg no dia 1, seguido de 5 mg/kg/dia nos dias 2-5 Amigdalite e faringite estreptocócicas agudas 20 mg/kg/dia durante 3 dias ou 12 mg/kg/dia durante 5 dias Devem ser tidos em consideração os regimes de tratamento, as doses e a duração do tratamento recomendados nas orientações de tratamento atualizadas para cada indicação. A dose diária de azitromicina não deve exceder a dose diária dos adultos de 500 mg, excetuando no caso de um ciclo de tratamento de 1 dia (dose única) para a otite média aguda bacteriana, para a qual não deve ser excedida a dose total máxima de 1500 mg."
+        }
+      ]
+    },
+    {
+      "nome": "Claritromicina",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Granulado para suspensão oral 25 mg/ml (Klacid Pediátrico)",
+          "mg": 125,
+          "ml": 5
+        },
+        {
+          "forma": "Granulado para suspensão oral 50 mg/ml (Klacid Pediátrico)",
+          "mg": 250,
+          "ml": 5
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Otite média aguda, celulite e outras infeções",
+          "tipo": "mg_kg_toma",
+          "dose_min": 7.5,
+          "dose_max": 7.5,
+          "tomas_dia": 2,
+          "max_toma_mg": 500,
+          "max_dia_mg": 1000,
+          "idade_min_meses": 6,
+          "peso_adulto_kg": null,
+          "notas": "De 12/12 h. Otite: 5 a 7 dias.",
+          "fonte": "RCM do Klacid Pediátrico, secção 4.2; DGS, Normas 007/2012 e 020/2012; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null
+        },
+        {
+          "indicacao": "Amigdalite estreptocócica (alergia à penicilina)",
+          "tipo": "mg_kg_toma",
+          "dose_min": 7.5,
+          "dose_max": 7.5,
+          "tomas_dia": 2,
+          "max_toma_mg": null,
+          "max_dia_mg": 500,
+          "idade_min_meses": 6,
+          "peso_adulto_kg": null,
+          "notas": "De 12/12 h, durante 10 dias.",
+          "fonte": "RCM do Klacid Pediátrico, secção 4.2; DGS, Normas 007/2012 e 020/2012; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null
+        }
+      ]
+    },
+    {
+      "nome": "Cefuroxima axetil",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Granulado para suspensão oral 125 mg/5 ml (Zoref)",
+          "mg": 125,
+          "ml": 5
+        },
+        {
+          "forma": "Granulado para suspensão oral 250 mg/5 ml (Zoref)",
+          "mg": 250,
+          "ml": 5
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Amigdalite estreptocócica",
+          "tipo": "mg_kg_toma",
+          "dose_min": 10,
+          "dose_max": 10,
+          "tomas_dia": 2,
+          "max_toma_mg": 125,
+          "max_dia_mg": 250,
+          "idade_min_meses": null,
+          "peso_adulto_kg": null,
+          "notas": "De 12/12 h, durante 10 dias.",
+          "fonte": "RCM da cefuroxima axetil, secção 4.2; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null
+        },
+        {
+          "indicacao": "Otite média aguda (DGS 007/2012)",
+          "tipo": "mg_kg_toma",
+          "dose_min": 15,
+          "dose_max": 15,
+          "tomas_dia": 2,
+          "max_toma_mg": 250,
+          "max_dia_mg": 500,
+          "idade_min_meses": 3,
+          "peso_adulto_kg": null,
+          "notas": "De 12/12 h, durante 5 a 10 dias.",
+          "fonte": "RCM da cefuroxima axetil, secção 4.2; DGS, Norma 007/2012; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null
+        },
+        {
+          "indicacao": "Infeção urinária: cistite ou pielonefrite",
+          "tipo": "mg_kg_dia",
+          "dose_min": 30,
+          "dose_max": 30,
+          "tomas_dia": 2,
+          "max_toma_mg": null,
+          "max_dia_mg": 500,
+          "idade_min_meses": 3,
+          "peso_adulto_kg": null,
+          "notas": "Cistite: 3 a 5 dias. Pielonefrite: 7 a 10 dias.",
+          "fonte": "algoritmo de infeção urinária pediátrica; RCM da cefuroxima axetil, secção 4.2; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null
+        }
+      ]
+    },
+    {
+      "nome": "Cefradina",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Pó para suspensão oral 250 mg/5 ml (Cefradur)",
+          "mg": 250,
+          "ml": 5
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Dose habitual (Hosp. Dona Estefânia)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 50,
+          "dose_max": 100,
+          "tomas_dia": 3,
+          "max_toma_mg": null,
+          "max_dia_mg": 4000,
+          "idade_min_meses": 9,
+          "peso_adulto_kg": null,
+          "notas": "O formulário dá 3 a 4 tomas por dia (usei 3). Adulto: 1–4 g/dia. A idade mínima (9 meses) vem do RCM. Dar às refeições se houver queixas de barriga.",
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "oral 50-100mg/Kg 1-4g 3-4 | (Máx 4g)"
+        }
+      ]
+    },
+    {
+      "nome": "Flucloxacilina",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Pó para suspensão oral 250 mg/5 ml (Floxapen)",
+          "mg": 250,
+          "ml": 5
+        },
+        {
+          "forma": "Pó para solução oral 250 mg/5 ml (Flucloxacilina Basi)",
+          "mg": 250,
+          "ml": 5
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Abcesso, furúnculo ou celulite",
+          "tipo": "mg_kg_dia",
+          "dose_min": 50,
+          "dose_max": 50,
+          "tomas_dia": 3,
+          "max_toma_mg": 500,
+          "max_dia_mg": 2000,
+          "idade_min_meses": null,
+          "peso_adulto_kg": null,
+          "notas": "De 8/8 h, durante 5 a 7 dias.",
+          "fonte": "RCM do Floxapen 250 mg/5 ml, secções 4.1 e 4.2; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null
+        }
+      ]
+    },
+    {
+      "nome": "Cotrimoxazol (sulfametoxazol + trimetoprim)",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Xarope 200 mg + 40 mg/5 ml (Bactrim) — dose em trimetoprim",
+          "mg": 40,
+          "ml": 5
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Dose habitual, por peso (Hosp. Dona Estefânia)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 8,
+          "dose_max": 8,
+          "tomas_dia": 2,
+          "max_toma_mg": 160,
+          "max_dia_mg": 320,
+          "idade_min_meses": 2,
+          "peso_adulto_kg": null,
+          "notas": "mg de trimetoprim por kg por dia (sulfametoxazol = 5×, 40 mg/kg/dia). Adulto: 80–160 mg de trimetoprim; o formulário não diz se é por toma ou por dia (usei por toma). Não dar nas primeiras 6 semanas (idade do RCM). Contraindicado com insuficiência hepática ou renal grave e défice de G6PD. Máximo 160 mg de trimetoprim por toma e 320 mg por dia; também no abcesso e furúnculo (5 dias).",
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.; máximos conferidos na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": "40 mg/kg (SMZ) + | 8 mg/kg (TMP) | 80 - 160 mg | (TMP)"
+        },
+        {
+          "indicacao": "Dose habitual pediátrica (RCM Bactrim)",
+          "tipo": "fixa_por_idade",
+          "dose_min": null,
+          "dose_max": null,
+          "tomas_dia": null,
+          "max_toma_mg": null,
+          "max_dia_mg": null,
+          "idade_min_meses": 1.5,
+          "peso_adulto_kg": null,
+          "notas": "dose_mg em trimetoprim (sulfametoxazol = 5×). De 12/12 h. Não dar nas primeiras 6 semanas de vida. Equivale a cerca de 6 mg/kg/dia de trimetoprim + 30 mg/kg/dia de sulfametoxazol. >12 anos: 20 ml de 12/12 h (160 mg de trimetoprim por toma). O RCM diz «6 semanas a 5 meses», «6 meses a 5 anos», «6 a 12 anos».",
+          "faixas": [
+            {
+              "idade_min_meses": 1.5,
+              "idade_max_meses": 6,
+              "dose_mg": 20,
+              "tomas_dia": 2,
+              "ml": 2.5
+            },
+            {
+              "idade_min_meses": 6,
+              "idade_max_meses": 72,
+              "dose_mg": 40,
+              "tomas_dia": 2,
+              "ml": 5
+            },
+            {
+              "idade_min_meses": 72,
+              "idade_max_meses": 144,
+              "dose_mg": 80,
+              "tomas_dia": 2,
+              "ml": 10
+            }
+          ],
+          "fonte": "https://extranet.infarmed.pt/INFOMED-fo/download-ficheiro.xhtml?med_id=774&tipo_doc=rcm",
+          "excerto": "A tabela seguinte apresenta a posologia recomendada para a população pediátrica, que corresponde, aproximadamente, a uma dose diária de 6 mg de trimetoprim e de 30 mg de sulfametoxazol, por kg de peso corporal. Cotrimoxazol não deve ser dado a crianças durante as primeiras 6 semanas de vida. Tabela 3: Posologia habitual para a população pediátrica de acordo com idade até aos 12 anos Idade 6 semanas a 5 meses 6 meses a 5 anos 6 a 12 anos Medidas de xarope (volume) de 12 em 12 horas 1/2 (2,5 ml) 1 (5 ml) 2 (10 ml)"
+        },
+        {
+          "indicacao": "Shigelose (RCM Bactrim)",
+          "tipo": "mg_kg_toma",
+          "dose_min": 5,
+          "dose_max": 5,
+          "tomas_dia": 2,
+          "max_toma_mg": null,
+          "max_dia_mg": null,
+          "idade_min_meses": 1.5,
+          "peso_adulto_kg": null,
+          "notas": "mg de trimetoprim por toma. 5 dias.",
+          "fonte": "https://extranet.infarmed.pt/INFOMED-fo/download-ficheiro.xhtml?med_id=774&tipo_doc=rcm",
+          "excerto": "Shigelose: 5 mg/kg de trimetoprim e 25 mg/kg de sulfametoxazol, duas vezes por dia, durante 5 dias."
+        }
+      ]
+    },
+    {
+      "nome": "Fosfomicina",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Granulado para solução oral 3000 mg (saqueta)",
+          "mg": 3000,
+          "ml": null
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Cistite aguda não complicada, sexo feminino >12 anos (RCM Monuril)",
+          "tipo": "fixa_por_idade",
+          "dose_min": null,
+          "dose_max": null,
+          "tomas_dia": null,
+          "max_toma_mg": null,
+          "max_dia_mg": null,
+          "idade_min_meses": 144,
+          "peso_adulto_kg": null,
+          "notas": "Dose única. Só raparigas/mulheres. A norma DGS 008/2012 (Quadro 3) também indica «Fosfomicina 3000 mg, dose única» para adolescentes do sexo feminino.",
+          "faixas": [
+            {
+              "idade_min_meses": 144,
+              "idade_max_meses": null,
+              "dose_mg": 3000,
+              "tomas_dia": 1
+            }
+          ],
+          "fonte": "https://extranet.infarmed.pt/INFOMED-fo/download-ficheiro.xhtml?med_id=5725&tipo_doc=rcm",
+          "excerto": "Cistite aguda, não complicada em mulheres e adolescentes do sexo feminino (> 12 anos): 3 g de fosfomicina uma vez Profilaxia antibiótica perioperatória para biópsia transretal à próstata: 3 g de fosfomicina 3 horas antes do procedimento e 3 g de fosfomicina 24 horas depois do procedimento. Compromisso renal: A utilização de Fosfomicina Monuril não é recomendada em doentes com compromisso renal (depuração de creatinina < 10 ml/min, ver secção 5.2). População pediátrica A segurança e eficácia de Fosfomicina Monuril em crianças com menos de 12 anos não foram estabelecidas."
+        }
+      ]
+    },
+    {
+      "nome": "Cetirizina",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Solução oral 1 mg/ml",
+          "mg": 1,
+          "ml": 1
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Rinite alérgica e urticária (RCM)",
+          "tipo": "fixa_por_idade",
+          "dose_min": null,
+          "dose_max": null,
+          "tomas_dia": null,
+          "max_toma_mg": null,
+          "max_dia_mg": null,
+          "idade_min_meses": 24,
+          "peso_adulto_kg": null,
+          "notas": "Não está indicada abaixo dos 2 anos.",
+          "fonte": "RCM do Zyrtec 1 mg/ml, secção 4.2; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null,
+          "faixas": [
+            {
+              "idade_min_meses": 24,
+              "idade_max_meses": 72,
+              "dose_mg": 2.5,
+              "tomas_dia": 2
+            },
+            {
+              "idade_min_meses": 72,
+              "idade_max_meses": 144,
+              "dose_mg": 5,
+              "tomas_dia": 2
+            },
+            {
+              "idade_min_meses": 144,
+              "idade_max_meses": null,
+              "dose_mg": 10,
+              "tomas_dia": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nome": "Desloratadina",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Solução oral 0,5 mg/ml",
+          "mg": 2.5,
+          "ml": 5
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Rinite alérgica e urticária (RCM)",
+          "tipo": "fixa_por_idade",
+          "dose_min": null,
+          "dose_max": null,
+          "tomas_dia": null,
+          "max_toma_mg": null,
+          "max_dia_mg": null,
+          "idade_min_meses": 12,
+          "peso_adulto_kg": null,
+          "notas": "Uma vez por dia.",
+          "fonte": "EMA, RCM do Neoclarityn; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null,
+          "faixas": [
+            {
+              "idade_min_meses": 12,
+              "idade_max_meses": 72,
+              "dose_mg": 1.25,
+              "tomas_dia": 1
+            },
+            {
+              "idade_min_meses": 72,
+              "idade_max_meses": 144,
+              "dose_mg": 2.5,
+              "tomas_dia": 1
+            },
+            {
+              "idade_min_meses": 144,
+              "idade_max_meses": null,
+              "dose_mg": 5,
+              "tomas_dia": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nome": "Hidroxizina",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Xarope 2 mg/ml (Atarax)",
+          "mg": 10,
+          "ml": 5
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Prurido (RCM)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 1,
+          "dose_max": 2,
+          "tomas_dia": 3,
+          "max_toma_mg": null,
+          "max_dia_mg": null,
+          "idade_min_meses": 12,
+          "peso_adulto_kg": null,
+          "notas": "De 8/8 h ou de 12/12 h, o menor tempo possível. Pode dar sonolência.",
+          "fonte": "RCM do Atarax 2 mg/ml xarope, secção 4.2; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null,
+          "max_dia_mg_kg": 2
+        }
+      ]
+    },
+    {
+      "nome": "Prednisolona",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Comprimido 5 mg (Lepicortinolo)",
+          "mg": 5,
+          "ml": null
+        },
+        {
+          "forma": "Comprimido 20 mg (Lepicortinolo)",
+          "mg": 20,
+          "ml": null
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Dose inicial (Hosp. Dona Estefânia)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 1,
+          "dose_max": 3,
+          "tomas_dia": 1,
+          "max_toma_mg": null,
+          "max_dia_mg": 60,
+          "idade_min_meses": 0,
+          "peso_adulto_kg": null,
+          "notas": "O formulário dá 1 a 3 tomas por dia (usei 1). Adulto: 40–60 mg/dia. Na crise aguda de asma 1–2 mg/kg, durante 1 a 5 dias, sem desmame.",
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "INICIAL: | 1 – 3 mg/Kg | 40 - 60 mg | 1-3"
+        },
+        {
+          "indicacao": "Dose de manutenção (Hosp. Dona Estefânia)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 0.1,
+          "dose_max": 2,
+          "tomas_dia": 1,
+          "max_toma_mg": null,
+          "max_dia_mg": 60,
+          "idade_min_meses": 0,
+          "peso_adulto_kg": null,
+          "notas": "O formulário dá 1 a 4 tomas por dia (usei 1). Adulto: 5–60 mg/dia.",
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "MANUTENÇÃO: | 0,1 - 2 mg/kg | 5 - 60 mg | 1-4"
+        },
+        {
+          "indicacao": "Agudização de asma, criança <12 anos (DGS 006/2018)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 1,
+          "dose_max": 2,
+          "tomas_dia": null,
+          "max_toma_mg": null,
+          "max_dia_mg": 40,
+          "idade_min_meses": 0,
+          "peso_adulto_kg": null,
+          "notas": "Até 5 dias. A norma não diz o número de tomas. No texto de fundamentação, «criança» = idade inferior a 12 anos e «adolescente» = 12 anos ou mais. Não há forma líquida à venda em Portugal (só comprimidos).",
+          "fonte": "https://normas.dgs.min-saude.pt/wp-content/uploads/2019/09/Monitorizacao-e-Tratamento-Para-o-Controlo-da-Asma-na-Crianca-no-Adolescente-e-no-Adulto.pdf",
+          "excerto": "i. Na criança: dose de 1 a 2 mg/Kg/dia (máximo de 40 mg/dia), até 5 dias;"
+        },
+        {
+          "indicacao": "Agudização de asma, adolescente ≥12 anos (DGS 006/2018)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 1,
+          "dose_max": 2,
+          "tomas_dia": null,
+          "max_toma_mg": null,
+          "max_dia_mg": 60,
+          "idade_min_meses": 144,
+          "peso_adulto_kg": null,
+          "notas": "Até 5 dias.",
+          "fonte": "https://normas.dgs.min-saude.pt/wp-content/uploads/2019/09/Monitorizacao-e-Tratamento-Para-o-Controlo-da-Asma-na-Crianca-no-Adolescente-e-no-Adulto.pdf",
+          "excerto": "ii. No adolescente: dose de 1 a 2 mg/Kg/dia (máximo de 60 mg/dia), até 5 dias;"
+        }
+      ]
+    },
+    {
+      "nome": "Dexametasona",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Comprimido 0,5 mg (Decadron)",
+          "mg": 0.5,
+          "ml": null
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Laringite aguda (Hosp. Dona Estefânia)",
+          "tipo": "mg_kg_toma",
+          "dose_min": 0.15,
+          "dose_max": 0.6,
+          "tomas_dia": 1,
+          "max_toma_mg": null,
+          "max_dia_mg": null,
+          "idade_min_meses": 0,
+          "peso_adulto_kg": null,
+          "notas": "Dose única; a dose mais baixa parece ter eficácia semelhante. O comprimido mais pequeno é o de 0,5 mg e não há forma líquida à venda.",
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "LARINGITE AGUDA | 0,15-0,6 mg/Kg/dose | Dose única. A dose mais baixa parece ter eficácia semelhante"
+        },
+        {
+          "indicacao": "Asma aguda (RCM Dexametasona Kabi)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 0.6,
+          "dose_max": 0.6,
+          "tomas_dia": 1,
+          "max_toma_mg": null,
+          "max_dia_mg": 16,
+          "idade_min_meses": 0,
+          "peso_adulto_kg": null,
+          "notas": "1 ou 2 dias. O teto de 16 mg/dia é a dose de adulto do mesmo parágrafo. O RCM não diz o número de tomas; pus 1.",
+          "fonte": "https://extranet.infarmed.pt/INFOMED-fo/download-ficheiro.xhtml?med_id=653244&tipo_doc=rcm",
+          "excerto": "- Asma aguda: Adultos: 16 mg/ dia durante dois dias. Crianças: 0,6 mg/ kg de peso corporal durante um ou dois dias."
+        }
+      ]
+    },
+    {
+      "nome": "Mebendazol",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Suspensão oral 20 mg/ml (Pantelmin)",
+          "mg": 100,
+          "ml": 5
+        },
+        {
+          "forma": "Comprimido 100 mg (Pantelmin)",
+          "mg": 100,
+          "ml": null
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Oxiúros (Hosp. Dona Estefânia)",
+          "tipo": "fixa_por_idade",
+          "dose_min": null,
+          "dose_max": null,
+          "tomas_dia": null,
+          "max_toma_mg": null,
+          "max_dia_mg": null,
+          "idade_min_meses": 24,
+          "peso_adulto_kg": null,
+          "notas": "Toma única, repetir 15 dias depois. Evitar abaixo dos 2 anos (o formulário não dá dose antes disso).",
+          "faixas": [
+            {
+              "idade_min_meses": 24,
+              "idade_max_meses": null,
+              "dose_mg": 100,
+              "tomas_dia": 1
+            }
+          ],
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "oral 100 mg/dose | Oxiurus | Toma única e repete 15 | Evitar em crianças < 2 Anos"
+        },
+        {
+          "indicacao": "Ancilostoma, tricocéfalo e áscaris (Hosp. Dona Estefânia)",
+          "tipo": "fixa_por_idade",
+          "dose_min": null,
+          "dose_max": null,
+          "tomas_dia": null,
+          "max_toma_mg": null,
+          "max_dia_mg": null,
+          "idade_min_meses": 24,
+          "peso_adulto_kg": null,
+          "notas": "100 mg de manhã e à noite, 3 dias seguidos. Evitar abaixo dos 2 anos.",
+          "faixas": [
+            {
+              "idade_min_meses": 24,
+              "idade_max_meses": null,
+              "dose_mg": 100,
+              "tomas_dia": 2
+            }
+          ],
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "oral 100 mg/dose 100mg / dose 2 | 3 dias consecutivos | Evitar em crianças < 2 Anos"
+        }
+      ]
+    },
+    {
+      "nome": "Salbutamol",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Xarope 2 mg/5 ml (0,4 mg/ml) (Ventilan)",
+          "mg": 2,
+          "ml": 5
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Dose habitual, oral (Hosp. Dona Estefânia)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 0.4,
+          "dose_max": 0.4,
+          "tomas_dia": 3,
+          "max_toma_mg": null,
+          "max_dia_mg": 16,
+          "idade_min_meses": 1,
+          "peso_adulto_kg": null,
+          "notas": "400 microgramas/kg/dia = 0,4 mg/kg/dia (1 ml/kg de xarope), a partir de 1 mês. Adulto: 16 mg/dia. Efeitos: tremor, taquicardia.",
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "> 1 mês: 400 mcg/kg (1 ml/kg) | 16 mg | 3"
+        }
+      ]
+    },
+    {
+      "nome": "Aciclovir",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Suspensão oral 80 mg/ml (400 mg/5 ml)",
+          "mg": 400,
+          "ml": 5
+        },
+        {
+          "forma": "Comprimido 200 mg",
+          "mg": 200,
+          "ml": null
+        },
+        {
+          "forma": "Comprimido 400 mg",
+          "mg": 400,
+          "ml": null
+        },
+        {
+          "forma": "Comprimido 800 mg",
+          "mg": 800,
+          "ml": null
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Varicela (RCM)",
+          "tipo": "mg_kg_toma",
+          "dose_min": 20,
+          "dose_max": 20,
+          "tomas_dia": 4,
+          "max_toma_mg": 800,
+          "max_dia_mg": 3200,
+          "idade_min_meses": null,
+          "peso_adulto_kg": null,
+          "notas": "De 6/6 h, durante 5 dias. Começar no 1.º dia de exantema.",
+          "fonte": "RCM do Zovirax 80 mg/ml suspensão oral, secção 4.2; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null,
+          "max_dia_mg_kg": 80
+        },
+        {
+          "indicacao": "Gengivoestomatite herpética primária",
+          "tipo": "mg_kg_toma",
+          "dose_min": 10,
+          "dose_max": 10,
+          "tomas_dia": 5,
+          "max_toma_mg": 400,
+          "max_dia_mg": 2000,
+          "idade_min_meses": null,
+          "peso_adulto_kg": null,
+          "notas": "5 vezes por dia (de 4/4 h, acordado), até deixarem de aparecer lesões novas.",
+          "fonte": "Royal Children's Hospital Melbourne, guidelines clínicas; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null,
+          "max_dia_mg_kg": 50
+        }
+      ]
+    },
+    {
+      "nome": "Albendazol",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Suspensão oral 20 mg/ml",
+          "mg": 100,
+          "ml": 5
+        },
+        {
+          "forma": "Comprimido 400 mg",
+          "mg": 400,
+          "ml": null
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Oxiúros, ancilostoma, áscaris, tricuris (Hosp. Dona Estefânia)",
+          "tipo": "fixa_por_idade",
+          "dose_min": null,
+          "dose_max": null,
+          "tomas_dia": null,
+          "max_toma_mg": null,
+          "max_dia_mg": null,
+          "idade_min_meses": 24,
+          "peso_adulto_kg": null,
+          "notas": "Toma única de 400 mg; nos oxiúros repetir 15 dias depois. Dar às refeições. Não recomendado abaixo dos 2 anos.",
+          "faixas": [
+            {
+              "idade_min_meses": 24,
+              "idade_max_meses": null,
+              "dose_mg": 400,
+              "tomas_dia": 1
+            }
+          ],
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "Oxiuros, Ancilostoma | Ascaris, Trichuris | 400 mg toma única | Não recomendado abaixo dos 2 anos de idade."
+        },
+        {
+          "indicacao": "Larva migrans cutânea ou visceral (Hosp. Dona Estefânia)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 10,
+          "dose_max": 10,
+          "tomas_dia": 2,
+          "max_toma_mg": null,
+          "max_dia_mg": 800,
+          "idade_min_meses": 24,
+          "peso_adulto_kg": null,
+          "notas": "5 dias. Adulto: 800 mg/dia. Dar às refeições.",
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "Larva migrans cutânea | 10 mg/Kg – 5 dias | 800 mg"
+        },
+        {
+          "indicacao": "Strongyloides, triquiníase, teníase (Hosp. Dona Estefânia)",
+          "tipo": "fixa_por_idade",
+          "dose_min": null,
+          "dose_max": null,
+          "tomas_dia": null,
+          "max_toma_mg": null,
+          "max_dia_mg": null,
+          "idade_min_meses": 24,
+          "peso_adulto_kg": null,
+          "notas": "400 mg por dia durante 3 dias. Dar às refeições. Não recomendado abaixo dos 2 anos.",
+          "faixas": [
+            {
+              "idade_min_meses": 24,
+              "idade_max_meses": null,
+              "dose_mg": 400,
+              "tomas_dia": 1
+            }
+          ],
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "Strongyloides | Stercoralis, Triquiníase, | 400mg -3dias"
+        }
+      ]
+    },
+    {
+      "nome": "Cefaclor",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Suspensão oral 125 mg/5 ml",
+          "mg": 125,
+          "ml": 5
+        },
+        {
+          "forma": "Suspensão oral 250 mg/5 ml",
+          "mg": 250,
+          "ml": 5
+        },
+        {
+          "forma": "Suspensão oral 375 mg/5 ml",
+          "mg": 375,
+          "ml": 5
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Dose habitual (Hosp. Dona Estefânia)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 20,
+          "dose_max": 40,
+          "tomas_dia": 2,
+          "max_toma_mg": null,
+          "max_dia_mg": 1000,
+          "idade_min_meses": 0,
+          "peso_adulto_kg": null,
+          "notas": "O formulário dá 2 a 3 tomas por dia (usei 2). Adulto: 1–2 g/dia (máx. 4 g). Pode causar reação tipo doença do soro, sobretudo abaixo dos 5 anos.",
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "oral 20-40mg/kg 1-2g 2-3 | (Máx. 1g) | (Máx 4g)"
+        }
+      ]
+    },
+    {
+      "nome": "Cefixima",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Suspensão oral 100 mg/5 ml",
+          "mg": 100,
+          "ml": 5
+        },
+        {
+          "forma": "Comprimido 400 mg",
+          "mg": 400,
+          "ml": null
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Dose habitual (Hosp. Dona Estefânia)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 8,
+          "dose_max": 8,
+          "tomas_dia": 1,
+          "max_toma_mg": null,
+          "max_dia_mg": 400,
+          "idade_min_meses": 0,
+          "peso_adulto_kg": null,
+          "notas": "O formulário dá 1 a 2 tomas por dia (usei 1); 2 tomas nas infeções mais graves. A suspensão absorve-se melhor do que o comprimido. Adulto: 400 mg/dia.",
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "oral 8 mg/Kg 400mg 1-2"
+        }
+      ]
+    },
+    {
+      "nome": "Fluconazol",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Suspensão oral 40 mg/ml",
+          "mg": 200,
+          "ml": 5
+        },
+        {
+          "forma": "Cápsula 50 mg",
+          "mg": 50,
+          "ml": null
+        },
+        {
+          "forma": "Cápsula 150 mg",
+          "mg": 150,
+          "ml": null
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Candidíase esofágica (RCM)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 3,
+          "dose_max": 3,
+          "tomas_dia": 1,
+          "max_toma_mg": 400,
+          "max_dia_mg": 400,
+          "idade_min_meses": 1,
+          "peso_adulto_kg": null,
+          "notas": "No 1.º dia, dose de carga de 6 mg/kg. Depois 3 mg/kg uma vez por dia, 14 a 21 dias.",
+          "fonte": "RCM do Diflucan 40 mg/ml, secção 4.2; dose conferida na calculadora de doses pediátricas do algoritMD (dez. 2026)",
+          "excerto": null
+        },
+        {
+          "indicacao": "Infeção sistémica (Hosp. Dona Estefânia)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 6,
+          "dose_max": 12,
+          "tomas_dia": 1,
+          "max_toma_mg": null,
+          "max_dia_mg": 2000,
+          "idade_min_meses": 0,
+          "peso_adulto_kg": null,
+          "notas": "Uma toma por dia. Adulto: 400 mg no 1.º dia e depois 200 mg (máx. 2 g). Em geral é tratamento hospitalar.",
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "INFECÇÃO SISTÉMICA | 6-12 mg/kg | (Máx.2g)"
+        }
+      ]
+    },
+    {
+      "nome": "Loperamida",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Cápsula 2 mg",
+          "mg": 2,
+          "ml": null
+        },
+        {
+          "forma": "Solução oral 0,2 mg/ml",
+          "mg": 0.2,
+          "ml": 1
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Diarreia (Hosp. Dona Estefânia)",
+          "tipo": "mg_kg_toma",
+          "dose_min": 0.1,
+          "dose_max": 0.2,
+          "tomas_dia": 3,
+          "max_toma_mg": 4,
+          "max_dia_mg": 8,
+          "idade_min_meses": 12,
+          "peso_adulto_kg": null,
+          "notas": "O formulário dá 3 a 4 tomas por dia (usei 3). Máx. por dia: 2–5 anos 3 mg; 6–8 anos 4 mg; 9–11 anos 6 mg; adulto 8 mg. Contraindicado até 1 ano e na colite. Não usar com febre ou sangue nas fezes. O formulário diz «uso prudente em Pediatria».",
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "oral 0,1-0,2 mg/Kg/dose 2-4 mg/dose 3-4 | (Máx 8 mg/dia)"
+        }
+      ]
+    },
+    {
+      "nome": "Lactulose",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Solução oral 10 g/15 ml",
+          "mg": 10000,
+          "ml": 15
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Obstipação (Hosp. Dona Estefânia)",
+          "tipo": "fixa_por_idade",
+          "dose_min": null,
+          "dose_max": null,
+          "tomas_dia": null,
+          "max_toma_mg": null,
+          "max_dia_mg": null,
+          "idade_min_meses": 0,
+          "peso_adulto_kg": null,
+          "notas": "Dose do formulário em ml, convertida em mg (1 ml = 667 mg): menos de 1 ano 2,5 ml; 1–5 anos 5 ml; 5–10 anos 10 ml; mais de 10 anos 15 ml. 1 a 2 tomas por dia (usei 1). Ajustar à resposta. Contraindicada na galactosemia. Os limites «1-5» e «5-10» anos foram lidos como 12–60 e 60–120 meses.",
+          "faixas": [
+            {
+              "idade_min_meses": 0,
+              "idade_max_meses": 12,
+              "dose_mg": 1667,
+              "tomas_dia": 1,
+              "tomas_dia_max": 2,
+              "ml": 2.5
+            },
+            {
+              "idade_min_meses": 12,
+              "idade_max_meses": 60,
+              "dose_mg": 3333,
+              "tomas_dia": 1,
+              "tomas_dia_max": 2,
+              "ml": 5
+            },
+            {
+              "idade_min_meses": 60,
+              "idade_max_meses": 120,
+              "dose_mg": 6667,
+              "tomas_dia": 1,
+              "tomas_dia_max": 2,
+              "ml": 10
+            },
+            {
+              "idade_min_meses": 120,
+              "idade_max_meses": null,
+              "dose_mg": 10000,
+              "tomas_dia": 1,
+              "tomas_dia_max": 2,
+              "ml": 15
+            }
+          ],
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "LAXANTE | < 1ano: 2,5 ml/dose | 1-5 anos: 5ml/dose | 5-10 anos: 10 ml/dose | > 10 anos: 15 ml/dose | 1-2"
+        }
+      ]
+    },
+    {
+      "nome": "Metronidazol",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Comprimido 250 mg",
+          "mg": 250,
+          "ml": null
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Infeções por anaeróbios e colite pseudomembranosa (Hosp. Dona Estefânia)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 22.5,
+          "dose_max": 45,
+          "tomas_dia": 3,
+          "max_toma_mg": null,
+          "max_dia_mg": 4000,
+          "idade_min_meses": 0,
+          "peso_adulto_kg": null,
+          "notas": "Adulto: 30 mg/kg/dia (máx. 4 g). Não beber álcool até 24 h depois da última toma. Os comprimidos tomam-se às refeições e a suspensão 1 h antes.",
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "INFECÇÃO ANAERÓBIOS | 22,5 – 45 mg/kg | (Max. 4g)"
+        },
+        {
+          "indicacao": "Giardíase, 7–10 dias (Hosp. Dona Estefânia)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 15,
+          "dose_max": 15,
+          "tomas_dia": 3,
+          "max_toma_mg": null,
+          "max_dia_mg": 750,
+          "idade_min_meses": 0,
+          "peso_adulto_kg": null,
+          "notas": "7 a 10 dias. Alternativa: 40 mg/kg numa toma por dia, 3 dias (esquema seguinte). Adulto: 750 mg/dia.",
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "GIARDIA | 15 mg/kg, 7 – 10 dias ou | 750 mg"
+        },
+        {
+          "indicacao": "Giardíase, 3 dias (Hosp. Dona Estefânia)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 40,
+          "dose_max": 40,
+          "tomas_dia": 1,
+          "max_toma_mg": null,
+          "max_dia_mg": 2000,
+          "idade_min_meses": 0,
+          "peso_adulto_kg": null,
+          "notas": "3 dias, uma toma por dia. Adulto: 2 g/dia.",
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "40 mg/kg, 3 dias | 2g"
+        },
+        {
+          "indicacao": "Tricomoníase (Hosp. Dona Estefânia)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 15,
+          "dose_max": 15,
+          "tomas_dia": 3,
+          "max_toma_mg": null,
+          "max_dia_mg": 750,
+          "idade_min_meses": 0,
+          "peso_adulto_kg": null,
+          "notas": "7 dias. Adulto: 750 mg/dia.",
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "TRICOMONAS | 15 mg/kg 7 dias | 750 mg"
+        },
+        {
+          "indicacao": "Amebíase (Hosp. Dona Estefânia)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 35,
+          "dose_max": 50,
+          "tomas_dia": 3,
+          "max_toma_mg": 750,
+          "max_dia_mg": 2250,
+          "idade_min_meses": 0,
+          "peso_adulto_kg": null,
+          "notas": "Máx. 750 mg por toma. Adulto: 1,5–2,25 g/dia (usei 2,25 g como teto).",
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "AMEBÍASE | 35 – 50 mg/kg | (máx.750 mg/dose) | 1,5 – 2,25 g"
+        }
+      ]
+    },
+    {
+      "nome": "Nitrofurantoína",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Cápsula 100 mg",
+          "mg": 100,
+          "ml": null
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Infeção urinária (Hosp. Dona Estefânia)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 5,
+          "dose_max": 7,
+          "tomas_dia": 4,
+          "max_toma_mg": null,
+          "max_dia_mg": 400,
+          "idade_min_meses": 1,
+          "peso_adulto_kg": null,
+          "notas": "Dar com alimentos. Contraindicada no recém-nascido e no défice de G6PD. Não está indicada na pielonefrite. Adulto: 200–400 mg/dia.",
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "oral 5 -7 mg/Kg | (Máx. 400mg) | 200 – 400 mg 4"
+        },
+        {
+          "indicacao": "Profilaxia da infeção urinária (Hosp. Dona Estefânia)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 1,
+          "dose_max": 1,
+          "tomas_dia": 1,
+          "max_toma_mg": null,
+          "max_dia_mg": 100,
+          "idade_min_meses": 1,
+          "peso_adulto_kg": null,
+          "notas": "Uma toma por dia, de preferência à noite. Adulto: 50–100 mg.",
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "PROFILAXIA DE | INFECÇÃO URINÁRIA: | 1 mg/Kg | 50 – 100 mg"
+        }
+      ]
+    },
+    {
+      "nome": "Montelucaste",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Granulado ou comprimido para mastigar 4 mg",
+          "mg": 4,
+          "ml": null
+        },
+        {
+          "forma": "Comprimido 5 mg",
+          "mg": 5,
+          "ml": null
+        },
+        {
+          "forma": "Comprimido 10 mg",
+          "mg": 10,
+          "ml": null
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Asma (Hosp. Dona Estefânia)",
+          "tipo": "fixa_por_idade",
+          "dose_min": null,
+          "dose_max": null,
+          "tomas_dia": null,
+          "max_toma_mg": null,
+          "max_dia_mg": null,
+          "idade_min_meses": 72,
+          "peso_adulto_kg": null,
+          "notas": "Uma toma por dia, ao deitar, mastigada. Não serve para a crise aguda. O formulário diz «6–14 anos» e «>15 anos»: lido como 72 a 179 meses e 180 meses ou mais. Contraindicado na fenilcetonúria.",
+          "faixas": [
+            {
+              "idade_min_meses": 72,
+              "idade_max_meses": 180,
+              "dose_mg": 5,
+              "tomas_dia": 1
+            },
+            {
+              "idade_min_meses": 180,
+              "idade_max_meses": null,
+              "dose_mg": 10,
+              "tomas_dia": 1
+            }
+          ],
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "oral 6 – 14 anos: 5 mg 10 mg 1 | > 15 anos: 10 mg"
+        }
+      ]
+    },
+    {
+      "nome": "Oseltamivir",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Cápsula 75 mg",
+          "mg": 75,
+          "ml": null
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Tratamento da gripe (Hosp. Dona Estefânia)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 4,
+          "dose_max": 4,
+          "tomas_dia": 2,
+          "max_toma_mg": null,
+          "max_dia_mg": 150,
+          "idade_min_meses": 0,
+          "peso_adulto_kg": null,
+          "notas": "5 dias; começar nas primeiras 48 h. O formulário também dá doses fixas por peso (até 15 kg 60 mg; 15–23 kg 90 mg; 24–40 kg 120 mg; mais de 40 kg 150 mg por dia), que aqui não se calculam.",
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "TERAPÊUTICA DA GRIPE | 4 mg/kg | 150 mg | Duração da terapêutica: 5 dias."
+        },
+        {
+          "indicacao": "Profilaxia da gripe, a partir dos 13 anos (Hosp. Dona Estefânia)",
+          "tipo": "fixa_por_idade",
+          "dose_min": null,
+          "dose_max": null,
+          "tomas_dia": null,
+          "max_toma_mg": null,
+          "max_dia_mg": null,
+          "idade_min_meses": 156,
+          "peso_adulto_kg": null,
+          "notas": "Uma toma de 75 mg por dia.",
+          "faixas": [
+            {
+              "idade_min_meses": 156,
+              "idade_max_meses": null,
+              "dose_mg": 75,
+              "tomas_dia": 1
+            }
+          ],
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "PROFILAXIA DA GRIPE: | ≥13 anos: 75 mg | 75 mg"
+        }
+      ]
+    },
+    {
+      "nome": "Colecalciferol (vitamina D)",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Solução oral 0,5 mg/ml (Vigantol)",
+          "mg": 0.5,
+          "ml": 1
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Profilaxia do raquitismo (Hosp. Dona Estefânia)",
+          "tipo": "fixa_por_idade",
+          "dose_min": null,
+          "dose_max": null,
+          "tomas_dia": null,
+          "max_toma_mg": null,
+          "max_dia_mg": null,
+          "idade_min_meses": 0,
+          "peso_adulto_kg": null,
+          "notas": "400 UI = 10 microgramas = 0,01 mg por dia, no lactente e na criança (convertido de UI). Pretermo: 400–800 UI (0,01–0,02 mg). O formulário não diz claramente o número de tomas (usei 1).",
+          "faixas": [
+            {
+              "idade_min_meses": 0,
+              "idade_max_meses": null,
+              "dose_mg": 0.01,
+              "tomas_dia": 1
+            }
+          ],
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "LACTENTE E CRIANÇA: | 400 UI (10 mcg) | 400–800 UI (10-20 mcg)"
+        }
+      ]
+    },
+    {
+      "nome": "Ferro oral (dose em ferro elementar)",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Hidróxido de ferro III, solução oral 50 mg Fe/ml (Ferrum Hausmann)",
+          "mg": 50,
+          "ml": 1
+        },
+        {
+          "forma": "Sulfato ferroso, comprimido 256 mg (80 mg Fe)",
+          "mg": 80,
+          "ml": null
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Ferropenia (Hosp. Dona Estefânia)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 3,
+          "dose_max": 6,
+          "tomas_dia": 2,
+          "max_toma_mg": null,
+          "max_dia_mg": 240,
+          "idade_min_meses": 0,
+          "peso_adulto_kg": null,
+          "notas": "Doses em mg de ferro elementar. O formulário dá 2 a 3 tomas por dia (usei 2). Adulto: 100–240 mg de ferro por dia. Os antiácidos e as tetraciclinas reduzem a absorção; as preparações líquidas podem escurecer os dentes.",
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "FERROPENIA | oral 3-6mg Fe++ (elemento) /kg | 2-3"
+        }
+      ]
+    },
+    {
+      "nome": "Omeprazol",
+      "via": "oral",
+      "apresentacoes": [
+        {
+          "forma": "Cápsula 10 mg",
+          "mg": 10,
+          "ml": null
+        },
+        {
+          "forma": "Cápsula 20 mg",
+          "mg": 20,
+          "ml": null
+        }
+      ],
+      "esquemas": [
+        {
+          "indicacao": "Esofagite e úlcera péptica (Hosp. Dona Estefânia)",
+          "tipo": "mg_kg_dia",
+          "dose_min": 0.6,
+          "dose_max": 0.7,
+          "tomas_dia": 1,
+          "max_toma_mg": null,
+          "max_dia_mg": 40,
+          "idade_min_meses": 0,
+          "peso_adulto_kg": null,
+          "notas": "O formulário dá 1 a 2 tomas por dia (usei 1). Máx. 3 mg/kg/dia. Adulto: 10–40 mg/dia. Dar antes das refeições; a cápsula pode abrir-se e o grânulo ir num sumo ácido, sem mastigar.",
+          "max_dia_mg_kg": 3,
+          "fonte": "Formulário de Pediatria do Hospital de Dona Estefânia, 3.ª ed.",
+          "excerto": "oral 0,6 - 0,7 mg/Kg | (Máx. 3 mg/Kg) | 10 – 40 mg | 1 – 2"
+        }
+      ]
+    }
+  ]
+}

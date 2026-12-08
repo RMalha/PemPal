@@ -509,6 +509,91 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     const r4 = await abrirCom('https://pempal.mgfmais.pt/pempal#outra-coisa');
     t('sem lista no endereço não abre nada', r4.w.document.getElementById('listModal').classList.contains('hidden'));
   }
+  secao('22. Ferramentas: doses pediátricas e estatinas');
+  {
+    const w = win, d = doc, $ = (id) => d.getElementById(id);
+    const meds = G('FC_PEDIATRIA').medicamentos;
+    const pede = (nome, indicacao, apr, peso, anos) => {
+      w.fcPedAbrir();
+      $('fcPedMed').value = String(meds.findIndex((m) => m.nome.startsWith(nome))); w.fcPedMedMudou();
+      const m = meds[+$('fcPedMed').value];
+      $('fcPedInd').value = String(m.esquemas.findIndex((e) => e.indicacao.startsWith(indicacao)));
+      $('fcPedApr').value = String(apr || 0);
+      $('fcPedPeso').value = peso == null ? '' : String(peso);
+      $('fcPedAnos').value = anos == null ? '' : String(anos); $('fcPedMeses').value = '';
+      w.fcPedCalcular();
+      return $('fcPedResultado').textContent.replace(/\s+/g, ' ');
+    };
+    t('há dados das doses pediátricas', meds.length >= 30 && meds.every((m) => m.esquemas.length));
+    t('só medicamentos à venda (sem cefalexina, trimetoprim isolado nem pirantel)', !meds.some((m) => /Cefalexina|^Trimetoprim|pirantel/.test(m.nome)));
+    const rc = pede('Cefuroxima', 'Amigdalite', 0, 20, 5);
+    t('cefuroxima na amigdalite, 20 kg: limitada a 125 mg por toma', /125 mg por toma/.test(rc) && /máximo por toma/.test(rc));
+    t('sem ranitidina nem domperidona', !meds.some((m) => /Ranitidina|Domperidona/.test(m.nome)));
+    let r = pede('Paracetamol', 'Febre e dor, de 6/6 h', 0, 10, 2);
+    t('paracetamol 10 kg: 150 mg por toma, 4 tomas (15 mg/kg de 6/6 h)', /150 mg por toma/.test(r) && /4 tomas/.test(r));
+    t('paracetamol 40 mg/ml: 3,8 ml', /3[,.]8 ml/.test(r));
+    r = pede('Paracetamol', 'Febre e dor, de 8/8 h', 0, 60, 14);
+    t('paracetamol 60 kg: limitado a 3000 mg por dia (1000 mg por toma)', /Limitado ao máximo diário: 3.?000 mg\/dia/.test(r) && /1.?000 mg por toma/.test(r));
+    r = pede('Amoxicilina', 'Otite média aguda', 0, 12, 2);
+    t('amoxicilina na OMA, 12 kg: 480 mg por toma, 2 tomas', /480 mg por toma/.test(r) && /2 tomas/.test(r));
+    r = pede('Cetirizina', 'Rinite', 0, null, 3);
+    t('cetirizina aos 3 anos: dose fixa 2,5 mg, 2 tomas', /2[,.]5 mg por toma/.test(r) && /2 tomas/.test(r));
+    r = pede('Cetirizina', 'Rinite', 0, null, null);
+    t('dose por idade sem idade: pede a idade', /Escreva a idade/.test(r));
+    r = pede('Prednisolona', 'Agudização de asma, criança', 0, 15, 4);
+    t('sem número de tomas: mostra o total do dia', /15 a 30 mg por dia/.test(r) && !/por toma/.test(r));
+    r = pede('Ibuprofeno', 'Febre e dor, de 8/8 h', 0, 4, 0.1);
+    t('abaixo da idade prevista: avisa', /não está prevista abaixo/.test(r));
+
+    w.fcEstAbrir();
+    $('fcEstUnidade').value = 'mg'; $('fcEstLdl').value = '160'; $('fcEstRisco').value = 'alto'; $('fcEstAtual').value = '';
+    w.fcEstCalcular();
+    t('estatinas: LDL 160 em risco alto pede 56% de redução', /56\s*%/.test($('fcEstResultado').textContent));
+    t('as fontes das estatinas estão citadas', /Law|ESC/.test($('fcEstFontes').textContent));
+  }
+  secao('23. Ferramentas: guia de antibioterapia');
+  {
+    const w = win, $ = (id) => doc.getElementById(id);
+    w.fcAtbAbrir();
+    t('guia com 45 temas', G('FC_ATB_LISTA').filter((x) => x.tipo === 'tema').length === 45);
+    t('a fonte está citada (ISBN e autorização)', /978-989-8436-32-0/.test($('fcAtbFonte').textContent) && /Reprodução autorizada/.test($('fcAtbFonte').textContent));
+    $('fcAtbBusca').value = 'cistite'; w.fcAtbLista();
+    const itens = [...$('fcAtbLista').querySelectorAll('button')];
+    t('a pesquisa encontra a cistite', itens.length > 0 && itens.some((b) => /cistite/i.test(b.textContent)));
+    itens.find((b) => /cistite/i.test(b.textContent)).click();
+    const tx = $('fcAtbConteudo').textContent;
+    t('o tema mostra a 1.ª linha e a página do guia', /1\.ª linha/.test(tx) && /pág\. \d+ do guia/.test(tx) && /Fosfomicina|Nitrofuranto/i.test(tx));
+    w.fcAtbGrupoMudou('crianca');
+    t('o filtro «Criança» esconde os grupos de adultos', ![...$('fcAtbConteudo').querySelectorAll('.fc-grupo-nome')].some((n) => /^Adulto/.test(n.textContent)));
+    w.fcAtbGrupoMudou('todos');
+    t('as dúvidas da transcrição não aparecem a quem usa', !G('FC_ATB_LISTA').some((x) => (x.t.grupos || []).some((g) => g.duvida && $('fcAtbConteudo').textContent.includes(g.duvida))));
+    $('fcAtbBusca').value = ''; w.fcAtbLista();
+    const capIST = [...$('fcAtbCaps').querySelectorAll('button')].find((b) => b.textContent === 'IST');
+    t('há um botão por capítulo (mais Todos, Antes de prescrever e Anexos)', $('fcAtbCaps').querySelectorAll('button').length === 10 && !!capIST);
+    capIST.click();
+    const caps = [...$('fcAtbLista').querySelectorAll('.fc-cap')].map((li) => li.textContent);
+    t('o filtro por capítulo mostra só esse capítulo', caps.length === 1 && /Sexualmente/.test(caps[0]));
+    w.fcAtbCapMudou('');
+    t('«Todos» volta a mostrar tudo', $('fcAtbLista').querySelectorAll('.fc-cap').length === 9);
+  }
+  secao('24. Estatinas: Friedewald, pitavastatina e lovastatina');
+  {
+    const w = win, $ = (id) => doc.getElementById(id);
+    w.fcEstAbrir();
+    const opcoes = [...$('fcEstAtual').options].map((o) => o.textContent);
+    t('pitavastatina e lovastatina na lista', opcoes.includes('Pitavastatina 2 mg') && opcoes.includes('Lovastatina 40 mg'));
+    $('fcEstUnidade').value = 'mg'; $('fcEstCT').value = '220'; $('fcEstHDL').value = '50'; $('fcEstTG').value = '150';
+    w.fcEstFriedewald();
+    t('Friedewald: 220 − 50 − 150/5 = 140 mg/dL', /140 mg\/dL/.test($('fcEstFriedRes').textContent));
+    w.fcEstUsarFried();
+    t('«Usar este valor» passa o LDL para a calculadora', $('fcEstLdl').value === '140');
+    $('fcEstTG').value = '450'; w.fcEstFriedewald();
+    t('com triglicerídeos acima de 400 avisa que a fórmula não serve', /não serve/.test($('fcEstFriedRes').textContent));
+    $('fcEstUnidade').value = 'mmol'; $('fcEstCT').value = '5,5'; $('fcEstHDL').value = '1,3'; $('fcEstTG').value = '2,2';
+    w.fcEstFriedewald();
+    t('Friedewald em mmol/L: 5,5 − 1,3 − 2,2/2,2 = 3,2', /3,2 mmol\/L/.test($('fcEstFriedRes').textContent));
+    $('fcEstUnidade').value = 'mg';
+  }
 })().catch((e) => { fail++; console.log('  ✗ secção 20 ou 21 deu erro: ' + e.message); }).then(() => {
   console.log(`\n${'='.repeat(46)}\n${ok} verificações passaram, ${fail} falharam\n${'='.repeat(46)}`);
   process.exit(fail ? 1 : 0);

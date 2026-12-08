@@ -1,0 +1,185 @@
+{
+  "atualizado": "2026-12-08",
+  "nota": "Redução média esperada do colesterol LDL em relação ao valor sem tratamento. Valores das meta-análises citadas; cada pessoa responde de forma diferente. Só aparecem as dosagens à venda em Portugal segundo a lista do Infarmed (verificado a 08/12/2026).",
+  "estatinas": [
+    {
+      "nome": "Rosuvastatina",
+      "doses": [
+        [
+          5,
+          38
+        ],
+        [
+          10,
+          43
+        ],
+        [
+          20,
+          48
+        ],
+        [
+          40,
+          53
+        ]
+      ]
+    },
+    {
+      "nome": "Atorvastatina",
+      "doses": [
+        [
+          10,
+          37
+        ],
+        [
+          20,
+          43
+        ],
+        [
+          40,
+          49
+        ],
+        [
+          80,
+          55
+        ]
+      ]
+    },
+    {
+      "nome": "Sinvastatina",
+      "doses": [
+        [
+          10,
+          27
+        ],
+        [
+          20,
+          32
+        ],
+        [
+          40,
+          37
+        ]
+      ]
+    },
+    {
+      "nome": "Pitavastatina",
+      "doses": [
+        [
+          1,
+          31
+        ],
+        [
+          2,
+          39
+        ],
+        [
+          4,
+          44
+        ]
+      ],
+      "fonte_doses": "Rótulo do Livalo (FDA), ensaios 301, 302 e 306, 12 semanas: redução média do LDL face ao início."
+    },
+    {
+      "nome": "Pravastatina",
+      "doses": [
+        [
+          10,
+          20
+        ],
+        [
+          20,
+          24
+        ],
+        [
+          40,
+          29
+        ]
+      ]
+    },
+    {
+      "nome": "Fluvastatina",
+      "doses": [
+        [
+          40,
+          21
+        ],
+        [
+          80,
+          27
+        ]
+      ]
+    },
+    {
+      "nome": "Lovastatina",
+      "doses": [
+        [
+          20,
+          29
+        ],
+        [
+          40,
+          37
+        ]
+      ],
+      "aviso": {
+        "40": "À venda só há comprimidos de 20 mg: 40 mg são 2 comprimidos."
+      }
+    }
+  ],
+  "associados": [
+    {
+      "chave": "ezetimiba",
+      "nome": "Ezetimiba 10 mg",
+      "reducao": 24,
+      "nota": "Junta, em média, mais 21–27% à estatina (ESC/EAS 2019)."
+    },
+    {
+      "chave": "bempedoico",
+      "nome": "Ácido bempedoico 180 mg",
+      "reducao": 18,
+      "nota": "Junta, em média, mais 17–18% à estatina (ESC/EAS 2025)."
+    }
+  ],
+  "riscos": [
+    {
+      "chave": "extremo",
+      "nome": "Muito alto risco, com novo evento cardiovascular nos últimos 2 anos apesar de estatina na dose máxima tolerada",
+      "alvo": 40,
+      "metade": true,
+      "nota": "Alvo < 40 mg/dL pode considerar-se (ESC/EAS 2019)."
+    },
+    {
+      "chave": "muito_alto",
+      "nome": "Muito alto risco",
+      "alvo": 55,
+      "metade": true
+    },
+    {
+      "chave": "alto",
+      "nome": "Alto risco",
+      "alvo": 70,
+      "metade": true
+    },
+    {
+      "chave": "moderado",
+      "nome": "Risco moderado",
+      "alvo": 100,
+      "metade": false
+    },
+    {
+      "chave": "baixo",
+      "nome": "Baixo risco",
+      "alvo": 116,
+      "metade": false
+    }
+  ],
+  "intensidade": "Alta intensidade: redução média ≥ 50% (atorvastatina 40–80 mg, rosuvastatina 20–40 mg). Moderada: 30–50%. Baixa: < 30%.",
+  "fontes": [
+    "Law MR, Wald NJ, Rudnicka AR. Quantifying effect of statins on low density lipoprotein cholesterol, ischaemic heart disease, and stroke: systematic review and meta-analysis. BMJ. 2003;326:1423. doi:10.1136/bmj.326.7404.1423",
+    "Mach F, Baigent C, Catapano AL, et al. 2019 ESC/EAS Guidelines for the management of dyslipidaemias. Eur Heart J. 2020;41(1):111-188. doi:10.1093/eurheartj/ehz455",
+    "Mach F, Koskinas KC, Roeters van Lennep JE, et al. 2025 Focused Update of the 2019 ESC/EAS Guidelines for the management of dyslipidaemias. Eur Heart J. 2025. doi:10.1093/eurheartj/ehaf190",
+    "LIVALO (pitavastatina): Resumo das características aprovado pela FDA, secção 14 (ensaios 301, 302 e 306). DailyMed, setid 44dcbf97-99ec-427c-ba50-207e0069d6d2."
+  ],
+  "friedewald": "Fórmula de Friedewald: LDL = colesterol total − HDL − triglicerídeos/5 (em mg/dL). Não serve com triglicerídeos acima de 400 mg/dL (4,5 mmol/L).",
+  "vendidas": "Só aparecem as dosagens à venda em Portugal segundo a lista do Infarmed (verificado a 08/12/2026)."
+}
