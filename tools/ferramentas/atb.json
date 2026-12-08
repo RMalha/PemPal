@@ -33,226 +33,12 @@
     "nota_reproducao": "Reprodução autorizada desde que a fonte seja citada, exceto para fins comerciais, que é proibida.",
     "patrocinio": "Com o Patrocínio Científico da Associação Portuguesa de Medicina Geral e Familiar."
   },
-  "geral": [
-    {
-      "titulo": "Sintese da revisão sistemática do Guia de Bolso de Antibioterapia em Ambulatório. 2025/2026",
-      "pagina": 4,
-      "blocos": [
-        "Faz-se notar que o Guia de Bolso é atualizado pelo Grupo PAPA da ex-ARSLVT sempre que tenhamos nova evidência cientifica e, regista-se que as recomendações terapêuticas do mesmo são empíricas.",
-        "A versão 1.3. de novembro 2025, contempla as seguintes alterações:",
-        "Pág.17: Pneumonia adquirida na comunidade (Adulto) - Menção explícita a que se trata de pneumonia adquirida na comunidade sem critérios de gravidade, justificando internamento. Retirada da amoxicilina+ácido clavulânico das indicações terapêuticas.",
-        "Pág.19: Doença Pulmonar Obstrutiva Crónica Exacerbada - inclusão da prescrição de moxifloxacina, reforço das “Observações” no tratamento da DPOC exacerbada.",
-        "Pag. 26: Cistite aguda (Mulher, Grávida e Homem) - adequação à nova terminologia sobre ITU (localizadas e sistémicas). Revisão da ordem de prescrição e redução da duração da antibioterapia e introdução do pivmecilinam (já comercializado em PT)",
-        "Pág 29: Prostatite aguda - adequação à nova terminologia sobre ITU (localizadas e sistémicas) que não envolveu alterações na prescrição de antibioterapia.",
-        "Pág 29: Prostatite crónica - adequação à nova terminologia sobre ITU (localizadas e sistémicas) que não envolveu alterações na prescrição de antibioterapia.",
-        "Pag 37: Uretrite/ cervicite (Criança) – alteração do tratamento de primeira linha, no caso de chlamydia.",
-        "Pag 45: Infeção em pé diabético - revisão bibliográfica que permite abranger o MRSA com Sulfametoxazol + Trimetoprim e Doxiciclina."
-      ]
-    },
-    {
-      "titulo": "Introdução — Objetivo",
-      "pagina": 5,
-      "fonte_texto": "imagem (transcrito à vista)",
-      "blocos": [
-        "O presente Guia de Bolso de Antibioterapia em Ambulatório pretende constituir uma ferramenta de apoio à prescrição de antibióticos em diversos contextos, com o objetivo de a melhorar.",
-        "Este Guia de Bolso procura integrar a informação de Normas e Guidelines, nacionais e internacionais, ajustadas ao contexto nacional, por forma a promover uma maior adesão às boas práticas de prescrição de antibióticos, bem como garantir uma maior equidade no tratamento das patologias infeciosas mais comuns a nível ambulatório, nomeadamente, em cuidados de saúde primários, consultas externas e urgências hospitalares.",
-        "Neste Guia as infeções encontram-se organizadas por sistemas. Para cada infeção é indicado o código ICPC 2 (Link OMS) para facilitar a sua inclusão nos registos clínicos; os microrganismos mais frequentes ao nível da comunidade; os antibióticos recomendados em primeira linha, que deverão ser a primeira escolha, exceto se existir uma razão plausível; os antibióticos de segunda linha, em alternativa aos anteriores; e, em observações, algumas notas consideradas pertinentes.",
-        "As recomendações do Guia de Bolso devem ser ajustadas ao doente, dando primazia ao contexto clínico, epidemiológico, microbiológico e às comorbilidades, assim como aos internamentos recentes ou recorrentes, que poderão alterar as indicações aqui apresentadas. Do mesmo modo, dada a dinâmica inerente à terapêutica antimicrobiana, sempre que considerado necessário, devem ser adotadas as recomendações mais recentes, emitidas pelos organismos oficiais ou pelas Sociedades Médicas.",
-        "Para tal, o Guia de Bolso foi elaborado tendo em consideração a Classificação AWaRe (Access, Watch, Reserve), publicada pela primeira vez em 2017 pela Organização Mundial da Saúde (OMS), (Link OMS) com o objetivo de priorizar a utilização de antibióticos de acordo com o potencial para a indução de resistências e a necessidade de reserva sobre a sua utilização, por constituírem em diversas patologias “últimas linhas” de terapêutica:",
-        "✓ Access antibióticos de prescrição “livre”;",
-        "✓ Watch antibióticos de prescrição “sob observação”, obrigando a monitorização do perfil de consumo;",
-        "✓ Reserve antibióticos “de reserva”, obrigando a mecanismos de controlo da dispensa e monitorização mais rigorosa."
-      ]
-    },
-    {
-      "titulo": "Princípios gerais da prescrição de antibióticos",
-      "pagina": 6,
-      "fonte_texto": "imagem (transcrito à vista)",
-      "blocos": [
-        "Sempre que possível, devem ser evitadas quinolonas, pelo seu potencial indutor de resistências (nomeadamente nos agentes Gram-negativos), e efeitos secundários a nível músculo-tendinoso e cardíaco, entre outros, alvo de alertas da European Medication Agency (EMA) e da Food and Drug Administration (FDA). Em caso de serem necessárias, as quinolonas “respiratórias” (levofloxacina, moxifloxacina) não devem ser utilizadas para o tratamento de outras infeções.",
-        "Devem igualmente ser evitadas cefalosporinas de terceira geração, como a ceftriaxona, pelo seu potencial de indução de resistências. A utilização de cefuroxima está também associada à emergência de resistências pela indução do gene Amp C beta-lactamase.",
-        "A utilização de macrólidos, nomeadamente azitromicina, deve ser efetuada, unicamente, em situações bem definidas, estando associada à emergência de resistência do Pneumococo e outros microrganismos.",
-        "Sempre que possível, a associação amoxicilina+ácido clavulânico deve ser substituída pela utilização isolada de amoxicilina, o que acontece na maioria das infeções respiratórias.",
-        "O regresso aos “velhos antibióticos”, como a doxiciclina e o sulfametoxazol+ trimetoprim, deve ser efetuado sempre que indicado, como forma de preservação dos demais.",
-        "A duração das terapêuticas deve ser a mais curta possível para cada contexto clínico."
-      ]
-    },
-    {
-      "titulo": "Mnemónica para a prescrição apropriada de antibióticos: IMAGINE",
-      "pagina": 6,
-      "fonte_texto": "parágrafos em imagem (transcritos à vista); tabela em texto",
-      "blocos": [
-        "A prescrição apropriada (também denominada prudente ou racional) de antibióticos resulta da integração de diversos elementos clínico-laboratoriais, em que o tempo é decisivo nas situações de elevada gravidade (sépsis ou choque séptico), obrigando a referenciação rápida para cuidados hospitalares ou à ativação da Via Verde da Sépsis.",
-        "Baseado na checklist lembrete de elementos a ter em conta na prescrição, elaborada em 2017 pelo ECDC e da classificação AWaRe da OMS, sugere-se a adoção da mnemónica IMAGINE, como uma forma de melhorar o processo de prescrição.",
-        "I | (fatores relacionados com a Infeção): está perante uma infeção bacteriana e não uma infeção viral ou uma colonização bacteriana (por exemplo, bacteriúria assintomática), ou outra causa de febre, situações em que não deve usar antibióticos?",
-        "M | (fatores relacionados com a Microbiologia): verificou a história microbiológica recente e, quando indicado, solicitou estudos microbiológicos adequados à situação atual?",
-        "A | (fatores relacionados com a Antibioterapia): história antibiótica recente?",
-        "G | (utilização de Guias de orientação terapêutica e diagnóstica): teve em consideração as recomendações existentes?",
-        "I | (fatores Individuais): teve em conta a existência de insuficiências orgânicas, amamentação ou aleitamento, hipersensibilidade e incompatibilidade medicamentosas?",
-        "N | (registos em Notas clínicas): efetuou o registo da razão para a antibioterapia e efetuou o registo do código ICPC-2 da infeção?",
-        "E | (impacto Ecológico): considerou o impacto ecológico do antibiótico na emergência de resistências, de acordo com a classificação AWaRe?"
-      ]
-    },
-    {
-      "titulo": "Deteção de sinais clínicos de gravidade: MEWS",
-      "pagina": 7,
-      "fonte_texto": "parágrafos em imagem (transcritos à vista); quadro em texto",
-      "blocos": [
-        "A deteção precoce de critérios de gravidade, baseados unicamente em elementos clínicos, sem recurso e meios complementares de diagnóstico e terapêutica, deve constituir um objetivo universal no atendimento dos doentes.",
-        "A deteção pode ser efetuada mediante a utilização de scores fisiológicos de gravidade, como o MEWS (Modified Early Warning Signs Score) e pela identificação de sinais de alarme em infeções específicas, os quais servem para a ativação da Via Verde da Sépsis (DGS, 2016).",
-        "Para a deteção de potencial doença grave é essencial a avaliação precoce dos sinais clínicos de gravidade, pelo que se recomenda a utilização do score MEWS (Subbe, C.P et al, 2001) que integra a pressão arterial sistólica, a frequência cardíaca, a frequência respiratória, a temperatura corporal e uma escala neurológica simplificada (escala AVDS) que correlaciona a probabilidade de evolução para situações críticas, que podem culminar em paragem cardiorrespiratória. (Quadro 1)",
-        "Este score é independente da etiologia associada à situação clínica, pelo que pode ser utilizado de forma universal.",
-        "O cálculo detalhado do MEWS pode ser efetuado através do link: https://www.mdcalc.com/calc/1875/modified-early-warning-score-mews-clinical-deterioration ou do quadro 1.",
-        "Quadro 1. Modified Early Warning Signs Score (MEWS)",
-        " | 3 | 2 | 1 | 0 | 1 | 2 | 3",
-        "PA sistólica (mmHg) | <70 | 71-80 | 81-100 | - | - | >200 | ",
-        "Frequência cardíaca (bpm) | - | <40 | 41-50 | 51-100 | 101-110 | 111-129 | >130",
-        "Frequência respiratória (rpm) | - | <9 |  | 9-14 | 15-20 | 21-29 | >30",
-        "Temperatura (ºC) | - | <35 |  | 35-38,4 |  | >38,5 | ",
-        "Estado neurológico (AVDS) | - | - | - | Alerta | Responde à voz | Responde à dor | Sem resposta",
-        "Nota: Uma pontuação igual ou superior a 3 num item isolado ou a soma dos itens igual ou superior a 5, devem constituir razão para referenciação hospitalar urgente."
-      ],
-      "duvida": "No quadro, os sinais «>200», «<40», «>130», «>30» e «>38,5» têm o «<»/«>» sublinhado (leitura provável: ≥ / ≤); a camada de texto do PDF só tem «<»/«>» e foi isso que ficou."
-    },
-    {
-      "titulo": "Sinais de alarme associados a doenças infeciosas",
-      "pagina": 8,
-      "fonte_texto": "imagem (transcrito à vista)",
-      "blocos": [
-        "Devem constituir sinais de alarme, a presença de febre associada a, pelo menos, um dos seguintes sinais e sintomas:",
-        "✓ Cefaleia, alteração do estado de consciência, vómitos, fotofobia, prostração, lesões cutâneas violáceas;",
-        "✓ Odinofagia, odontalgia, edema da face, trismus, secreção excessiva de saliva;",
-        "✓ Dispneia com esforço respiratório, toracalgia;",
-        "✓ Lombalgia, prostração;",
-        "✓ Icterícia, dor abdominal, prostração.",
-        "No entanto, na suspeita de infeção grave, a hipotermia pode, igualmente, constituir um sinal de alarme.",
-        "A presença destes sinais de alarme deve ser complementada pelo cálculo do MEWS (Quadro 1), sempre que a situação seja emergente. Os doentes nestas condições devem ser referenciados para urgências hospitalares, acompanhados por profissionais de saúde e com relatório destinado aos enfermeiros da triagem e aos médicos. No caso dos doentes já se encontrarem numa urgência hospitalar, devem ser incluídos na Via Verde da Sépsis."
-      ]
-    },
-    {
-      "titulo": "Atuação na suspeita de hipersensibilidade aos beta-lactâmicos",
-      "pagina": 8,
-      "fonte_texto": "imagem (transcrito à vista)",
-      "blocos": [
-        "A identificação incorreta de hipersensibilidade aos antibióticos, e especificamente aos beta-lactâmicos, fundamentais para o tratamento de primeira linha da maioria das infeções, tem consequências negativas, com impacto para o doente e nos padrões de resistência aos antimicrobianos, salientando-se um aumento de prescrição de antibióticos com:",
-        "✓ maior número de efeitos adversos, falência de terapêutica, recidiva de infeção e menor eficácia e taxas de cura;",
-        "✓ espectro de ação mais alargado do que o recomendado, maior impacto ecológico e maior seleção de resistências.",
-        "É importante referir que a maioria das reações medicamentosas a antibióticos não corresponde a uma verdadeira reação de hipersensibilidade imunomediada. Em idade pediátrica, alergias medicamentosas são frequentemente confundidas com exantemas virais, habituais nestas idades. O Gráfico 1: Alergia cruzada a beta-lactâmicos e a história clínica são cruciais para excluir uma identificação incorreta de hipersensibilidade, se:",
-        "✓ o antibiótico (ou equivalente) for utilizado desde a reação referida como “suspeita”, sem qualquer reação alérgica;",
-        "✓ a identificação de alergia não for realizada com base em elementos clínicos, mas sim em elementos subjetivos como “história familiar”, “ter medo de”;",
-        "✓ os sintomas descritos não se enquadrarem numa verdadeira reação alérgica, como por exemplo sintomas gastrintestinais, visuais, cefaleia, entre outros;",
-        "✓ a reação alérgica se iniciar mais de 72h após administração do fármaco e se caracterizar por rash morbiliforme, maculopapular não pruriginoso, sem gravidade."
-      ]
-    },
-    {
-      "titulo": "Gráfico 1 — Alergia cruzada a antibióticos beta-lactâmicos",
-      "pagina": 9,
-      "fonte_texto": "imagem (transcrito à vista)",
-      "blocos": [
-        "ALERGIA CRUZADA A ANTIBIÓTICOS BETA-LACTÂMICOS",
-        "BETA-LACTÂMICOS | AMOXICILINA* | AMPICILINA | CLOXACILINA** | PENICILINA | PIPERACILINA* | CEFADROXIL** | CEFAZOLINA | CEFALEXINA** | CEFOXITINA | CEFEPROZIL** | CEFUROXIMA | CEFIXIMA | CEFOTAXIMA | CEFTAZIDIMA | CEFTRIAXONA | CEFEPIMA | ERTAPENEM | IMIPENEM | MEROPENEM",
-        "AMOXICILINA* | ■ | X1 | X5 | X4 | X3 | X1 | √ | X1 | √ | X2 | √ | √ | √ | √ | √ | √ | √ | √ | √",
-        "AMPICILINA | X1 | ■ | X5 | X4 | X3 | X2 | √ | X2 | √ | X2 | √ | √ | √ | √ | √ | √ | √ | √ | √",
-        "CLOXACILINA** | X5 | X5 | ■ | X5 | X5 | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √",
-        "PENICILINA | X4 | X4 | X5 | ■ | X5 | √ | √ | √ | X3 | √ | √ | √ | √ | √ | √ | √ | √ | √ | √",
-        "PIPERACILINA* | X3 | X3 | X5 | X5 | ■ | X3 | √ | X3 | √ | X3 | √ | √ | √ | √ | √ | √ | √ | √ | √",
-        "CEFADROXIL** | X1 | X2 | √ | √ | X3 | ■ | √ | X1 | √ | X2 | √ | √ | √ | √ | √ | √ | √ | √ | √",
-        "CEFAZOLINA | √ | √ | √ | √ | √ | √ | ■ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √",
-        "CEFALEXINA** | X1 | X2 | √ | √ | X3 | X1 | √ | ■ | √ | X2 | √ | √ | √ | √ | √ | √ | √ | √ | √",
-        "CEFOXITINA | √ | √ | √ | X3 | √ | √ | √ | √ | ■ | √ | X2 | √ | √ | √ | √ | √ | √ | √ | √",
-        "CEFEPROZIL** | X2 | X2 | √ | √ | X3 | X2 | √ | X2 | √ | ■ | √ | √ | √ | √ | √ | √ | √ | √ | √",
-        "CEFUROXIMA | √ | √ | √ | √ | √ | √ | √ | √ | X2 | √ | ■ | X3 | X1 | X3 | X1 | X2 | √ | √ | √",
-        "CEFIXIMA | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | X3 | ■ | X3 | X3 | X3 | X3 | √ | √ | √",
-        "CEFOTAXIMA | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | X1 | X3 | ■ | X3 | X1 | X1 | √ | √ | √",
-        "CEFTAZIDIMA | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | X3 | X3 | X3 | ■ | X3 | X3 | √ | √ | √",
-        "CEFTRIAXONA | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | X1 | X3 | X1 | X3 | ■ | X1 | √ | √ | √",
-        "CEFEPIMA | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | X2 | X3 | X1 | X3 | X1 | ■ | √ | √ | √",
-        "ERTAPENEM | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | ■ | X5 | X5",
-        "IMIPENEM | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | X5 | ■ | X5",
-        "MEROPENEM | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | √ | X5 | X5 | ■",
-        "* Também se aplica à combinação com inibidores de beta-lactamases (amoxicilina-ácido clavulânico e piperacilina-tazobactam)",
-        "**Estas apresentações não estão comercializadas em Portugal (Fonte: Infomed)",
-        "EVITAR TODOS OS ANTIBIÓTICOS BETA-LACTÂMICOS SE:",
-        "1. Admissão em Cuidados Intensivos por alergia.",
-        "2. Alergia tardia a beta-lactâmicos, causando: • Nefrite intersticial; • Hepatite; • Anemia hemolítica.",
-        "3. Reações alérgicas cutâneas, tardias e graves: • Síndrome de Stevens-Johnson; • Necrolise epidermoide tóxica; • Dermatite exfoliativa; • Pustulose exantemática aguda generalizada; • Reação medicamentosa com eosinofilia e sintomas sistémicos.",
-        "LEGENDA",
-        "PENICILINAS",
-        "CEFALOSPORINAS DE 1ª GERAÇÃO",
-        "CEFALOSPORINAS DE 2ª GERAÇÃO",
-        "CEFALOSPORINAS DE 3ª GERAÇÃO",
-        "CEFALOSPORINAS DE 4ª GERAÇÃO",
-        "CARBAPENEMES",
-        "√ | Estruturas diferentes SEGURO PARA PRESCRIÇÃO",
-        "Reação baseada, provavelmente, na cadeia lateral",
-        "X1 | Mesma cadeia lateral. Evidência clínica de reação cruzada NÃO PRESCREVER",
-        "X2 | Mesma cadeia lateral. Risco teórico de reação cruzada, sem estudos clínicos NÃO PRESCREVER",
-        "X3 | Cadeia lateral semelhante. Reação cruzada NÃO PRESCREVER",
-        "Reação baseada, provavelmente, no anel beta-lactâmico",
-        "X4 | Evidência clínica de reação cruzada. NÃO PRESCREVER",
-        "X5 | Risco teórico de reação cruzada, sem estudos clínicos NÃO PRESCREVER",
-        "Fonte: Flowchart from New Brunswick for assessing penicillin allergy https://bcmj.org/sites/default/files/BCMJ_Vol61_No9_bc_cdc_0.pdf (Autorizado pelo BC Provincial Antimicrobial Clinical Expert [PACE Group HLTH]. Traduzido e adaptado pela UR_PPCIRA LVT)",
-        "O cálculo de risco de administração de penicilinas em doentes que reportaram hipersensibilidade a este grupo de antibióticos pode ser feito aqui: https://www.mdcalc.com/calc/10422/penicillin-allergy-decision-rule-pen-fast.",
-        "Nos casos em que, pela anamnese, é impossível descartar uma verdadeira hipersensibilidade aos antibióticos, e especialmente no caso dos beta-lactâmicos, justifica-se a referenciação a consulta de imunoalergologia."
-      ],
-      "duvida": "A matriz é uma imagem; transcrita à vista a partir de uma ampliação (■ = casa preta da diagonal; X1…X5 = X com número em expoente). Conferir antes de usar. A classe de cada antibiótico (penicilina, cefalosporina de 1.ª–4.ª geração, carbapeneme) só é indicada pela cor da célula e não foi transcrita. Na linha CEFTRIAXONA, coluna CEFEPROZIL**, o «√» é muito pequeno e desalinhado."
-    },
-    {
-      "titulo": "Doenças infeciosas de Notificação Obrigatória no Sistema Nacional de Vigilância Epidemiológica (SINAVE)",
-      "pagina": 10,
-      "fonte_texto": "parágrafos em imagem (transcritos à vista); quadro em texto",
-      "blocos": [
-        "A Lei n.º 81 /2009, de 21 de agosto, institui um sistema de vigilância em saúde pública, que identifica situações de risco, recolhe, atualiza, analisa e divulga os dados relativos a doenças transmissíveis e outros riscos em saúde pública, bem como prepara planos de contingência face a situações de emergência ou tão graves como de calamidade pública.",
-        "As doenças sujeitas a notificação clínica e laboratorial obrigatória, bem como os critérios para classificação de caso, estão definidas em despacho, cuja última versão se encontra listada no Despacho n.º 1150/2021 de 28 de janeiro.",
-        "O SINAVE utiliza desde 2014 uma aplicação informática que desmaterializa a notificação obrigatória de doenças transmissíveis e permite a atuação de uma rede de âmbito nacional, envolvendo os médicos, os serviços de saúde pública, os laboratórios, as autoridades de saúde e outras entidades dos sectores público, privado e social, cujos participantes contribuem para um sistema nacional de informação.",
-        "No quadro seguinte enumeram-se as doenças de notificação obrigatória, abordadas neste Guia de Bolso (identificadas com a expressão “SINAVE” nas tabelas das diversas patologias):",
-        "DOENÇAS DE NOTIFICAÇÃO OBRIGATÓRIA INCLUÍDAS NO GUIA DE BOLSO | REGISTO OBRIGATÓRIO EM SINAVE",
-        "Diarreia aguda infeciosa causada por Campylobacter | Campilobacteriose",
-        "Diarreia com confirmação de Cryptosporidium | Criptosporidiose",
-        "Pneumonia adquirida na comunidade com identificação por Legionella pneumophila ou Legionella spp. | Doença dos Legionários",
-        "Pneumonia adquirida na comunidade por Streptococcus pneumoniae | Doença Invasiva Pneumocócica",
-        "Pneumonia adquirida na comunidade por Haemophilus influenzae | Doença Invasiva por Haemophilus influenzae",
-        "Diarreia com identificação de Giardia lamblia | Giardíase",
-        "Uretrite; Salpingite aguda; Doença inflamatória pélvica; Cervicite; Epididimite; Proctite; Faringite com identificação de Neisseria gonorrhoeae | Gonorreia",
-        "Balanite e Orquiepididimite causada por infeções sexualmente transmissíveis por Chlamydia trachomatis | Infeção por Chlamydia trachomatis",
-        "Mordedura por animal selvagem ou outro animal com infeção suspeita ou confirmação de raiva | Raiva",
-        "Diarreia aguda infeciosa causadas por Salmonella | Salmoneloses não Typhi e não Paratyphi",
-        "Diarreia aguda infeciosa causada por Shigella | Shigelose",
-        "Sífilis com identificação do Treponema pallidum em criança menor de 2 anos | Sífilis Congénita",
-        "Sífilis Primária ou secundária como confirmação da presença de Treponema pallidum | Sífilis, excluindo Sífilis Congénita",
-        "Tosse com isolamento de Bordetella pertussis | Tosse Convulsa"
-      ]
-    },
-    {
-      "titulo": "Bibliografia (páginas 5–10)",
-      "pagina": 10,
-      "blocos": [
-        "The WHO AWaRe (Access, Watch, Reserve) antibiotic book. Geneva: World Health Organization, 2022. https://www.who.int/publications/i/item/9789240062382",
-        "Subbe, C.P et al, 2001,Validation of a modified Early Warning Score in medical admissions. QJM: An International Journal of Medicine, Volume 94, Issue 10, October 2001, Pages 521–526, https://doi.org/10.1093/qjmed/94.10.521",
-        "Direção Geral da Saúde. Norman.º 010/2016 de 30/09 atualizada a 16/5/2017. Via Verde Sépsis no Adulto. Departamento da Qualidade na Saúde. https://normas.dgs.min-saude.pt/wp-content/uploads/2019/09/Via-Verde-Sepsis-no-Adulto.pdf",
-        "Surviving Sepsis Campaign: International Guidelines for Management of Sepsis and Septic Shock 2021 https://journals.lww.com/ccmjournal/toc/2021/11000",
-        "Doenças infeciosas de Notificação Obrigatória no Sistema Nacional de Vigilância Epidemiológica (SINAVE). https://www.dgs.pt/servicos-on-line1/sinave-sistema-nacional-de-vigilancia-epidemiologica.aspx"
-      ],
-      "duvida": "Na imagem, a 2.ª referência começa por «Subbe, C.P et al, 2001,», que não está na camada de texto; foi acrescentado à vista."
-    },
-    {
-      "titulo": "Recomendações",
-      "pagina": 11,
-      "blocos": [
-        "Recomendações",
-        "Por patologia"
-      ],
-      "duvida": "A página 11 é só uma página de separação («Recomendações — Por patologia»); a página 12 está em branco."
-    }
-  ],
   "capitulos": [
     {
       "titulo": "Infeções Otorrinolaringológicas",
-      "pagina": 13,
       "temas": [
         {
           "titulo": "Amigdalo-faringite (Adulto e Criança)",
-          "pagina": 13,
           "patologia": "Amigdalo-faringite ICPC 2 – R72",
           "microrganismos": "Streptococcus ✓ beta-haemolyticus ✓ pyogenes ✓ agalactiae ✓ dysgalactiae",
           "grupos": [
@@ -298,7 +84,6 @@
         },
         {
           "titulo": "Rinossinusite aguda (Adulto e Criança)",
-          "pagina": 14,
           "patologia": "Rinossinusite aguda ICPC 2 – R75",
           "microrganismos": "Streptococcus pneumoniae Haemophilus influenzae Moraxella catarrhalis",
           "recomendacao_geral": [
@@ -342,7 +127,6 @@
         },
         {
           "titulo": "Otite média aguda (Adulto e Criança)",
-          "pagina": 15,
           "patologia": "Otite média aguda ICPC 2 – H71",
           "microrganismos": "Streptococcus ✓ pneumoniae ✓ pyogenes Haemophilus influenzae Moraxella catarrhalis Staphylococcus aureus Enterobacterales Pseudomonas aeruginosa Anaeróbios",
           "grupos": [
@@ -386,7 +170,6 @@
         },
         {
           "titulo": "Otite externa aguda (Adulto e Criança)",
-          "pagina": 16,
           "patologia": "Otite externa aguda ICPC 2 – H70",
           "microrganismos": "Pseudomonas aeruginosa Staphylococcus aureus",
           "grupos": [
@@ -440,11 +223,9 @@
     },
     {
       "titulo": "Infeções Respiratórias",
-      "pagina": 17,
       "temas": [
         {
           "titulo": "Pneumonia adquirida na comunidade (Adulto)",
-          "pagina": 17,
           "patologia": "Pneumonia adquirida na comunidade - Adulto ICPC 2 – R81 (SINAVE)",
           "microrganismos": "Típicos Streptococcus pneumoniae Haemophilus influenzae Moraxella catarrhalis Staphylococcus aureus Enterobacterales Atípicos Mycoplasma pneumoniae Chlamydia pneumoniae Coxiella burnetii *Legionella pneumophila",
           "recomendacao_geral": [
@@ -494,7 +275,6 @@
         },
         {
           "titulo": "Pneumonia adquirida na comunidade (Criança)",
-          "pagina": 18,
           "patologia": "Pneumonia adquirida na comunidade - Criança ICPC 2 – R81 (SINAVE)",
           "microrganismos": "Típicos Streptococcus pneumoniae Haemophilus influenzae Moraxella catarrhalis Staphylococcus aureus Atípicos Mycoplasma pneumoniae Chlamydia pneumoniae",
           "grupos": [
@@ -533,7 +313,6 @@
         },
         {
           "titulo": "Doença pulmonar obstrutiva crónica exacerbada",
-          "pagina": 19,
           "patologia": "Doença pulmonar obstrutiva crónica exacerbada ICPC 2 – R95",
           "microrganismos": "Streptococcus pneumoniae Haemophilus influenzae Moraxella catarrhalis Enterobacterales Pseudomonas aeruginosa",
           "recomendacao_geral": [
@@ -576,7 +355,6 @@
         },
         {
           "titulo": "Traqueo-bronquite aguda",
-          "pagina": 20,
           "patologia": "Traqueo-bronquite aguda ICPC 2 – R78",
           "microrganismos": "Mycoplasma pneumoniae Chlamydia pneumomiae Bordetella pertussis (2)",
           "recomendacao_geral": [
@@ -607,7 +385,6 @@
         },
         {
           "titulo": "Tosse convulsa (Adulto e Criança)",
-          "pagina": 21,
           "patologia": "Tosse convulsa ICPC 2 – R71 (SINAVE)",
           "microrganismos": "Bordetella pertussis",
           "grupos": [
@@ -648,7 +425,6 @@
         },
         {
           "titulo": "Pneumonia atípica",
-          "pagina": 21,
           "patologia": "Pneumonia atípica ICPC 2 – R83",
           "microrganismos": "",
           "grupos": [
@@ -671,7 +447,6 @@
         },
         {
           "titulo": "Epiglotite",
-          "pagina": 21,
           "patologia": "Epiglotite ICPC 2 – R83",
           "microrganismos": "",
           "grupos": [
@@ -694,7 +469,6 @@
         },
         {
           "titulo": "Laringite ou laringotraqueobronquite",
-          "pagina": 21,
           "patologia": "Laringite ou laringotraqueo-bronquite ICPC 2 – R77",
           "microrganismos": "",
           "grupos": [
@@ -719,11 +493,9 @@
     },
     {
       "titulo": "Infeções Gastrointestinais",
-      "pagina": 22,
       "temas": [
         {
           "titulo": "Helicobacter pylori",
-          "pagina": 22,
           "patologia": "Helicobacter pylori ICPC 2 – D70",
           "microrganismos": "Helicobacter pylori",
           "grupos": [
@@ -751,7 +523,6 @@
         },
         {
           "titulo": "Diverticulite aguda",
-          "pagina": 23,
           "patologia": "Diverticulite aguda ICPC 2 - D92",
           "microrganismos": "Microbiota intestinal, geralmente polimicrobiana.",
           "recomendacao_geral": [
@@ -781,7 +552,6 @@
         },
         {
           "titulo": "Diarreia aguda infeciosa (Adulto e Criança)",
-          "pagina": 24,
           "patologia": "Diarreia aguda infeciosa ICPC 2 – D70 / D73 (SINAVE)",
           "microrganismos": "Campylobacter spp; Salmonela spp.; Shigella spp.",
           "recomendacao_geral": [
@@ -853,7 +623,6 @@
         },
         {
           "titulo": "Diarreia do viajante (Adulto e Criança)",
-          "pagina": 25,
           "patologia": "Diarreia do viajante ICPC 2 – D70 / D73 (SINAVE)",
           "microrganismos": "Escherichia coli enterotoxigénica (ETEC) Campylobacter spp. Shigella spp. Salmonella spp. Vírus (ex. Rotavirus) Protozoários (ex. Giardia lamblia, Cryptosporidium)",
           "recomendacao_geral": [
@@ -900,11 +669,9 @@
     },
     {
       "titulo": "Infeções Geniturinárias",
-      "pagina": 26,
       "temas": [
         {
           "titulo": "Cistite aguda (Mulher, Grávida e Homem)",
-          "pagina": 26,
           "patologia": "Cistite aguda (4) ICPC 2 - U71",
           "microrganismos": "Escherichia coli Klebsiella pneumoniae Proteus mirabilis Enterococcus spp. Pseudomonas aeruginosa Staphylococcus saprophyticus",
           "grupos": [
@@ -952,7 +719,6 @@
         },
         {
           "titulo": "Infeção do trato urinário (ITU) (Criança)",
-          "pagina": 27,
           "patologia": "Infeção do trato urinário (ITU) Criança ICPC 2 - U71",
           "microrganismos": "Escherichia coli Klebsiella spp. Proteus spp. Staphylococcus saprophyticus Enterococcus spp. Pseudomonas aeruginosa",
           "grupos": [
@@ -997,7 +763,6 @@
         },
         {
           "titulo": "Pielonefrite aguda",
-          "pagina": 28,
           "patologia": "Pielonefrite aguda ICPC 2 - U70",
           "microrganismos": "Escherichia coli Klebsiella spp. Proteus spp. Staphylococcus saprophyticus Enterococcus spp.",
           "recomendacao_geral": [
@@ -1030,7 +795,6 @@
         },
         {
           "titulo": "Prostatite aguda",
-          "pagina": 29,
           "patologia": "Prostatite aguda ICPC 2 – Y73",
           "microrganismos": "Escherichia coli Klebsiella spp. Proteus spp. Enterococcus faecalis Enterococcus faecium Proteus mirabilis Enterobacter spp. Pseudomonas aeruginosa",
           "grupos": [
@@ -1061,7 +825,6 @@
         },
         {
           "titulo": "Prostatite crónica",
-          "pagina": 29,
           "patologia": "Prostatite crónica ICPC 2 - Y73",
           "microrganismos": "Escherichia coli Klebsiella spp. Proteus spp. Enterococcus faecalis Enterococcus faecium Proteus mirabilis Enterobacter spp. Pseudomonas aeruginosa",
           "grupos": [
@@ -1094,7 +857,6 @@
         },
         {
           "titulo": "Balanite de causa infeciosa",
-          "pagina": 30,
           "patologia": "Balanite de causa infeciosa ICPC 2 - Y75 (SINAVE)",
           "microrganismos": "Candida albicans (1) (2); Vírus papiloma humano (HPV) Vírus Herpes simplex (HSV) Treponema pallidum Trichomonas vaginalis Streptococcus pyogenes",
           "grupos": [
@@ -1134,7 +896,6 @@
         },
         {
           "titulo": "Orquiepididimite causada por infeções sexualmente transmissíveis",
-          "pagina": 31,
           "patologia": "Orquiepididimite causada por infeções sexualmente transmissíveis ICPC 2 - Y74 (SINAVE)",
           "microrganismos": "Chlamydia trachomatis Neisseria gonorrhoeae Mycoplasma genitalium Enterobacterales Mycobacterium tuberculosis Candida albicans Vírus Paramyxovirus (Parotidite)",
           "grupos": [
@@ -1161,7 +922,6 @@
         },
         {
           "titulo": "Orquiepididimite causada por infeções NÃO sexualmente transmissíveis",
-          "pagina": 31,
           "patologia": "Orquiepididimite causada por infeções NÃO sexualmente transmissíveis ICPC 2 - Y74",
           "microrganismos": "Enterobacterales Mycobacterium tuberculosis Candida albicans Vírus Paramyxovirus (Parotidite)",
           "grupos": [
@@ -1187,7 +947,6 @@
         },
         {
           "titulo": "Vulvo-vaginite (Adulto)",
-          "pagina": 32,
           "patologia": "Vulvo-vaginite no Adulto ICPC 2 (código segundo o microganismo)",
           "microrganismos": "",
           "grupos": [
@@ -1253,7 +1012,6 @@
         },
         {
           "titulo": "Vulvo-vaginite (Criança pré-pubertária)",
-          "pagina": 33,
           "patologia": "Vulvo-vaginite na Criança pré-pubertária (1) ICPC 2 – X84",
           "microrganismos": "",
           "recomendacao_geral": [
@@ -1323,7 +1081,6 @@
         },
         {
           "titulo": "Bartolinite",
-          "pagina": 34,
           "patologia": "Bartolinite ICPC 2 - X99",
           "microrganismos": "Escherichia coli Staphylococcus spp Streptococcus spp. Bacteroides spp.",
           "recomendacao_geral": [
@@ -1358,11 +1115,9 @@
     },
     {
       "titulo": "Infeções Sexualmente Transmissíveis",
-      "pagina": 35,
       "temas": [
         {
           "titulo": "Sífilis (Adulto e Criança)",
-          "pagina": 35,
           "patologia": "Sífilis (SINAVE)",
           "microrganismos": "Treponema pallidum",
           "recomendacao_geral": [
@@ -1434,7 +1189,6 @@
         },
         {
           "titulo": "Uretrite/ cervicite (Adulto)",
-          "pagina": 36,
           "patologia": "Uretrite/ cervicite no Adulto ICPC 2 (código segundo o microganismo)",
           "microrganismos": "",
           "grupos": [
@@ -1494,7 +1248,6 @@
         },
         {
           "titulo": "Uretrite/ cervicite (Criança)",
-          "pagina": 37,
           "patologia": "Uretrite/ cervicite na Criança ICPC 2 (códigos conforme Adulto) (4)",
           "microrganismos": "",
           "recomendacao_geral": [
@@ -1558,11 +1311,9 @@
     },
     {
       "titulo": "Infeções da pele e tecidos moles",
-      "pagina": 38,
       "temas": [
         {
           "titulo": "Impétigo/ éctima (Adulto e Criança)",
-          "pagina": 38,
           "patologia": "Impétigo/ éctima ICPC 2 – S84",
           "microrganismos": "Staphylococcus aureus Streptococcus ✓ beta-haemolyticus ✓ pyogenes ✓ agalactiae ✓ dysgalactiae",
           "grupos": [
@@ -1618,7 +1369,6 @@
         },
         {
           "titulo": "Foliculite, furúnculo, carbúnculo (Adulto)",
-          "pagina": 39,
           "patologia": "Foliculite, furúnculo, carbúnculo - Adulto ICPC 2 – S10; R73",
           "microrganismos": "Staphylococcus aureus (2) Streptococcus ✓ beta-haemolyticus ✓ pyogenes ✓ agalactiae ✓ dysgalactiae; Pseudomonas aeruginosa (3); Enterobacterales (4)",
           "recomendacao_geral": [
@@ -1685,7 +1435,6 @@
         },
         {
           "titulo": "Foliculite, furúnculo, carbúnculo (Criança)",
-          "pagina": 40,
           "patologia": "Foliculite, furúnculo, carbúnculo – Criança ICPC 2 – S10; R73",
           "microrganismos": "Staphylococcus aureus Pseudomonas aeruginosa (2)",
           "recomendacao_geral": [
@@ -1721,7 +1470,6 @@
         },
         {
           "titulo": "Paroníquia/ panarício (Adulto e Criança)",
-          "pagina": 41,
           "patologia": "Paroníquia/ panarício ICPC 2 – S09",
           "microrganismos": "Staphylococcus aureus Streptococcus ✓ beta-haemolyticus ✓ pyogenes ✓ agalactiae ✓ dysgalactiae Lesão por contacto com a cavidade oral: Staphylococcus aureus Streptococcus spp. Eikenella corrodens Anaeróbios: Fusobacterium spp. Peptostreptococcus spp. Prevotella spp. Porphyromonas spp.",
           "grupos": [
@@ -1771,7 +1519,6 @@
         },
         {
           "titulo": "Abcesso (Adulto e Criança)",
-          "pagina": 42,
           "patologia": "Abcesso ICPC 2 – S10; R73",
           "microrganismos": "Staphylococcus aureus* Polimicrobiana",
           "grupos": [
@@ -1817,7 +1564,6 @@
         },
         {
           "titulo": "Erisipela/ celulite (Adulto e Criança)",
-          "pagina": 43,
           "patologia": "Erisipela/ celulite (1) ICPC 2 – S76",
           "microrganismos": "Staphylococcus aureus Streptococcus pyogenes Bacilos Gram negativo e anaeróbios (2)",
           "grupos": [
@@ -1868,7 +1614,6 @@
         },
         {
           "titulo": "Infeção em úlcera de perna",
-          "pagina": 44,
           "patologia": "Infeção em úlcera de perna ICPC 2 – S11; S76",
           "microrganismos": "",
           "recomendacao_geral": [
@@ -1922,7 +1667,6 @@
         },
         {
           "titulo": "Infeção em pé diabético",
-          "pagina": 45,
           "patologia": "Infeção em pé diabético ICPC 2 – S11; S76",
           "microrganismos": "Staphyloccous aureus Streptococcus ✓ pyogenes ✓ agalactiae ✓ dysgalactiae Enterococcus spp. Enterobacterales Pseudomonas aeruginosa Anaeróbios",
           "grupos": [
@@ -1964,7 +1708,6 @@
         },
         {
           "titulo": "Mordedura humana e animal (Adulto e Criança)",
-          "pagina": 46,
           "patologia": "Mordedura humana e animal ICPC 2 – S11, S13 (SINAVE)",
           "microrganismos": "Humana Streptococus spp. Staphylococcus aureus Eikenella corrodens Anaeróbios Fusobacterium spp. Peptostreptococcus spp. Prevotella spp. Porphyromonas spp. Cão / Gato Streptococcus spp. Staphylococcus spp. Pasteurella multocida Fusobacterium spp. Bacteroides spp. Capnocytophaga canimorsus *Animais selvagens (6)",
           "grupos": [
@@ -2027,11 +1770,9 @@
     },
     {
       "titulo": "Outras infeções frequentes na comunidade",
-      "pagina": 48,
       "temas": [
         {
           "titulo": "Mastite",
-          "pagina": 48,
           "patologia": "Mastite ICPC 2 – W94; X21",
           "microrganismos": "Staphylococcus aureus",
           "grupos": [
@@ -2067,7 +1808,6 @@
         },
         {
           "titulo": "Conjuntivite bacteriana",
-          "pagina": 49,
           "patologia": "Conjuntivite bacteriana ICPC 2 –F70 (Conjuntivite infeciosa)",
           "microrganismos": "Staphylococcus aureus (2) Streptococcus pneumoniae Haemophilus influenzae (3) Pseudomonas (4)",
           "recomendacao_geral": [
@@ -2104,7 +1844,6 @@
         },
         {
           "titulo": "Infeções odontogénicas (Adulto)",
-          "pagina": 50,
           "patologia": "Infeções odontogénicas Adulto ICPC 2 – D82 (Doença dos dentes /gengivas)",
           "microrganismos": "Polimicrobianas (microrganismos aeróbios e anaeróbios facultativos ou estritos)",
           "recomendacao_geral": [
@@ -2175,7 +1914,6 @@
         },
         {
           "titulo": "Infeções odontogénicas graves (Adulto)",
-          "pagina": 50,
           "patologia": "Infeções odontogénicas graves",
           "microrganismos": "",
           "recomendacao_geral": [
@@ -2193,7 +1931,6 @@
         },
         {
           "titulo": "Infeções odontogénicas (Criança e adolescente)",
-          "pagina": 51,
           "patologia": "Infeções odontogénicas Criança ICPC 2 – D82 (Doença dos dentes/ gengivas)",
           "microrganismos": "Polimicrobianas (microrganismos aeróbios e anaeróbios facultativos ou estritos)",
           "recomendacao_geral": [
@@ -2247,7 +1984,6 @@
         },
         {
           "titulo": "Infeções odontogénicas graves",
-          "pagina": 51,
           "patologia": "Infeções odontogénicas graves",
           "microrganismos": "",
           "recomendacao_geral": [
@@ -2270,80 +2006,6 @@
           ],
           "duvida": "Texto em imagem no PDF; transcrito à vista. A nota (11) vem da caixa de Observações partilhada da página 51."
         }
-      ]
-    }
-  ],
-  "anexos": [
-    {
-      "titulo": "Literacia para a saúde sobre antibioterapia. Toma de medicamentos e prescrição diferida",
-      "pagina": 53,
-      "blocos": [
-        "O Guia de Bolso de Antibioterapia em Ambulatório é um passo importante para a melhoria da utilização de antibióticos, em adultos e em crianças, e contribui para robustecer as práticas clínicas dos profissionais.",
-        "Tem como objetivo reduzir o uso inapropriado de antibióticos, que é a chave para a diminuição da resistência aos antimicrobianos, mas necessita do envolvimento de toda a comunidade.",
-        "Todo o processo é uma responsabilidade partilhada que implica o compromisso dos utentes, dos doentes, dos familiares, dos farmacêuticos, dos cuidadores, entre outros, e os saberes de várias disciplinas para o desenho de intervenções eficazes que melhorem o seu nível de literacia para a saúde da comunidade sobre os princípios básicos do uso de antibióticos.",
-        "Na comunidade, a sociedade civil, e cada um dos seus elementos, são essenciais para identificar os fatores e os comportamentos que levam à resistência antimicrobiana (RAM), bem como para definir e implementar ações para a conter.",
-        "A maior ou menor mobilização da comunidade para a ação decorre da sua preocupação com o impacto da RAM na saúde das pessoas, dos animais, das plantas e do ambiente. Sem o apoio e o compromisso dos cidadãos não será possível preservar os antimicrobianos para as gerações futuras.",
-        "Por isso é tão importante empoderar os utentes com conhecimentos e competências para que possam participar nas decisões e nas ações de promoção da saúde, as quais deverão integrar os valores da própria comunidade.",
-        "O Guia de Bolso de Antibioterapia em Ambulatório, na senda do diálogo entre profissionais de saúde e utentes, recomenda a realização de atividades de promoção do uso adequado de antibióticos, campanhas de devolução de medicamentos fora de prazo ou sobras, educação sobre como lidar com infeções comuns ou, “como, quando e porquê” se deve fazer uma prescrição diferida. Com ações sustentáveis e partilhadas estamos a promover a melhoria do nível de literacia para a saúde da comunidade e a contribuir para que os objetivos do acesso à Saúde de Qualidade da Agenda 2030 sejam cumpridos."
-      ]
-    },
-    {
-      "titulo": "MODELOS De promoção da literacia para a saúde",
-      "pagina": 55,
-      "blocos": [
-        "MODELOS",
-        "De promoção da literacia para a saúde",
-        "(Para reprodução e utilização pelos profissionais de saúde, sem necessidade de autorização)"
-      ]
-    },
-    {
-      "titulo": "RECOMENDAÇÕES sobre Toma de medicamentos",
-      "pagina": 57,
-      "fonte_texto": "imagem (folheto; transcrito à vista)",
-      "blocos": [
-        "PROGRAMA DE APOIO À PRESCRIÇÃO DE ANTIBIÓTICOS da Região de Lisboa e Vale do Tejo",
-        "COMO ALIVIAR sintomas comuns das GRIPES e CONSTIPAÇÕES",
-        "RECOMENDAÇÕES GERAIS",
-        "☐ Utilize máscara e não partilhe refeições nem outros momentos em que não esteja a utilizá-la.",
-        "☐ Lave as mãos com frequência, tussa ou espirre para o cotovelo e use lenços descartáveis.",
-        "☐ Beba água com frequência.",
-        "☐ Se tiver o nariz entupido ou a pingar, utilize soro fisiológico ou um spray de água salgada.",
-        "☐ Se tiver tosse, pode utilizar mel (mas não deve dar a crianças com menos de 1 ano).",
-        "☐ Descanse, se se sentir cansado.",
-        "☐ Cumpra a medicação prescrita pelo médico ou recomendada pelo farmacêutico.",
-        "☐ Não tome antibióticos sem receita médica.",
-        "☐ Se a febre se mantiver por mais de 5 dias ou tiver agravamento dos sintomas, contacte o seu médico ou ligue para a linha SNS 24 (808 24 24 24) e siga as instruções que lhe forem dadas.",
-        "Os antibióticos combatem bactérias.",
-        "Não tratam gripes nem doenças provocadas por vírus.",
-        "Juntos, vamos prevenir as resistências aos antibióticos.",
-        "Data: ___/____/____ O Médico____________________"
-      ]
-    },
-    {
-      "titulo": "RECOMENDAÇÕES sobre Prescrição diferida",
-      "pagina": 59,
-      "fonte_texto": "imagem (folheto; transcrito à vista)",
-      "blocos": [
-        "PROGRAMA DE APOIO À PRESCRIÇÃO DE ANTIBIÓTICOS da Região de Lisboa e Vale do Tejo",
-        "PRESCRIÇÃO DIFERIDA: Porque não deve comprar já o ANTIBIÓTICO?",
-        "☐ Com base nos seus sintomas atuais, a sua doença pode resolver-se por si.",
-        "☐ Siga as recomendações que lhe foram dadas, nomeadamente:",
-        "✓ Beba água com frequência.",
-        "✓ Descanse, se se sentir cansado.",
-        "✓ Se tiver o nariz entupido ou a pingar, utilize soro fisiológico ou um spray de água salgada.",
-        "✓ Se tiver a garganta irritada, experimente palhetas de gelo, spray ou pastilhas para a garganta (só para adultos e crianças mais velhas).",
-        "✓ Se tiver tosse, pode utilizar mel (mas não deve dar a crianças com menos de 1 ano).",
-        "✓ Lave as mãos com frequência, tussa ou espirre para o cotovelo e use lenços descartáveis.",
-        "☐ E continue atento aos sinais e sintomas nos próximos dias.",
-        "AGUARDE e …",
-        "SE estiver melhor, não avie a receita. Não tome o antibiótico!",
-        "SE não estiver melhor em ___dias/horas ou se piorar, avie a sua receita.",
-        "ANTIBIÓTICOS …",
-        "Não tome por tudo e por nada!",
-        "Combatem as bactérias. Não tratam doenças provocadas por vírus.",
-        "Tomados sem indicação médica, tornam-se ineficazes.",
-        "Juntos, vamos prevenir as resistências aos antibióticos.",
-        "Data: ___/____/____ O Médico____________________"
       ]
     }
   ]

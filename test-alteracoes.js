@@ -543,13 +543,30 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     r = pede('Prednisolona', 'Agudização de asma, criança', 0, 15, 4);
     t('sem número de tomas: mostra o total do dia', /15 a 30 mg por dia/.test(r) && !/por toma/.test(r));
     r = pede('Ibuprofeno', 'Febre e dor, de 8/8 h', 0, 4, 0.1);
-    t('abaixo da idade prevista: avisa', /não está prevista abaixo/.test(r));
+    t('dose pelo peso: a idade não aparece e diz a partir de quando está prevista', /prevista a partir dos/.test(r)
+      && $('fcPedIdadeA').classList.contains('hidden'));
+    pede('Cetirizina', 'Rinite', 0, null, 3);
+    t('dose pela idade: os campos da idade aparecem', !$('fcPedIdadeA').classList.contains('hidden'));
+    r = pede('Cetirizina', 'Rinite', 0, null, 0.5);
+    t('abaixo da idade prevista: avisa', /não está prevista abaixo|Sem dose definida/.test(r));
+    $('fcPedBusca').value = 'ceti'; w.fcPedBuscaMudou();
+    t('o medicamento escolhe-se a escrever o nome', meds[+$('fcPedMed').value].nome === 'Cetirizina');
+    $('fcPedBusca').value = 'amoxicilina + ác'; w.fcPedBuscaMudou();
+    t('com vários começados assim, espera que se escolha', meds[+$('fcPedMed').value].nome === 'Cetirizina');
+    t('o medicamento é o 1.º campo e o peso o 2.º', [...doc.querySelectorAll('#fcPedView .fc-form input')].map((i) => i.id).slice(0, 2).join() === 'fcPedBusca,fcPedPeso');
 
     w.fcEstAbrir();
     $('fcEstUnidade').value = 'mg'; $('fcEstLdl').value = '160'; $('fcEstRisco').value = 'alto'; $('fcEstAtual').value = '';
     w.fcEstCalcular();
     t('estatinas: LDL 160 em risco alto pede 56% de redução', /56\s*%/.test($('fcEstResultado').textContent));
     t('as fontes das estatinas estão citadas', /Law|ESC/.test($('fcEstFontes').textContent));
+    const linhasEst = () => [...$('fcEstResultado').querySelectorAll('tbody tr')];
+    t('só aparecem as doses que chegam ao alvo', linhasEst().length > 0 && linhasEst().every((tr) => tr.querySelector('.fc-ok')));
+    t('com o preço mais barato por comprimido', linhasEst().some((tr) => /\d,\d\d €/.test(tr.lastElementChild.textContent)));
+    const quantas = linhasEst().length;
+    $('fcEstTodas').checked = true; w.fcEstCalcular();
+    t('«Mostrar todas» mostra também as que não chegam', linhasEst().length > quantas && linhasEst().some((tr) => !tr.querySelector('.fc-ok')));
+    $('fcEstTodas').checked = false;
   }
   secao('23. Ferramentas: guia de antibioterapia');
   {
@@ -562,19 +579,20 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     t('a pesquisa encontra a cistite', itens.length > 0 && itens.some((b) => /cistite/i.test(b.textContent)));
     itens.find((b) => /cistite/i.test(b.textContent)).click();
     const tx = $('fcAtbConteudo').textContent;
-    t('o tema mostra a 1.ª linha e a página do guia', /1\.ª linha/.test(tx) && /pág\. \d+ do guia/.test(tx) && /Fosfomicina|Nitrofuranto/i.test(tx));
+    t('o tema mostra a 1.ª linha, sem as páginas do guia', /1\.ª linha/.test(tx) && !/pág\. \d+ do guia/.test(tx) && /Fosfomicina|Nitrofuranto/i.test(tx));
     w.fcAtbGrupoMudou('crianca');
     t('o filtro «Criança» esconde os grupos de adultos', ![...$('fcAtbConteudo').querySelectorAll('.fc-grupo-nome')].some((n) => /^Adulto/.test(n.textContent)));
     w.fcAtbGrupoMudou('todos');
     t('as dúvidas da transcrição não aparecem a quem usa', !G('FC_ATB_LISTA').some((x) => (x.t.grupos || []).some((g) => g.duvida && $('fcAtbConteudo').textContent.includes(g.duvida))));
     $('fcAtbBusca').value = ''; w.fcAtbLista();
     const capIST = [...$('fcAtbCaps').querySelectorAll('button')].find((b) => b.textContent === 'IST');
-    t('há um botão por capítulo (mais Todos, Antes de prescrever e Anexos)', $('fcAtbCaps').querySelectorAll('button').length === 10 && !!capIST);
+    t('há um botão por capítulo de infeções (mais Todos), sem introdução nem anexos', $('fcAtbCaps').querySelectorAll('button').length === 8 && !!capIST
+      && !G('FC_ATB_LISTA').some((x) => /Antes de prescrever|Anexos/.test(x.cap)));
     capIST.click();
     const caps = [...$('fcAtbLista').querySelectorAll('.fc-cap')].map((li) => li.textContent);
     t('o filtro por capítulo mostra só esse capítulo', caps.length === 1 && /Sexualmente/.test(caps[0]));
     w.fcAtbCapMudou('');
-    t('«Todos» volta a mostrar tudo', $('fcAtbLista').querySelectorAll('.fc-cap').length === 9);
+    t('«Todos» volta a mostrar tudo', $('fcAtbLista').querySelectorAll('.fc-cap').length === 7);
   }
   secao('24. Estatinas: Friedewald, pitavastatina e lovastatina');
   {
