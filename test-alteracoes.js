@@ -597,8 +597,19 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     t('linha do SOAP: medicamento, apresentação, mL (e mg), frequência e dias',
       G('fcPedSoap') === 'Amoxicilina 250 mg/5 mL susp. oral: 9,6 mL (480 mg) de 12/12 h durante 5 a 7 dias');
     t('a linha do SOAP é uma linha só', !/\n/.test(G('fcPedSoap')));
+    {
+      const caixa = btnSoap.closest('.fc-resultado'), dur = caixa.querySelector('.fc-duracao');
+      t('«Durante 5 a 7 dias» está dentro da caixa da posologia, logo antes do botão',
+        !!dur && dur.textContent === 'Durante 5 a 7 dias.' && dur.nextElementSibling === btnSoap.closest('.fc-soap'));
+      t('a duração não se repete nas notas fora da caixa', ![...$('fcPedResultado').querySelectorAll('.fc-bloco')].some((p) => /durante 5 a 7 dias/i.test(p.textContent)));
+    }
     pede('Paracetamol', 'Febre e dor, de 6/6 h', 0, 10, 2);
     t('sem duração nos dados, a linha não inventa dias', G('fcPedSoap') === 'Paracetamol 40 mg/mL xarope: 3,8 mL (150 mg) de 6/6 h');
+    t('sem duração nos dados, a caixa também não mostra dias', !$('fcPedResultado').querySelector('.fc-duracao'));
+    t('notas: tira-se só a duração (o resto fica)', w.fcPedNotasSemDuracao('Durante 7 dias.', 'durante 7 dias') === ''
+      && w.fcPedNotasSemDuracao('Durante 5 a 7 dias. Para crianças de 8 a 40 kg.', 'durante 5 a 7 dias') === 'Para crianças de 8 a 40 kg.'
+      && w.fcPedNotasSemDuracao('De 12/12 h, durante 10 dias.', 'durante 10 dias') === 'De 12/12 h.'
+      && w.fcPedNotasSemDuracao('Dar às refeições.', undefined) === 'Dar às refeições.');
     pede('Azitromicina', 'Otite média aguda — dose única', 0, 10, 2);
     t('dose única: sem frequência', / mL \(\d+ mg\), dose única$/.test(G('fcPedSoap')) && !/vez por dia/.test(G('fcPedSoap')));
     pede('Prednisolona', 'Agudização de asma, criança', 0, 15, 4);
@@ -711,7 +722,8 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     });
     const w1 = await abrir();
     const raiz = w1.document.documentElement, opcao = (t) => w1.document.querySelector(`[data-tema-opcao="${t}"]`);
-    t('por omissão fica claro, como sempre', !raiz.classList.contains('escuro') && opcao('claro').getAttribute('aria-pressed') === 'true');
+    t('por omissão fica «Automático» (o jsdom não diz escuro, logo claro)', !raiz.classList.contains('escuro') && opcao('auto').getAttribute('aria-pressed') === 'true'
+      && opcao('claro').getAttribute('aria-pressed') === 'false' && w1.localStorage.getItem('pempal.tema') === null);
     t('o menu tem Claro, Escuro e Automático', ['claro', 'escuro', 'auto'].every((x) => !!opcao(x) && opcao(x).closest('#hamburgerMenu'))
       && opcao('claro').textContent === 'Claro' && opcao('escuro').textContent === 'Escuro' && opcao('auto').textContent === 'Automático');
     w1.document.getElementById('hamburgerBtn').click();
@@ -729,6 +741,13 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     const w3 = await abrir(sistema(true)), w4 = await abrir(sistema(false));
     t('«Automático» segue o sistema', w3.document.documentElement.classList.contains('escuro') && !w4.document.documentElement.classList.contains('escuro'));
     w3.close(); w4.close();
+    const nunca = (escuro) => (w) => { w.matchMedia = () => ({ matches: escuro, addEventListener() {} }); };
+    const w5 = await abrir(nunca(true)), w6 = await abrir(nunca(false));
+    t('sem escolha guardada, segue o sistema (escuro se o aparelho estiver escuro)', w5.document.documentElement.classList.contains('escuro') && !w6.document.documentElement.classList.contains('escuro'));
+    w5.close(); w6.close();
+    const w7 = await abrir((w) => { w.localStorage.setItem('pempal.tema', 'claro'); w.matchMedia = () => ({ matches: true, addEventListener() {} }); });
+    t('«Claro» guardado fica claro mesmo com o aparelho escuro', !w7.document.documentElement.classList.contains('escuro') && w7.document.querySelector('[data-tema-opcao="claro"]').getAttribute('aria-pressed') === 'true');
+    w7.close();
     const escuro = (/<style id="estilo-escuro">([\s\S]*?)<\/style>/.exec(html) || [])[1] || '';
     t('o estilo escuro vem depois do Tailwind e só no ecrã (a impressão não muda)', html.indexOf('id="estilo-escuro"') > html.indexOf('<!-- tailwind:fim -->') && /@media screen/.test(escuro));
     t('o estilo escuro cobre as ferramentas, as tabelas e o que é novo',

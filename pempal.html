@@ -11,10 +11,11 @@
     <title>PEMPal - Guia Terapêutica</title>
     <script>
         /* Aspeto (Claro / Escuro / Automático): escolhe-se no menu e fica guardado neste navegador.
-           Aplica-se aqui, antes de a página aparecer, para não piscar em branco. «Automático» segue o sistema. */
+           Aplica-se aqui, antes de a página aparecer, para não piscar em branco. «Automático» segue o sistema
+           e é o que fica quando nunca se escolheu nada (pedido do médico a 09/12/2026). */
         (function(){
             var m = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-            window.temaEscolhido = function(){ var t = null; try{ t = localStorage.getItem('pempal.tema'); }catch(e){} return (t==='escuro' || t==='auto') ? t : 'claro'; };
+            window.temaEscolhido = function(){ var t = null; try{ t = localStorage.getItem('pempal.tema'); }catch(e){} return (t==='escuro' || t==='claro') ? t : 'auto'; };
             window.aplicarTema = function(){
                 var t = temaEscolhido(), escuro = t==='escuro' || (t==='auto' && !!(m && m.matches));
                 document.documentElement.classList.toggle('escuro', escuro);
@@ -292,9 +293,9 @@
                             <a href="javascript:void(0)" onclick="showView('contactView')" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-orange-primary transition">Contacto</a>
                             <div class="px-4 pt-2 pb-1 text-[10px] font-bold uppercase text-gray-400 border-t">Aspeto</div>
                             <div class="tema-alterna" role="group" aria-label="Aspeto do PEMPal">
-                                <button type="button" data-tema-opcao="claro" aria-pressed="true" onclick="escolherTema('claro')">Claro</button>
+                                <button type="button" data-tema-opcao="claro" aria-pressed="false" onclick="escolherTema('claro')">Claro</button>
                                 <button type="button" data-tema-opcao="escuro" aria-pressed="false" onclick="escolherTema('escuro')">Escuro</button>
-                                <button type="button" data-tema-opcao="auto" aria-pressed="false" onclick="escolherTema('auto')" title="Segue o aspeto do computador ou do telemóvel">Automático</button>
+                                <button type="button" data-tema-opcao="auto" aria-pressed="true" onclick="escolherTema('auto')" title="Segue o aspeto do computador ou do telemóvel">Automático</button>
                             </div>
                         </div>
                     </div>
@@ -3958,11 +3959,22 @@
             }
             if(e.intervalo_min_h) h += `<div class="fc-sub">Intervalo mínimo entre tomas: ${fcArred(e.intervalo_min_h)} horas.</div>`;
             h += `<div class="fc-sub">Base: ${fcEsc(base)}${e.max_dia_mg?' · máx. '+fcArred(e.max_dia_mg)+' mg/dia':''}</div>`;
+            // a duração fica dentro da caixa, na última linha antes do botão (pedido do médico a 09/12/2026)
+            if(e.duracao) h += `<div class="fc-sub fc-duracao">${fcEsc(e.duracao.charAt(0).toUpperCase()+e.duracao.slice(1))}.</div>`;
             // uma linha pronta a colar no «P» do SOAP (pedido do médico a 08/12/2026)
             h += `<div class="fc-soap"><button type="button" id="fcPedSoapBtn" class="fc-botao" title="${fcEsc(fcPedSoap)}" onclick="fcCopiar(fcPedSoap, document.getElementById('fcPedSoapOk'))">Copiar para o SOAP</button><span id="fcPedSoapOk" class="fc-copiado" role="status" aria-live="polite"></span></div></div>`;
             if(avisos.length) h += avisos.map(x=>`<p class="fc-aviso">${fcEsc(x)}</p>`).join('');
-            if(e.notas) h += `<p class="fc-bloco">${fcEsc(e.notas)}</p>`;
+            const notas = fcPedNotasSemDuracao(e.notas, e.duracao);
+            if(notas) h += `<p class="fc-bloco">${fcEsc(notas)}</p>`;
             out.innerHTML = h + fcPedFonte(e);
+        }
+        // a duração já está na caixa: tira-se das notas para não aparecer duas vezes
+        // («Durante 7 dias.» some; «De 12/12 h, durante 10 dias.» fica «De 12/12 h.»)
+        function fcPedNotasSemDuracao(notas, duracao){
+            if(!notas || !duracao) return notas || '';
+            const d = duracao.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            // «Durante 7 dias.» ou só «7 dias.» no início; «…, durante 10 dias.» no meio
+            return notas.replace(new RegExp('^(durante )?'+d.replace(/^durante /i,'')+'\\.\\s*','i'), '').replace(new RegExp(',\\s*'+d+'(?=\\.)','i'), '').trim();
         }
         function fcPedFonte(e){
             if(!e.fonte && !e.excerto) return '';
