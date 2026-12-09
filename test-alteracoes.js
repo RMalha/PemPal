@@ -287,6 +287,38 @@ secao('16. Painel de equivalências');
   t('estatina não gera "Sem equivalências aplicáveis"', !/Sem equivalências aplicáveis/.test(rc.textContent));
 }
 
+secao('16b. Lista vinda da PEM: nomes com «de», associações e tomas');
+{
+  const item = (txt) => win.eval(`buildPendingItem(${JSON.stringify(txt)})`);
+  const dose = (p) => p.entry && p.apresIdx != null ? p.entry.apres[p.apresIdx][2] : null;
+  const a = item('Furoato de fluticasona + Vilanterol 92 µg + 22 µg 1 inalação / dia');
+  t('«Furoato de fluticasona + Vilanterol» reconhecido', a.key === 'furoato de fluticasona + vilanterol');
+  t('associação com as duas doses (92 µg + 22 µg)', dose(a) === '92 µg + 22 µg');
+  t('«1 inalação / dia» dá uma toma', Object.keys(a.slots).length === 1 && a.freq === 1);
+  const b = item('Furoato de fluticasona 27.5 µg/dose 1 Puff, Diariamente');
+  t('«Furoato de fluticasona» (sem associação) reconhecido', b.key === 'furoato de fluticasona' && dose(b) === '27.5 µg/dose');
+  const c = item('Amoxicilina + Ácido clavulânico 875 mg + 125 mg 2x');
+  t('amoxicilina + clavulânico 875 + 125', c.key === 'amoxicilina + acido clavulanico' && dose(c) === '875 mg + 125 mg');
+  const d = item('Vortioxetina 15 mg 1 comprimido, diário, 1 cp dia');
+  t('continua a reconhecer o que já reconhecia', d.key === 'vortioxetina' && dose(d) === '15 mg');
+  t('nome comercial continua a filtrar pela marca', item('Brufen 400 mg 3x').brandFilter === 'brufen');
+  t('nome comprido não apanha só o início de outra palavra', win.eval('matchMedPrefix("Amlodipinas 5 mg")') === null);
+}
+
+secao('16c. Janelas: selecionar texto e largar o rato fora não fecha');
+{
+  const m = doc.getElementById('listModal');
+  win.openListModal();
+  const caixa = doc.getElementById('listRawText');
+  caixa.dispatchEvent(new win.MouseEvent('mousedown', { bubbles: true }));
+  m.dispatchEvent(new win.MouseEvent('mouseup', { bubbles: true }));
+  m.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+  t('começou dentro e acabou no fundo: fica aberta', !m.classList.contains('hidden'));
+  m.dispatchEvent(new win.MouseEvent('mousedown', { bubbles: true }));
+  m.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+  t('clique no fundo escuro: fecha', m.classList.contains('hidden'));
+}
+
 secao('17. Sobre: data da base do Infarmed');
 {
   const el = doc.getElementById('sobreDataBase');

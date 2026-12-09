@@ -2797,6 +2797,24 @@
             if(!hits||!hits.length) return null;
             return hits.find(r=>!r.brand) || hits[0]; // preferir a entrada genérica (DCI)
         }
+        // Procura o nome mais comprido da base com que a linha começa («Furoato de fluticasona +
+        // Vilanterol 92 µg…» → «furoato de fluticasona + vilanterol»). Serve as linhas que vêm da
+        // PEM e as listas escritas à mão: o nome fica inteiro, com os «de»/«da» que tem na base.
+        function matchMedPrefix(text){
+            const t=normalizePt((text||'').replace(/[\[\]()]/g,' ')).replace(/\s+/g,' ');
+            if(t.length<3) return null;
+            const idx=buildNameIndex();
+            let best=null, bestLen=0;
+            const recs=idx.byFirst.get(t[0])||[];
+            for(const [alias,r] of recs){
+                if(alias.length<3 || alias.length<=bestLen || !t.startsWith(alias)) continue;
+                const next=t.charAt(alias.length);
+                if(next && /[a-z]/.test(next)) continue;   // tem de acabar numa palavra inteira
+                best=r; bestLen=alias.length;
+            }
+            if(!best) return null;
+            return best.find(r=>!r.brand) || best[0];
+        }
 
         /* --- Doses: conversão e comparação --- */
         function doseToMg(v,u){
@@ -2831,14 +2849,16 @@
                      slots:{}, freq:null, suggested:false, notes:''};
             let w=' '+normalizePt(p.raw).replace(/[()\[\]]/g,' ')+' ';
             const strip=re=>{ const m=w.match(re); if(m){ w=w.replace(m[0],' '); return m; } return null; };
-            // 1) dose (número + unidade)
-            const dm=strip(/\b(\d+(?:[.,]\d+)?)\s*(mcg|µg|ug|mg|g|ui|ml|%)\b/);
-            if(dm){
-                p.doseNum=parseFloat(dm[1].replace(',','.'));
-                p.doseUnit=(dm[2]==='µg'||dm[2]==='ug')?'mcg':dm[2];
+            // 1) dose (número + unidade); nas associações vêm várias («92 µg + 22 µg»)
+            p.doses=[];
+            let dm;
+            while((dm=strip(/(?:^|[^a-z0-9.,])(\d+(?:[.,]\d+)?)\s*(mcg|µg|μg|ug|mg|g|ui|ml|%)(?![a-z])/))){
+                const u=(dm[2]==='µg'||dm[2]==='μg'||dm[2]==='ug')?'mcg':dm[2];
+                p.doses.push({num:parseFloat(dm[1].replace(',','.')), unit:u});
             }
-            // 2) nº de unidades por toma ("2 cp", "1/2 comprimido")
-            const qm=strip(/\b(\d+(?:[.,]\d+)?|1\/2|meio|meia)\s*(cp|cps|comp|comprimidos?|caps|capsulas?|drageias?|unidades?)\b/);
+            if(p.doses.length){ p.doseNum=p.doses[0].num; p.doseUnit=p.doses[0].unit; }
+            // 2) nº de unidades por toma ("2 cp", "1/2 comprimido", "1 inalação", "2 puffs")
+            const qm=strip(/\b(\d+(?:[.,]\d+)?|1\/2|meio|meia)\s*(cp|cps|comp|comprimidos?|caps|capsulas?|drageias?|unidades?|inalac\w*|puffs?|pulverizac\w*|aplicac\w*|gotas?|saquetas?|ampolas?|doses?)\b/);
             if(qm){
                 const v=qm[1];
                 p.qty = (v==='1/2'||v==='meio'||v==='meia') ? 0.5 : parseFloat(v.replace(',','.'));
@@ -2860,7 +2880,7 @@
                 [4,[/\bq\s?\.?\s?i\s?\.?\s?d\s?\.?\b/, /\b4\s*(x|vezes?)\b/, /\b6\s*\/\s*6\s*h?\b/, /\bde 6 em 6\b/, /\b4\s*id\b/]],
                 [3,[/\bt\s?\.?\s?i\s?\.?\s?d\s?\.?\b/, /\b3\s*(x|vezes?)\b/, /\b8\s*\/\s*8\s*h?\b/, /\bde 8 em 8\b/, /\b3\s*id\b/]],
                 [2,[/\bb\s?\.?\s?i\s?\.?\s?d\s?\.?\b/, /\b2\s*(x|vezes?)\b/, /\b12\s*\/\s*12\s*h?\b/, /\bde 12 em 12\b/, /\b2\s*id\b/]],
-                [1,[/\bq\s?\.?\s?d\s?\.?\b/, /\bo\s?\.?\s?d\s?\.?\b/, /\b1\s*(x|vez)\b/, /\bdiariamente\b/, /\bdiaria\b/, /\bdiario\b/, /\b24\s*\/\s*24\s*h?\b/, /\bde 24 em 24\b/, /\bpor dia\b/, /\bao dia\b/, /\b1\s*id\b/, /\bid\b/]],
+                [1,[/\bq\s?\.?\s?d\s?\.?\b/, /\bo\s?\.?\s?d\s?\.?\b/, /\b1\s*(x|vez)\b/, /\bdiariamente\b/, /\bdiaria\b/, /\bdiario\b/, /\b24\s*\/\s*24\s*h?\b/, /\bde 24 em 24\b/, /\bpor dia\b/, /\bao dia\b/, /\/\s*dia\b/, /\b1\s*id\b/, /\bid\b/]],
             ];
             for(const [n,res] of FREQ){
                 if(res.some(re=>strip(re))){ p.freq=n; break; }
@@ -2880,7 +2900,7 @@
         /* --- Constrói um item pendente já ligado à base de medicamentos --- */
         function buildPendingItem(text){
             const p=parseMedItem(text);
-            const hit=matchMedName(p.name);
+            const hit=matchMedPrefix(p.raw) || matchMedName(p.name);
             p.key=hit?hit.key:null;
             p.brandFilter=hit?(hit.brand||null):null;
             p.entry=hit?MEDS_BY_KEY.get(hit.key):null;
@@ -2890,8 +2910,13 @@
                 if(p.doseNum!=null){
                     const target=doseToMg(p.doseNum, p.doseUnit);
                     const wanted=`${p.doseNum}${p.doseUnit}`.replace(/\.0\b/,'');
-                    let o=opts.find(x=>normalizePt(x.dose).replace(/\s+/g,'')===wanted);
-                    if(!o && target!=null) o=opts.find(x=>{ const v=doseValuesMg(x.dose); return v.length===1 && Math.abs(v[0]-target)<1e-9; });
+                    let o=opts.find(x=>normalizePt(x.dose).replace(/\s+/g,'').replace(/u\.i\./g,'ui')===wanted);
+                    if(!o && target!=null && (p.doses||[]).length<=1) o=opts.find(x=>{ const v=doseValuesMg(x.dose); return v.length===1 && Math.abs(v[0]-target)<1e-9; });
+                    // associações: todas as doses pela mesma ordem («92 µg + 22 µg»)
+                    if(!o && (p.doses||[]).length>1){
+                        const alvo=p.doses.map(x=>doseToMg(x.num,x.unit));
+                        o=opts.find(x=>{ const v=doseValuesMg(x.dose); return v.length===alvo.length && v.every((y,k)=>alvo[k]!=null && Math.abs(y-alvo[k])<1e-9); });
+                    }
                     if(o) p.apresIdx=o.i;
                 }
                 // apresentação única disponível → assume-se (fica assinalado como sugestão)
@@ -4177,6 +4202,18 @@
             listPending=novos;
             showListReview();
         }
+
+        // Uma janela só fecha com um clique que começa E acaba no fundo escuro: selecionar texto
+        // dentro dela e largar o rato fora já não a fecha.
+        let _cliqueComecouEm=null;
+        document.addEventListener('mousedown', e=>{ _cliqueComecouEm=e.target; }, true);
+        document.addEventListener('click', e=>{
+            const alvo=e.target;
+            if(alvo && alvo.classList && alvo.classList.contains('modal-overlay') && _cliqueComecouEm!==alvo){
+                e.stopPropagation();
+            }
+            _cliqueComecouEm=null;
+        }, true);
 
         document.addEventListener("DOMContentLoaded", ()=>{
             showMedsDate();
