@@ -331,9 +331,9 @@ secao('16b2. Lista escrita à mão ou colada: vírgulas da PEM, doses sem unidad
   p = um('Brinzolamida, [Azopt], 10 mg/ml, 1 gota em cada olho, duas vezes por dia');
   t('colírio: dose por ml, 2x/dia e «em cada olho» nas notas', p.key === 'brinzolamida' && dose(p) === '10 mg/ml' && p.freq === 2 && p.notes === 'em cada olho');
   p = um('Colecalciferol, [Egostar], 22400 U.I., 1 comp por mês, após o almoço, a cada mês');
-  t('mensal: dose em U.I., toma ao almoço e «1x por mês» nas notas', dose(p) === '22400 U.I.' && tomas(p) === 'almoco:1' && p.notes === '1x por mês');
+  t('mensal: dose em U.I., toma ao almoço e marcado como mensal (sem repetir nas notas)', dose(p) === '22400 U.I.' && tomas(p) === 'almoco:1' && p.periodo === 'mensal' && p.notes === '');
   p = um('Estriol, [Ovestin], 1 mg/g, 1x por semana');
-  t('«1x por semana» não é lido como diário', dose(p) === '1 mg/g' && p.notes === '1x por semana' && p.suggested && p.freq === null);
+  t('«1x por semana» não é lido como diário', dose(p) === '1 mg/g' && p.periodo === 'semanal' && p.notes === '' && p.suggested && p.freq === null);
   p = um('Pantoprazol, 40 mg, 1cp em jj');
   t('«jj» é jejum', tomas(p) === 'jejum:1' && dose(p) === '40 mg');
   p = um(' - Carmelose, [Celluvisc], 4 mg/0.4 ml - de manhã e à noite');
@@ -351,7 +351,7 @@ secao('16b2. Lista escrita à mão ou colada: vírgulas da PEM, doses sem unidad
   p = um('- sinvastatina 20 - 1 depois jantar');
   t('«sinvastatina 20 - 1 depois jantar»', p.key === 'sinvastatina' && dose(p) === '20 mg' && tomas(p) === 'jantar:1');
   p = um('VIt D 22.400/mês');
-  t('«Vit D 22.400/mês»', p.key === 'colecalciferol' && dose(p) === '22400 U.I.' && p.notes === '1x por mês');
+  t('«Vit D 22.400/mês»', p.key === 'colecalciferol' && dose(p) === '22400 U.I.' && p.periodo === 'mensal' && p.notes === '');
   p = um('Levotiroxina 75 jj');
   t('«Levotiroxina 75» → 0.075 mg (microgramas)', dose(p) === '0.075 mg' && tomas(p) === 'jejum:1');
   p = um('sinvastatina 15 ao jantar');
@@ -573,6 +573,99 @@ secao('19b. Doses máximas diárias');
   SET('clinicalData', '{idade:82}');
   t('dabigatrano 300 mg: alerta aos 82 anos', /a partir dos 80 anos/.test(analisar()));
   SET('clinicalData', 'null');
+}
+
+secao('19d. Fármacos semanais, mensais e anuais (campo «freq»)');
+{
+  SET('clinicalData', 'null');
+  const alertOrig = win.alert; win.alert = () => {};
+  const rc = doc.getElementById('resultsContent');
+  const opts = { dup: false, dose: true, inter: false, price: false, combo: false, stopp: false };
+  const add = (key, doseTxt, tomas) => {
+    const e = G('MEDS_BY_KEY').get(key);
+    const a = e.apres.find(x => x[2] === doseTxt) || e.apres[0];
+    G('medications').push(Object.assign({ id: G('medications').length + 1, key, dci: e.dci, comp: e.comp,
+      nome: a[0], forma: a[1], doseTxt: a[2], put: a[5],
+      jejum: '', peqAlmoco: '', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', notes: '' }, tomas));
+  };
+  const analisar = () => { win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts)); win.runAnalysis(false, opts); return rc.textContent; };
+
+  // «Adicionar lista»: 1x por semana/mês/ano vai para o campo; o resto continua nas notas
+  const ler = (txt) => win.eval(`parseMedItem(${JSON.stringify(txt)})`);
+  let p = ler('alendronato 70 mg semanal');
+  t('lista: «semanal» → semanal, sem nota', p.periodo === 'semanal' && p.notes === '' && p.slots.peqAlmoco === 1 && p.suggested);
+  p = ler('colecalciferol 22400 UI mensalmente ao almoço');
+  t('lista: «mensalmente» → mensal, toma ao almoço', p.periodo === 'mensal' && p.notes === '' && p.slots.almoco === 1);
+  p = ler('zoledronico 5 mg anual');
+  t('lista: «anual» → anual', p.periodo === 'anual' && p.notes === '');
+  p = ler('zoledronico 5 mg anualmente');
+  t('lista: «anualmente» → anual', p.periodo === 'anual' && p.notes === '');
+  p = ler('zoledronico 5 mg 1 vez por ano');
+  t('lista: «1 vez por ano» → anual', p.periodo === 'anual' && p.notes === '');
+  p = ler('metotrexato 2,5 mg 2x por semana');
+  t('lista: «2x por semana» fica nas notas (não é 1x por semana)', p.periodo === '' && p.notes === '2x por semana');
+  p = ler('varfarina 5 mg em dias alternados');
+  t('lista: «dias alternados» continua nas notas', p.periodo === '' && p.notes === 'em dias alternados');
+  p = ler('alendronato 70 mg quinzenal');
+  t('lista: «quinzenal» continua nas notas', p.periodo === '' && p.notes === 'de 15 em 15 dias');
+  // da revisão para a guia: o campo passa
+  SET('medications', '[]');
+  const item = win.eval(`splitMedList("Estriol, [Ovestin], 1 mg/g, 1x por semana").flatMap(buildPendingItems)`)[0];
+  win.eval('listPending = []'); G('listPending').push(item);
+  t('revisão da lista mostra a escolha «Semanal»', (() => { win.renderListReview(); const s = doc.getElementById('lpFreq_0'); return !!s && s.value === 'semanal'; })());
+  win.confirmListAdd();
+  t('da lista para a guia: freq = semanal e nota vazia', G('medications').length === 1 && G('medications')[0].freq === 'semanal' && G('medications')[0].notes === '');
+
+  // guardar e voltar a ler
+  SET('medications', '[]');
+  add('paracetamol', '1000 mg', { peqAlmoco: '1', freq: 'semanal' });
+  add('paracetamol', '500 mg', { jantar: '1' });
+  win.renderTable();
+  const ecra = doc.getElementById('medsTableBody').textContent, papel = doc.getElementById('printTable').textContent;
+  t('tabela no ecrã mostra «1x por semana»', /1x por semana/.test(ecra) && (ecra.match(/1x por/g) || []).length === 1);
+  t('tabela de impressão mostra «1x por semana»', /1x por semana/.test(papel) && (papel.match(/1x por/g) || []).length === 1);
+  t('«Passar para a PEM»: tomas com «1x por semana»', win.tomasPorExtenso(G('medications')[0]) === '1 ao pequeno-almoço, 1x por semana' && win.tomasPorExtenso(G('medications')[1]) === '1 ao jantar');
+  const g = JSON.parse(JSON.stringify(win.serializeCurrentGuide()));
+  t('guia gravada leva freq só no não diário', g.meds[0].freq === 'semanal' && !('freq' in g.meds[1]));
+  SET('medications', '[]');
+  win.loadGuideIntoTable(g);
+  t('guia lida traz freq de volta', G('medications')[0].freq === 'semanal' && win.medFreq(G('medications')[1]) === '');
+  // guia antiga, sem o campo
+  const antiga = { code: null, notes: '', meds: [{ key: 'paracetamol', dci: 'Paracetamol', comp: ['paracetamol'], nome: 'Paracetamol', forma: 'Comprimido', doseTxt: '1000 mg', put: 1,
+    jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', notes: '' }] };
+  win.loadGuideIntoTable(antiga);
+  t('guia antiga sem freq abre como diária', win.medFreq(G('medications')[0]) === '' && !/1x por/.test(doc.getElementById('medsTableBody').textContent));
+  t('valor estranho em freq conta como diário', win.medFreq({ freq: 'diario' }) === '' && win.medFreq({ freq: 'mensal' }) === 'mensal');
+
+  // formulário: editar mostra a frequência; limpar volta a «Diária»
+  SET('medications', '[]');
+  add('paracetamol', '1000 mg', { peqAlmoco: '1', freq: 'mensal' });
+  win.renderTable();
+  let ok = false;
+  try {
+    win.editMed(G('medications')[0].id);
+    ok = doc.getElementById('formFreq').value === 'mensal';
+    doc.getElementById('formFreq').value = 'anual';
+    win.saveNewMedication();
+    ok = ok && G('medications')[0].freq === 'anual';
+    win.clearAddForm();
+    ok = ok && doc.getElementById('formFreq').value === '';
+  } catch (e) { ok = false; console.log('    (erro no formulário: ' + e.message + ')'); }
+  t('formulário: editar mostra «Mensal», guardar muda para anual, limpar volta a «Diária»', ok);
+
+  // doses máximas: o não diário não entra na soma do dia
+  SET('medications', '[]'); add('paracetamol', '1000 mg', { peqAlmoco: '6', almoco: '6', jantar: '6', freq: 'semanal' });
+  let txt = analisar();
+  t('doses máximas: semanal não entra na soma', !/ultrapassada/.test(txt) && /não entra na soma diária/.test(txt) && /1x por semana/.test(txt));
+  add('paracetamol', '1000 mg', { peqAlmoco: '1', jantar: '1' });
+  txt = analisar();
+  t('doses máximas: o diário continua a contar', /dentro do máximo/.test(txt) && !/ultrapassada/.test(txt));
+  G('medications')[1].almoco = '3';
+  t('doses máximas: o diário acima do máximo continua a dar alerta', /ultrapassada: Paracetamol/i.test(analisar()));
+  t('a FAQ das doses máximas fala dos semanais, mensais e anuais', /semanais, mensais ou anuais/.test(html));
+  t('o formulário tem a escolha «Frequência»', /<select id="formFreq"[^>]*>\s*<option value="">Diária<\/option>/.test(html));
+  SET('medications', '[]');
+  win.alert = alertOrig;
 }
 
 secao('19c. Pesquisa: a substância isolada vem primeiro');

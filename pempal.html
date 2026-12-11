@@ -270,7 +270,7 @@
                             <span id="cloudBtnIcon" class="material-icons text-lg">login</span><span id="cloudBtnText">Entrar</span>
                         </button>
                         <div id="cloudMenu" class="hidden absolute right-0 mt-2 w-72 bg-white rounded-md shadow-lg p-3 border border-gray-100 z-50 text-xs">
-                            <p class="text-[11px] text-gray-500 mb-2">Entre com a sua conta para ter as mesmas guias em todos os seus dispositivos. Ficam numa pasta privada da sua conta, só acessível ao PEMPal.</p>
+                            <p class="text-[11px] text-gray-500 mb-2">Entre com a sua conta para ter as mesmas guias em todos os seus dispositivos. Ficam numa pasta privada da sua conta, que só o PEMPal vê.</p>
                             <div id="cloudSyncBoxHeader"></div>
                             <a href="privacidade.html" target="_blank" rel="noopener" class="block mt-2 text-[10px] text-gray-400 underline hover:text-gray-600">Política de privacidade</a>
                         </div>
@@ -330,7 +330,7 @@
                         <tbody id="medsTableBody"></tbody>
                     </table>
                 </div>
-                <p id="emptyStateMsg" class="hidden text-center text-xs text-gray-400 py-6">Ainda não há medicamentos nesta guia. Utilize um dos botões abaixo para adicionar o primeiro.</p>
+                <p id="emptyStateMsg" class="hidden text-center text-xs text-gray-400 py-6">Ainda não há medicamentos nesta guia. Adicione o primeiro com um dos botões abaixo.</p>
 
                 <span id="addItemContainerAnchor" class="hidden"></span>
                 <div id="addItemContainer" class="mt-4 border border-orange-100 p-4 rounded bg-orange-50/30 hidden">
@@ -343,7 +343,7 @@
                         <div class="col-span-12 md:col-span-5">
                             <label class="block text-[10px] font-bold text-gray-400 uppercase">Dose</label>
                             <select id="formDose" class="w-full border-b border-gray-300 py-1 text-sm bg-transparent outline-none focus:border-orange-500" disabled>
-                                <option value="">Selecione primeiro a substância…</option>
+                                <option value="">Escolha primeiro a substância…</option>
                             </select>
                         </div>
                     </div>
@@ -355,6 +355,17 @@
                         <input type="number" id="doseJantar" placeholder="Jan." min="0.25" step="0.25" class="border text-center text-xs p-1 rounded">
                         <input type="number" id="doseDeitar" placeholder="Deit." min="0.25" step="0.25" class="border text-center text-xs p-1 rounded">
                         <input type="number" id="doseSos" placeholder="SOS" min="0.25" step="0.25" class="border border-orange-300 text-center text-xs p-1 rounded bg-orange-50">
+                    </div>
+                    <div class="mt-3 grid grid-cols-12 gap-3 items-end">
+                        <div class="col-span-12 md:col-span-5">
+                            <label for="formFreq" class="block text-[10px] font-bold text-gray-400 uppercase">Frequência</label>
+                            <select id="formFreq" class="w-full border-b border-gray-300 py-1 text-sm bg-transparent outline-none focus:border-orange-500">
+                                <option value="">Diária</option>
+                                <option value="semanal">Semanal (1x por semana)</option>
+                                <option value="mensal">Mensal (1x por mês)</option>
+                                <option value="anual">Anual (1x por ano)</option>
+                            </select>
+                        </div>
                     </div>
                     <p id="formApresentacaoInfo" class="mt-2 text-[11px] text-gray-500"></p>
                     <p id="addFormError" class="hidden text-[11px] text-red-600 mt-2"></p>
@@ -409,7 +420,7 @@
                 <div class="mb-6 border-b pb-4 flex items-center justify-between">
                     <div>
                         <h2 class="text-2xl font-bold text-gray-800 text-orange-primary">Lista de Guias</h2>
-                        <p class="text-xs text-gray-500 mt-2 italic">As guias que guardou dos seus utentes. Por omissão ficam <strong>só neste dispositivo</strong>; pode ligar sincronização opcional com o Google Drive ou o OneDrive, abaixo.</p>
+                        <p class="text-xs text-gray-500 mt-2 italic">As guias que guardou. Ficam <strong>só neste dispositivo</strong>, a não ser que entre com a conta Google ou Microsoft, abaixo.</p>
                     </div>
                     <button onclick="showView('guideContentView')" class="text-xs font-bold text-gray-400 uppercase hover:text-gray-600">Voltar</button>
                 </div>
@@ -425,7 +436,7 @@
                 <div id="cloudSyncBox" class="border border-gray-200 rounded-lg p-3 mb-4 text-xs"></div>
 
                 <div id="guidesListLoading" class="hidden text-center text-xs text-gray-400 py-8">A carregar…</div>
-                <p id="guidesListEmpty" class="hidden text-center text-xs text-gray-400 py-8">Ainda não guardou nenhuma guia neste dispositivo.</p>
+                <p id="guidesListEmpty" class="hidden text-center text-xs text-gray-400 py-8">Ainda não guardou nenhuma guia neste dispositivo. Para guardar uma, carregue em «GUARDAR» na guia.</p>
                 <div id="guidesListContainer" class="space-y-3"></div>
             </div>
 
@@ -442,10 +453,10 @@
 
                 <div class="space-y-6 text-sm text-gray-600 leading-relaxed">
                     <div>
-                        <p>O PEMPal reúne numa página a construção da guia terapêutica de um doente, a verificação
-                           automática de duplicados, interações, alternativas mais baratas, associações em dose fixa
-                           e critérios de prescrição no idoso, e a impressão de um horário de tomas com imagens.</p>
-                        <p class="mt-2">Funciona sem servidor e sem conta: o que gravar fica no seu dispositivo.</p>
+                        <p>Com o PEMPal faz a guia terapêutica de um doente e imprime o horário das tomas, com imagens.
+                           Também verifica duplicados, interações, alternativas mais baratas, associações em dose fixa
+                           e critérios de prescrição no idoso.</p>
+                        <p class="mt-2">Não precisa de conta. O que guardar fica no seu dispositivo.</p>
                     </div>
 
                     <div class="bg-gray-50 border rounded p-4">
@@ -542,9 +553,9 @@
                         </button>
                         <div class="hidden px-4 py-3 border-t border-amber-200 bg-amber-50">
                         <p class="text-xs text-amber-900">O PEMPal é uma ferramenta de apoio e <strong>não substitui o
-                           julgamento clínico</strong> nem a consulta médica. Os alertas gerados podem não ser relevantes
-                           no caso concreto, e a ausência de alerta não significa ausência de problema — nomeadamente
-                           quando os dados clínicos não foram preenchidos. Nenhuma alteração à medicação deve ser feita
+                           julgamento clínico</strong> nem a consulta médica. Um alerta pode não ter importância
+                           naquele doente. Não haver alerta não quer dizer que não haja problema, sobretudo
+                           se os dados clínicos não estiverem preenchidos. Nenhuma alteração à medicação deve ser feita
                            sem falar com o médico assistente.</p>
                         </div>
                     </div>
@@ -557,15 +568,15 @@
                         </button>
                         <div class="hidden px-4 py-3 border-t border-gray-200">
                         <p class="text-xs">O PEMPal não tem contas, não usa cookies e não recolhe dados. As guias
-                           gravadas ficam, por omissão, só no armazenamento do navegador deste dispositivo. Não se
-                           pede o nome nem o número de utente de ninguém: cada guia é identificada pelo nome que lhe
+                           que guarda ficam só neste dispositivo, no navegador, a não ser que carregue em «Entrar».
+                           Não se pede o nome nem o número de utente de ninguém: cada guia tem o nome que lhe
                            quiser dar.</p>
-                        <p class="text-xs mt-2">A Lista de Guias oferece sincronização <strong>opcional</strong> com o
-                           Google Drive ou o OneDrive, numa pasta privada só acessível ao PEMPal. Ligando-a, as guias
-                           passam a ficar também guardadas nessa conta — diretamente entre o seu navegador e a Google
-                           ou a Microsoft, sem passar por nenhum servidor do PEMPal, mas sujeitas às condições e à
-                           localização de armazenamento dessas empresas. É desligável a qualquer momento, sem apagar
-                           as guias já guardadas.</p>
+                        <p class="text-xs mt-2">Se carregar em «Entrar» (é <strong>opcional</strong>), as guias ficam
+                           também guardadas na sua conta Google (Google Drive) ou Microsoft (OneDrive), numa pasta
+                           privada que só o PEMPal vê. Vão diretamente do seu navegador para a Google ou a Microsoft,
+                           sem passar pelo PEMPal. Nessa conta, ficam sujeitas às condições e à localização de
+                           armazenamento dessas empresas. Pode sair quando quiser, sem apagar as guias já
+                           guardadas.</p>
                         <p class="text-xs mt-2"><a href="privacidade.html" target="_blank" rel="noopener" class="underline">Política de privacidade</a></p>
                         </div>
                     </div>
@@ -576,7 +587,7 @@
                 <div class="mb-6 border-b pb-4 flex items-center justify-between">
                     <div>
                         <h2 class="text-2xl font-bold text-gray-800 text-orange-primary">Perguntas Frequentes</h2>
-                        <p class="text-xs text-gray-500 mt-2 italic">As dúvidas mais comuns sobre o PEMPal. Se não encontrar a sua resposta aqui, contacte-nos.</p>
+                        <p class="text-xs text-gray-500 mt-2 italic">As dúvidas mais comuns. Se não encontrar a resposta, escreva-nos (menu, «Contacto»).</p>
                     </div>
                     <button onclick="showView('guideContentView')" class="text-xs font-bold text-gray-400 uppercase hover:text-gray-600">Voltar</button>
                 </div>
@@ -593,14 +604,14 @@
                     <button onclick="showView('guideContentView')" class="text-xs font-bold text-gray-400 uppercase hover:text-gray-600">Voltar</button>
                 </div>
 
-                <p class="text-sm text-gray-600 mb-6">O PEMPal não tem servidor nem formulários: escreva directamente para o endereço abaixo.
-                   Se o contacto for sobre um erro na base de dados, indique o nome do medicamento e a apresentação.</p>
+                <p class="text-sm text-gray-600 mb-6">O PEMPal não tem servidor nem formulários: escreva para o endereço abaixo.
+                   Se encontrou um erro num medicamento, diga o nome e a apresentação.</p>
 
                 <a href="mailto:pempal@proton.me" class="inline-flex items-center gap-2 primary-orange text-white px-5 py-3 rounded text-sm font-bold hover:opacity-90">
                     <span class="material-icons text-base">mail</span> pempal@proton.me
                 </a>
 
-                <p class="text-[11px] text-gray-400 mt-6">Não envie nomes, números de utente ou quaisquer outros dados de doentes por email.</p>
+                <p class="text-[11px] text-gray-400 mt-6">Não envie nomes, números de utente nem outros dados de doentes por email.</p>
             </div>
 
             <!-- Ferramentas clínicas -->
@@ -632,7 +643,7 @@
                 <div class="mb-6 border-b pb-4 flex items-center justify-between">
                     <div>
                         <h2 class="text-2xl font-bold text-orange-primary">Doses pediátricas</h2>
-                        <p class="text-xs text-gray-500 mt-2 italic">A dose por toma a partir do peso (ou da idade, nos medicamentos em que é ela que conta), segundo os RCM, as normas da DGS e o Formulário de Pediatria do Hospital de Dona Estefânia (3.ª ed.).</p>
+                        <p class="text-xs text-gray-500 mt-2 italic">A dose por toma, a partir do peso ou da idade, segundo os RCM, as normas da DGS e o Formulário de Pediatria do Hospital de Dona Estefânia (3.ª ed.).</p>
                     </div>
                     <button onclick="showView('guideContentView')" class="text-xs font-bold text-gray-400 uppercase hover:text-gray-600">Voltar</button>
                 </div>
@@ -708,11 +719,11 @@
                 <h3 class="text-lg font-bold text-gray-800">PEMPal para Windows</h3>
             </div>
             <div class="text-sm text-gray-700 space-y-2">
-                <p>Um programa pequeno para o computador do consultório, para qualquer médico que use a PEM. Abre a Guia Terapêutica e a consulta rápida e traz o <strong>Ajudante PEM</strong>, que trabalha com o utente aberto na PEM, no Edge:</p>
+                <p>Um programa para o computador do consultório, para qualquer médico que use a PEM. Tem a Guia Terapêutica, a consulta rápida e o <strong>Ajudante PEM</strong>, que trabalha com o utente aberto na PEM, no Edge:</p>
                 <ul class="list-disc pl-5 space-y-1">
                     <li><strong>Medicamentos por levantar</strong>: uma folha com o que o utente ainda pode levantar na farmácia.</li>
                     <li><strong>Atualizar medicação crónica</strong>: passa a Medicação Habitual da PEM para uma guia do PEMPal, ou a guia para a PEM.</li>
-                    <li><strong>Histórico de receitas</strong>: todas as receitas do utente, por data, por tipo e por medicamento, com as embalagens prescritas, levantadas e não levantadas.</li>
+                    <li><strong>Histórico de receitas</strong>: todas as receitas do utente, com as embalagens prescritas, levantadas e não levantadas.</li>
                 </ul>
                 <p>Não precisa do MGF+. Quem já usa o MGF+ tem o mesmo no botão PEMPal da barra.</p>
                 <a href="https://github.com/RMalha/MGFMais/releases/download/PEMPal/PEMPal.zip" rel="noopener" class="block text-center w-full primary-orange text-white text-sm font-bold uppercase py-2 rounded hover:opacity-90">Descarregar para Windows</a>
@@ -721,7 +732,7 @@
                     <li>Na pasta <strong>PEMPal</strong>, abra o <strong>PEMPal.exe</strong>.</li>
                     <li>Se o Windows disser «O Windows protegeu o seu PC», clique em <strong>Mais informações</strong> e em <strong>Executar mesmo assim</strong>.</li>
                 </ol>
-                <p class="text-[11px] text-gray-400 mt-2">Para Windows 10 ou 11. Não instala nada: para o tirar, basta apagar a pasta. O Ajudante PEM corre no seu computador, com a sua sessão da PEM, e não envia dados dos utentes para lado nenhum.</p>
+                <p class="text-[11px] text-gray-400 mt-2">Para Windows 10 ou 11. Não instala nada: para o tirar, apague a pasta. O Ajudante PEM trabalha no seu computador, na PEM que tem aberta, e não envia dados dos utentes para lado nenhum.</p>
             </div>
             <div class="mt-5 text-right">
                 <button onclick="document.getElementById('windowsModal').classList.add('hidden')" class="text-xs font-bold text-gray-400 uppercase hover:text-gray-600">Fechar</button>
@@ -746,7 +757,7 @@
     <div id="optionsModal" class="modal-overlay hidden">
         <div class="modal-card p-6">
             <h3 class="text-lg font-bold text-gray-800 mb-1">O que quer analisar?</h3>
-            <p class="text-xs text-gray-500 mb-4">Todas as opções estão selecionadas por predefinição. Desmarque as que não pretende incluir.</p>
+            <p class="text-xs text-gray-500 mb-4">Estão todas marcadas. Tire o visto às que não quer.</p>
             <div class="space-y-3 text-sm">
                 <label class="flex items-start gap-3 cursor-pointer">
                     <input type="checkbox" id="optDup" checked class="mt-0.5 w-4 h-4 accent-[#c65b27]">
@@ -784,7 +795,7 @@
         <div class="modal-card p-6 text-center">
             <span class="material-icons text-4xl text-orange-primary">elderly</span>
             <h3 class="text-lg font-bold text-gray-800 mt-2">O utente tem 65 anos ou mais?</h3>
-            <p class="text-xs text-gray-500 mt-2">A análise incluirá também alertas baseados nos critérios STOPP/START v.3 para pessoas idosas.</p>
+            <p class="text-xs text-gray-500 mt-2">Se sim, a análise inclui também os alertas dos critérios STOPP/START v.3, para pessoas idosas.</p>
             <div class="mt-6 flex justify-center gap-3">
                 <button onclick="runAnalysis(false)" class="px-5 py-2 rounded border border-gray-300 text-gray-600 text-xs font-bold uppercase hover:bg-gray-50">Não</button>
                 <button onclick="runAnalysis(true)" class="px-5 py-2 rounded primary-orange text-white text-xs font-bold uppercase hover:opacity-90">Sim</button>
@@ -800,8 +811,8 @@
                 <h3 class="text-lg font-bold text-gray-800">Dados clínicos do utente</h3>
                 <button onclick="closeClinicalModal()" class="text-gray-400 hover:text-gray-700"><span class="material-icons">close</span></button>
             </div>
-            <p class="text-xs text-gray-500 mb-2">Muitos critérios STOPP/START v.3 não se avaliam só a partir da lista de fármacos. Preencha o que souber — cada campo deixado em branco apenas faz com que os critérios que dele dependem não sejam aplicados. Estes dados ficam associados à guia e podem ser editados a qualquer momento.</p>
-            <p class="text-[11px] mb-4 flex items-start gap-2"><span class="material-icons text-gray-400" style="font-size:14px;line-height:1.3">info</span><span class="text-gray-600">Os campos <strong>desativados</strong> são aqueles de que nenhum critério aplicável a esta guia depende — preenchê-los não mudaria a análise. Se acrescentar fármacos à guia, voltam a ficar disponíveis. Campos já preenchidos mantêm-se sempre editáveis.</span></p>
+            <p class="text-xs text-gray-500 mb-2">Muitos critérios STOPP/START v.3 não se avaliam só com a lista de fármacos. Preencha o que souber: um campo em branco só faz com que os critérios que dependem dele não sejam avaliados. Os dados ficam guardados com a guia e pode mudá-los quando quiser.</p>
+            <p class="text-[11px] mb-4 flex items-start gap-2"><span class="material-icons text-gray-400" style="font-size:14px;line-height:1.3">info</span><span class="text-gray-600">Os campos <strong>desativados</strong> não contam para os fármacos desta guia: preenchê-los não mudaria a análise. Voltam a ficar disponíveis se acrescentar fármacos.</span></p>
 
             <div class="space-y-5 text-sm">
                 <div>
@@ -876,8 +887,8 @@
                 <h3 id="dxSubTitle" class="text-lg font-bold text-gray-800"></h3>
                 <button onclick="closeDxSubModal()" class="text-gray-400 hover:text-gray-700"><span class="material-icons">close</span></button>
             </div>
-            <p class="text-xs text-gray-500 mb-4">Assinale o que se aplica. Se nada se aplicar, feche — o diagnóstico fica
-               registado na mesma e só os critérios que dependem destas qualificações é que não são avaliados.</p>
+            <p class="text-xs text-gray-500 mb-4">Marque o que se aplica. Se nada se aplicar, feche: o diagnóstico fica
+               registado na mesma. Só não são avaliados os critérios que dependem destes pormenores.</p>
             <div id="dxSubBody" class="space-y-2"></div>
             <div class="mt-6 flex justify-end">
                 <button onclick="closeDxSubModal()" class="px-5 py-2 rounded primary-orange text-white text-xs font-bold uppercase hover:opacity-90">Concluir</button>
@@ -902,7 +913,7 @@
             <span class="material-icons text-4xl text-orange-primary">bookmark_add</span>
             <h3 class="text-lg font-bold text-gray-800 mt-2">Guardar na sua lista de guias?</h3>
             <p id="saveListCode" class="text-xs text-gray-500 mt-2"></p>
-            <p class="text-xs text-gray-500 mt-1">A lista de guias permite-lhe aceder rapidamente às guias dos seus utentes.</p>
+            <p class="text-xs text-gray-500 mt-1">Assim encontra-a depois na «Lista de Guias», no menu.</p>
             <div class="mt-6 flex justify-center gap-3">
                 <button onclick="closeSaveListModal()" class="px-5 py-2 rounded border border-gray-300 text-gray-600 text-xs font-bold uppercase hover:bg-gray-50">Não, obrigado</button>
                 <button onclick="goToPatientInfo()" class="px-5 py-2 rounded primary-orange text-white text-xs font-bold uppercase hover:opacity-90">Sim, guardar</button>
@@ -941,9 +952,9 @@
                 <button onclick="closeListModal()" class="text-gray-400 hover:text-gray-700"><span class="material-icons">close</span></button>
             </div>
             <div id="listStepInput">
-                <p class="text-xs text-gray-500 mb-2">Cole a lista tal como a tem (por exemplo, copiada da PEM) ou escreva-a de seguida. Separe os fármacos por <strong>;</strong> , <strong>,</strong> ou mudança de linha.</p>
-                <p class="text-[11px] text-gray-400 mb-3">Pode incluir dose e posologia: <em>qd, od, bid, tid, qid, 8/8h, 2x por dia, 1+0+1, SOS, em jejum, peq-almoço (PA), de manhã, ao almoço, lanche, ao jantar, ao deitar</em>. As tomas que não são diárias (<em>1x por semana, dias alternados</em>) ficam nas notas do fármaco. O que faltar é pedido no passo seguinte.</p>
-                <textarea id="listRawText" rows="6" class="w-full border rounded p-3 text-sm outline-none focus:border-orange-500" placeholder="Escreva ou cole a sua lista de fármacos aqui…"></textarea>
+                <p class="text-xs text-gray-500 mb-2">Cole a lista (por exemplo, copiada da PEM) ou escreva-a. Separe os fármacos por <strong>;</strong> , <strong>,</strong> ou mudança de linha.</p>
+                <p class="text-[11px] text-gray-400 mb-3">Pode incluir dose e posologia: <em>qd, od, bid, tid, qid, 8/8h, 2x por dia, 1+0+1, SOS, em jejum, peq-almoço (PA), de manhã, ao almoço, lanche, ao jantar, ao deitar</em>. <em>Semanal, mensal</em> ou <em>anual</em> ficam marcados no fármaco; outras tomas que não são diárias (<em>dias alternados</em>) ficam nas notas. O que faltar é pedido no passo seguinte.</p>
+                <textarea id="listRawText" rows="6" class="w-full border rounded p-3 text-sm outline-none focus:border-orange-500" placeholder="Escreva ou cole a lista aqui…"></textarea>
                 <p id="listInputError" class="hidden text-[11px] text-red-600 mt-2"></p>
                 <div class="mt-4 flex justify-end gap-3">
                     <button onclick="closeListModal()" class="px-4 py-2 text-xs font-bold text-gray-500 uppercase">Cancelar</button>
@@ -951,8 +962,8 @@
                 </div>
             </div>
             <div id="listStepReview" class="hidden">
-                <p id="listPhotoHint" class="hidden text-[11px] bg-amber-50 border border-amber-200 text-amber-800 rounded p-2 mb-3">Reconhecido a partir da fotografia. A embalagem não indica a posologia, por isso <strong>as tomas têm de ser preenchidas aqui</strong>. Confirme também a dose lida.</p>
-                <p class="text-xs text-gray-500 mb-3">Confirme cada fármaco. A <strong>dose</strong> e <strong>pelo menos uma toma</strong> são obrigatórias — o que estiver em falta está assinalado a laranja e impede a adição à guia.</p>
+                <p id="listPhotoHint" class="hidden text-[11px] bg-amber-50 border border-amber-200 text-amber-800 rounded p-2 mb-3">Lido da fotografia. A caixa não diz as tomas: <strong>preencha-as aqui</strong>. Confirme também a dose lida.</p>
+                <p class="text-xs text-gray-500 mb-3">Confirme cada fármaco. A <strong>dose</strong> e <strong>pelo menos uma toma</strong> são obrigatórias. O que falta está a laranja; sem isso, o fármaco não entra na guia.</p>
                 <div id="listReviewBody" class="space-y-3"></div>
                 <p id="listReviewStatus" class="text-[11px] mt-3"></p>
                 <div class="mt-4 flex justify-between gap-3">
@@ -970,7 +981,7 @@
             <h3 class="text-base font-bold text-gray-800 mt-2">A analisar a fotografia</h3>
             <p id="ocrStage" class="text-xs text-gray-500 mt-1">A carregar imagem...</p>
             <div class="w-full bg-gray-200 rounded h-2 mt-4 overflow-hidden"><div id="ocrBar" class="h-2 primary-orange transition-all" style="width:0%"></div></div>
-            <p class="text-[10px] text-gray-400 mt-3 leading-relaxed">Na primeira utilização é descarregado o motor de reconhecimento de texto em português (~15 MB) — exige ligação à Internet. Nas seguintes fica em cache.</p>
+            <p class="text-[10px] text-gray-400 mt-3 leading-relaxed">Da primeira vez precisa de internet, para descarregar o leitor de texto (cerca de 15 MB). Das seguintes já não.</p>
             <button onclick="cancelOcr()" class="mt-4 px-4 py-2 text-xs font-bold text-gray-500 uppercase">Cancelar</button>
         </div>
     </div>
@@ -1024,7 +1035,7 @@
         <div id="printGeneralNotes" class="mt-4 text-xs whitespace-pre-wrap"></div>
         <div id="printQrBlock" class="mt-8 flex items-center gap-3 hidden">
             <canvas id="printQr" width="76" height="76"></canvas>
-            <p class="text-[10px] text-gray-600 leading-snug">Poderá consultar e imprimir novamente a sua guia terapêutica em<br><span id="printQrLink" class="font-medium"></span></p>
+            <p class="text-[10px] text-gray-600 leading-snug">Pode voltar a ver e a imprimir a sua guia terapêutica em<br><span id="printQrLink" class="font-medium"></span></p>
         </div>
     </div>
 
@@ -1055,10 +1066,10 @@
             const androidWrap=document.getElementById('installAndroidBtnWrap');
             if(isInStandaloneMode()){
                 androidWrap.classList.add('hidden');
-                txt.innerHTML='<p>Já está a utilizar o PEMPal instalado como aplicação neste dispositivo. 👍</p>';
+                txt.innerHTML='<p>O PEMPal já está instalado neste dispositivo. 👍</p>';
             } else if(deferredInstallPrompt){
                 androidWrap.classList.remove('hidden');
-                txt.innerHTML='<p>O seu navegador suporta instalação direta. Toque em <strong>"Instalar agora"</strong> para adicionar o PEMPal ao ecrã principal, como uma aplicação.</p>';
+                txt.innerHTML='<p>Toque em <strong>«Instalar agora»</strong> para pôr o PEMPal no ecrã principal, como uma aplicação.</p>';
             } else if(isIosDevice()){
                 androidWrap.classList.add('hidden');
                 txt.innerHTML=`<p>No iPhone/iPad (Safari):</p>
@@ -1067,7 +1078,7 @@
                         <li>Escolha <strong>"Adicionar ao Ecrã Principal"</strong>.</li>
                         <li>Confirme o nome ("PEMPal") e toque em <strong>"Adicionar"</strong>.</li>
                     </ol>
-                    <p class="text-[11px] text-gray-400 mt-2">Nota: esta opção só está disponível no Safari, não no Chrome ou noutros navegadores no iOS.</p>`;
+                    <p class="text-[11px] text-gray-400 mt-2">Só funciona no Safari, não no Chrome nem noutros navegadores.</p>`;
             } else {
                 androidWrap.classList.add('hidden');
                 txt.innerHTML=`<p>No Android (Chrome):</p>
@@ -1076,7 +1087,7 @@
                         <li>Escolha <strong>"Instalar aplicação"</strong> ou <strong>"Adicionar ao ecrã principal"</strong>.</li>
                         <li>Confirme para adicionar o atalho do PEMPal ao ecrã principal.</li>
                     </ol>
-                    <p class="text-[11px] text-gray-400 mt-2">Se não vir esta opção, experimente atualizar a página ou verifique se está a usar o Chrome.</p>`;
+                    <p class="text-[11px] text-gray-400 mt-2">Se não vir esta opção, confirme que está no Chrome e atualize a página.</p>`;
             }
             document.getElementById('installModal').classList.remove('hidden');
         }
@@ -1148,6 +1159,11 @@
         // preenchidos de um medicamento, usado para diferenciar entradas duplicadas com a mesma dose.
         const MED_TIME_FIELDS = [['jejum','Jejum'],['peqAlmoco','Peq. Almoço'],['almoco','Almoço'],['lanche','Lanche'],['jantar','Jantar'],['deitar','Deitar'],['sos','SOS']];
         function medTimeLabel(m){ return MED_TIME_FIELDS.filter(([f])=>m && m[f]).map(([,lbl])=>lbl).join('/'); }
+        // Fármacos que não se tomam todos os dias: campo «freq» ('' = diária; as guias antigas não o têm).
+        // As tomas (jejum…deitar) dizem a hora e a quantidade nesse dia da semana, do mês ou do ano.
+        const MED_FREQS={semanal:'1x por semana', mensal:'1x por mês', anual:'1x por ano'};
+        function medFreq(m){ const f=m && m.freq; return (f && Object.prototype.hasOwnProperty.call(MED_FREQS,f)) ? f : ''; }
+        function medFreqTexto(m){ const f=medFreq(m); return f ? MED_FREQS[f] : ''; }
         // Rótulo para os botões "Remover" na análise de duplicados: mostra o DCI (nunca a marca comercial)
         // e a dose; se, dentro do grupo de duplicados, os horários de toma diferirem entre si, acrescenta
         // o horário para ajudar a distinguir qual das entradas remover.
@@ -1409,7 +1425,7 @@
                     const s=document.createElement('script'); s.src=src; s.async=true;
                     if(integridade){ s.integrity=integridade; s.crossOrigin='anonymous'; }
                     s.onload=()=>resolve();
-                    s.onerror=()=>{ scripts.delete(src); reject(new Error('não foi possível contactar o serviço. Verifique a ligação à internet')); };
+                    s.onerror=()=>{ scripts.delete(src); reject(new Error('sem ligação ao serviço. Veja se tem internet')); };
                     document.head.appendChild(s);
                 }));
                 return scripts.get(src);
@@ -1429,7 +1445,7 @@
             async function googleConectar(){
                 if(!configurado.google) return;
                 const voltar=estado.google.lembrado;
-                if(!voltar && !confirm('As suas guias vão ser copiadas para uma pasta privada da sua conta Google, visível só ao PEMPal.\n\nEsses dados de saúde passam a estar sujeitos às condições e à localização de armazenamento da Google, fora do controlo do PEMPal.\n\nContinuar?')) return;
+                if(!voltar && !confirm('As suas guias vão ser copiadas para uma pasta privada da sua conta Google, que só o PEMPal vê.\n\nLá, esses dados de saúde ficam sujeitos às condições e à localização de armazenamento da Google, que o PEMPal não controla.\n\nContinuar?')) return;
                 try{
                     await carregarScript(GIS_URL);
                     const resp = await new Promise((resolve,reject)=>{
@@ -1443,7 +1459,7 @@
                         cliente.requestAccessToken(voltar ? {prompt:''} : {});
                     });
                     if(!google.accounts.oauth2.hasGrantedAllScopes(resp, G_SCOPE_DRIVE))
-                        throw new Error('não foi dada autorização para guardar as guias no Google Drive (a opção do Drive tem de ficar marcada)');
+                        throw new Error('faltou a autorização. Entre outra vez e deixe marcada a opção do Google Drive');
                     Object.assign(estado.google, { token:resp.access_token, expira:Date.now()+(Number(resp.expires_in)||3600)*1000, conectado:true, lembrado:true });
                     try{ const p=await pedir('google','https://www.googleapis.com/oauth2/v2/userinfo').then(r=>r.json()); if(p && p.email) estado.google.email=p.email; }catch(e){}
                     estado.erro=null; guardarEstado(); avisar();
@@ -1525,7 +1541,7 @@
             async function microsoftConectar(){
                 if(!configurado.microsoft) return;
                 const voltar=estado.microsoft.lembrado;
-                if(!voltar && !confirm('As suas guias vão ser copiadas para uma pasta privada da sua conta Microsoft, visível só ao PEMPal.\n\nEsses dados de saúde passam a estar sujeitos às condições e à localização de armazenamento da Microsoft, fora do controlo do PEMPal.\n\nContinuar?')) return;
+                if(!voltar && !confirm('As suas guias vão ser copiadas para uma pasta privada da sua conta Microsoft, que só o PEMPal vê.\n\nLá, esses dados de saúde ficam sujeitos às condições e à localização de armazenamento da Microsoft, que o PEMPal não controla.\n\nContinuar?')) return;
                 try{
                     usarRespostaMicrosoft(await microsoftToken(true));
                     estado.erro=null; guardarEstado(); avisar();
@@ -1535,7 +1551,7 @@
                     const txt=String((e && (e.errorCode+' '+e.message)) || e);
                     if(/user_cancelled|popup_window_error.*closed/i.test(txt)) return;
                     if(/AADSTS(65001|90094|90095|50105|53003|7000112)|admin|administra/i.test(txt))
-                        alert('A sua instituição não deixa ligar o PEMPal a esta conta Microsoft (é preciso autorização dos serviços informáticos).\n\nPode usar uma conta Microsoft pessoal ou o Google Drive.');
+                        alert('A sua instituição não deixa ligar o PEMPal a esta conta Microsoft: é preciso autorização dos serviços informáticos.\n\nPode usar uma conta Microsoft pessoal ou o Google Drive.');
                     else alert('Não foi possível ligar ao OneDrive: '+(e.message||e)+'.');
                 }
             }
@@ -2022,52 +2038,58 @@
         /* ===== FAQ ===== */
         const FAQ_DATA = [
             { aud:'geral', q:'De onde vêm os dados dos medicamentos e dos preços?',
-              a:'A base de dados de medicamentos (denominações comuns internacionais, apresentações, formas farmacêuticas e preços — PVP, PUT e preço de referência) tem origem nos dados públicos disponibilizados pelo INFARMED. A base de interações medicamentosas resulta de uma compilação própria a partir do DrugBank (descrições) e do DDInter (gravidade) — as referências completas estão na página «Sobre». Os preços podem sofrer atualizações periódicas e servem como estimativa; para o valor exato a pagar, confirme sempre na farmácia.' },
+              a:'Os medicamentos, as apresentações e os preços (PVP, PUT e preço de referência) vêm dos dados públicos do INFARMED. As interações vêm do DrugBank (descrições) e do DDInter (gravidade); as referências completas estão na página «Sobre». Os preços são uma estimativa e podem estar desatualizados: confirme sempre na farmácia.' },
             { aud:'geral', q:'O PEMPal guarda dados sobre mim ou sobre os meus utentes?',
-              a:'O PEMPal não tem contas nem servidor de dados: por omissão, as guias que grava ficam <strong>só no seu dispositivo</strong>, no armazenamento do navegador. Por isso também não lhe é pedido o nome nem o nº de utente de ninguém — cada guia é identificada pelo nome que lhe quiser dar. A proteção destes dados é a do próprio equipamento: mantenha o disco cifrado e a sessão do computador com palavra-passe. Pode ainda carregar em <em>Entrar</em>, no topo da página, e ligar uma conta Google (Google Drive) ou Microsoft (OneDrive) — nesse caso as guias vão diretamente do seu navegador para essa conta, nunca por um servidor do PEMPal, mas passam a estar sujeitas às condições dessas empresas. Sem isso ligado, use <em>Exportar</em> na Lista de Guias para ter uma cópia de segurança.' },
+              a:'O PEMPal não recolhe dados nenhuns. As guias que guarda ficam <strong>só no seu dispositivo</strong>, no navegador. Também não se pede o nome nem o número de utente de ninguém: cada guia tem o nome que lhe quiser dar. Quem abrir o seu computador vê as guias: proteja-o com palavra-passe. Se carregar em <em>Entrar</em>, no topo da página, as guias ficam também na sua conta Google (Google Drive) ou Microsoft (OneDrive). Vão diretamente do seu navegador para lá, sem passar pelo PEMPal, e ficam sujeitas às condições dessas empresas. Se não entrar, use <em>Exportar</em> na Lista de Guias para ter uma cópia de segurança.' },
             { aud:'geral', q:'A sincronização com o Google Drive ou o OneDrive custa alguma coisa?',
-              a:'Não. É uma ligação direta entre o seu navegador e a sua conta, sem passar pelo PEMPal, e usa uma pasta privada que só o PEMPal consegue ver — não aparece a navegar nos seus ficheiros normais. Pode desligá-la a qualquer momento; as guias já guardadas no dispositivo não desaparecem.' },
-            { aud:'geral', q:'Preciso de criar conta ou fazer login?',
-              a:'Não. Todas as funcionalidades estão disponíveis a quem abrir a página, sem registo: guardar guias, as análises de duplicados, interações, preços, associações em dose fixa e critérios STOPP/START, e as ferramentas de consulta rápida. O botão <em>Entrar</em> é opcional: serve só para ter as mesmas guias em vários dispositivos, através da sua conta Google ou Microsoft.' },
+              a:'Não. As guias vão diretamente do seu navegador para a sua conta, sem passar pelo PEMPal. Ficam numa pasta privada que só o PEMPal vê: não aparece entre os seus ficheiros. Pode sair quando quiser; as guias já guardadas no dispositivo não desaparecem.' },
+            { aud:'geral', q:'Preciso de criar conta?',
+              a:'Não. Tudo funciona sem conta: guardar guias, analisá-las e usar as ferramentas de consulta rápida. O botão <em>Entrar</em> é opcional: serve só para ter as mesmas guias em vários dispositivos, com a sua conta Google ou Microsoft.' },
             { aud:'geral', q:'Como levo as minhas guias para outro computador?',
-              a:'A forma mais simples é carregar em <em>Entrar</em> nos dois computadores, com a mesma conta Google ou Microsoft: as guias passam a sincronizar sozinhas. Sem isso, na Lista de Guias, use <em>Exportar</em> para gravar um ficheiro com todas as guias e <em>Importar</em> no outro computador. É também assim que se faz uma cópia de segurança: se limpar os dados do navegador, as guias guardadas só no dispositivo desaparecem. Há computadores, sobretudo de instituições, que apagam os dados do navegador sempre que este se fecha; aí, só as guias da conta ligada com <em>Entrar</em> se mantêm.' },
+              a:'O mais simples é carregar em <em>Entrar</em> nos dois computadores, com a mesma conta Google ou Microsoft: as guias aparecem sozinhas. Sem isso, na Lista de Guias, use <em>Exportar</em> para guardar um ficheiro com todas as guias e <em>Importar</em> no outro computador. Esse ficheiro serve também de cópia de segurança: se limpar os dados do navegador, as guias guardadas só no dispositivo desaparecem. Há computadores, sobretudo de instituições, que apagam esses dados sempre que o navegador se fecha; aí, só ficam as guias da conta com que entrou.' },
             { aud:'geral', q:'Num computador partilhado, a minha conta fica aberta?',
-              a:'Por omissão, não: ao fechar o navegador, é preciso voltar a entrar. Se o computador for só seu, pode marcar <em>Lembrar-me neste computador</em> no menu <em>Entrar</em>, antes de entrar. Para sair, use <em>Sair</em> no mesmo menu.' },
+              a:'Não: ao fechar o navegador, é preciso entrar outra vez. Se o computador for só seu, pode marcar <em>Lembrar-me neste computador</em> no menu <em>Entrar</em>, antes de entrar. Para sair, use <em>Sair</em> no mesmo menu.' },
             { aud:'geral', q:'Como adiciono um medicamento a uma guia?',
-              a:'Na guia terapêutica, carregue em "ADICIONAR MEDICAMENTO" e escreva o nome da substância (DCI) ou o nome comercial — o sistema sugere as substâncias correspondentes, incluindo a opção genérica e marcas próprias distintas. Escolha a substância, depois a dose/apresentação, e preencha os horários de toma (Jejum, Pequeno-almoço, Almoço, Lanche, Jantar, Deitar, SOS). Pode ainda adicionar notas específicas para esse fármaco.' },
+              a:'Carregue em «ADICIONAR MEDICAMENTO» e comece a escrever o nome da substância (DCI) ou o nome comercial. Escolha a substância na lista que aparece, depois a dose, e escreva quantos toma a cada hora (Jejum, Pequeno-almoço, Almoço, Lanche, Jantar, Deitar, SOS). Pode juntar notas sobre esse fármaco.' },
             { aud:'geral', q:'Posso juntar vários medicamentos de uma vez?',
-              a:'Sim. "ADICIONAR LISTA" aceita uma lista escrita ou colada de outro programa, com os fármacos separados por ponto e vírgula, vírgula ou mudança de linha; pode incluir a dose e a posologia (por exemplo, <em>bid</em>, <em>8/8h</em>, <em>1+0+1</em> ou <em>ao jantar</em>). Lê também as linhas copiadas da PEM (<em>Metformina, 1000 mg, 1 comprimido ao almoço</em>), as associações escritas fármaco a fármaco (<em>Perindopril 10 mg + Amlodipina 5 mg</em>) e a dose sem unidade (<em>AAS 100</em>). As tomas que não são diárias (<em>1x por semana</em>, <em>dias alternados</em>) ficam escritas nas notas do fármaco, com uma toma sugerida para confirmar. "ADICIONAR FOTO" lê o texto de uma ou mais fotografias, por exemplo das caixas dos medicamentos; a leitura faz-se no próprio navegador e a fotografia não é enviada para lado nenhum. Nos dois casos aparece primeiro um ecrã de revisão: nada entra na guia sem confirmar a dose e as tomas.' },
+              a:'Sim. «ADICIONAR LISTA» aceita uma lista escrita ou colada de outro programa, por exemplo da PEM, com os fármacos separados por ponto e vírgula, vírgula ou mudança de linha. Pode incluir a dose e as tomas (<em>bid</em>, <em>8/8h</em>, <em>1+0+1</em>, <em>ao jantar</em>), associações (<em>Perindopril 10 mg + Amlodipina 5 mg</em>) e doses sem unidade (<em>AAS 100</em>). As tomas que não são diárias (<em>1x por semana</em>, <em>dias alternados</em>) ficam escritas nas notas do fármaco, com uma toma sugerida para confirmar. «ADICIONAR FOTO» lê fotografias, por exemplo das caixas dos medicamentos; a fotografia é lida no seu dispositivo e não é enviada para lado nenhum. Nos dois casos, nada entra na guia sem confirmar a dose e as tomas.' },
             { aud:'geral', q:'Posso trazer para o PEMPal a medicação habitual que o utente tem na PEM?',
-              a:'Sim, com o Ajudante PEM, que vem no <em>PEMPal para Windows</em> (menu ☰) e no <a href="https://mgfmais.pt/" target="_blank" rel="noopener" class="underline">MGF+</a>: com o utente aberto na PEM, <em>Atualizar medicação crónica</em>, <em>Da PEM para a Guia</em>, lê a Medicação Habitual e abre-a numa guia do PEMPal, pelo código da guia. Vêm só os medicamentos, sem o nome nem o número do utente, e passam pelo mesmo ecrã de revisão. Neste sentido o Ajudante PEM só lê a PEM: não muda lá nada.' },
+              a:'Sim, com o Ajudante PEM, que vem no <em>PEMPal para Windows</em> (menu ☰) e no <a href="https://mgfmais.pt/" target="_blank" rel="noopener" class="underline">MGF+</a>. Com o utente aberto na PEM, escolha <em>Atualizar medicação crónica</em> e <em>Da PEM para a Guia</em>: a Medicação Habitual abre-se numa guia do PEMPal. Vêm só os medicamentos, sem o nome nem o número do utente, e nada entra na guia sem confirmar. Neste sentido o Ajudante PEM só lê a PEM: não muda lá nada.' },
             { aud:'geral', q:'E posso passar a guia do PEMPal para a Medicação Habitual da PEM?',
-              a:'Sim. Na guia, <em>PASSAR PARA A PEM</em> copia a lista dos medicamentos (só os medicamentos, sem dados do utente). Depois, com o utente aberto na PEM, escolha no Ajudante PEM <em>Atualizar medicação crónica</em> e <em>Da Guia para a PEM</em>: ele compara a guia com a Medicação Habitual e mostra o que já lá está, o que falta e o que a PEM tem a mais. Só junta o que confirmar, da mesma maneira que o botão da própria PEM na <em>Terapêutica do utente</em>, e por isso só os medicamentos que o utente já teve receitados; os outros têm de ser prescritos na PEM. Não substitui nem apaga nada, e a posologia que fica na PEM é a da última receita: confirme-a lá.' },
+              a:'Sim. Na guia, carregue em <em>PASSAR PARA A PEM</em>: os medicamentos ficam copiados, sem dados do utente. Depois, com o utente aberto na PEM, escolha no Ajudante PEM <em>Atualizar medicação crónica</em> e <em>Da Guia para a PEM</em>. Ele mostra o que já está na Medicação Habitual, o que falta e o que a PEM tem a mais, e só junta o que confirmar. Só consegue juntar medicamentos que o utente já teve receitados; os outros têm de ser prescritos na PEM. Não substitui nem apaga nada. A posologia que fica na PEM é a da última receita: confirme-a lá.' },
             { aud:'geral', q:'Há um programa do PEMPal para o computador?',
-              a:'Sim, o <em>PEMPal para Windows</em>, no menu (☰). É um programa pequeno, para qualquer médico que use a PEM, com a Guia Terapêutica, a consulta rápida e o Ajudante PEM: <strong>Medicamentos por levantar</strong> (uma folha com o que o utente ainda pode levantar), <strong>Atualizar medicação crónica</strong> (entre a PEM e a guia) e <strong>Histórico de receitas</strong>. Não precisa do MGF+ nem instala nada: descarrega-se, extrai-se e abre-se. Quem já usa o MGF+ tem o mesmo no botão PEMPal da barra.' },
+              a:'Sim, o <em>PEMPal para Windows</em>, no menu (☰). Tem a Guia Terapêutica, a consulta rápida e o Ajudante PEM: <strong>Medicamentos por levantar</strong> (uma folha com o que o utente ainda pode levantar), <strong>Atualizar medicação crónica</strong> (entre a PEM e a guia) e <strong>Histórico de receitas</strong>. Não precisa do MGF+ nem instala nada: descarregue, abra o ZIP, escolha «Extrair tudo» e abra o programa. Quem já usa o MGF+ tem o mesmo no botão PEMPal da barra.' },
             { aud:'geral', q:'Consigo ver todas as receitas que um utente já teve?',
-              a:'Sim, com o <em>Histórico de receitas</em> do Ajudante PEM (PEMPal para Windows ou MGF+). Com o utente aberto na PEM, lê todas as prescrições anteriores e abre uma página com as embalagens prescritas, levantadas e não levantadas, no total e por ano; pode ver por medicamento, por tipo de medicamento ou por data, escolher um ano e procurar por nome. Das não levantadas, diz quantas ainda estão dentro da validade, quantas caducaram e quantas foram anuladas. O Ajudante PEM só lê a PEM, e a página fica no seu computador: não é enviada para lado nenhum e apaga-se sozinha ao fim de 12 horas. O «tipo» de cada medicamento é atribuído pelo nome da substância, para arrumar a lista; não é uma classificação oficial.' },
+              a:'Sim, com o <em>Histórico de receitas</em> do Ajudante PEM (PEMPal para Windows ou MGF+). Com o utente aberto na PEM, abre uma página com as embalagens prescritas, levantadas e não levantadas, no total e por ano. Pode ver por medicamento, por tipo ou por data, escolher um ano e procurar por nome. Das não levantadas, diz quantas ainda estão dentro da validade, quantas caducaram e quantas foram anuladas. O Ajudante PEM só lê a PEM. A página fica no seu computador, não é enviada para lado nenhum e apaga-se sozinha ao fim de 12 horas. O «tipo» de cada medicamento serve só para arrumar a lista: não é uma classificação oficial.' },
             { aud:'medico', q:'O que faz o botão "Analisar Guia"?',
-              a:'Corre uma verificação automática sobre os fármacos da guia, organizada em separadores: <strong>Duplicados</strong> (substâncias ou classes terapêuticas repetidas), <strong>Doses máximas</strong> (soma as tomas diárias de cada substância, também dentro de associações, e avisa quando passam a dose máxima recomendada no adulto segundo o RCM; as tomas em SOS não entram na conta), <strong>Interações</strong> medicamentosas entre os fármacos da guia, <strong>Preços</strong> (alternativas mais baratas dentro da mesma classe terapêutica), <strong>Associações</strong> (associações em dose fixa disponíveis, mais baratas ou mais caras do que os fármacos separados) e <strong>STOPP/START</strong> (critérios de prescrição em idosos, aplicável apenas a utentes com 65 anos ou mais).' },
+              a:'Verifica os fármacos da guia e mostra o resultado em separadores: <ul class="list-disc pl-5 mt-1 space-y-1">'+
+                 '<li><strong>Duplicados</strong>: substâncias ou classes terapêuticas repetidas.</li>'+
+                 '<li><strong>Doses máximas</strong>: soma as tomas diárias de cada substância, também dentro de associações, e avisa quando passam a dose máxima recomendada no adulto segundo o RCM; as tomas em SOS não entram na conta.</li>'+
+                 '<li><strong>Interações</strong> medicamentosas entre os fármacos da guia.</li>'+
+                 '<li><strong>Preços</strong>: alternativas mais baratas dentro da mesma classe terapêutica.</li>'+
+                 '<li><strong>Associações</strong>: associações em dose fixa disponíveis, mais baratas ou mais caras do que os fármacos separados.</li>'+
+                 '<li><strong>STOPP/START</strong>: critérios de prescrição em idosos, só para utentes com 65 anos ou mais.</li></ul>' },
             { aud:'medico', q:'Como funciona a verificação das "Doses máximas"?',
               a:'Para cada substância, o PEMPal multiplica as unidades das tomas fixas do dia (jejum, pequeno-almoço, almoço, lanche, jantar e deitar) pela dose de cada unidade, e soma todas as linhas da guia onde a substância aparece, isolada ou dentro de uma associação: Paracetamol 1000 mg e Tramadol + Paracetamol contam ambos para o paracetamol. Se o total passar a dose máxima diária, aparece um alerta com a conta feita. <ul class="list-disc pl-5 mt-1 space-y-1">'+
-                 '<li><strong>O que não entra na conta:</strong> as tomas em SOS (não se sabe quantas vezes são tomadas) e as formas medidas por volume ou por tempo, como xaropes, gotas e sistemas transdérmicos.</li>'+
+                 '<li><strong>O que não entra na conta:</strong> as tomas em SOS (não se sabe quantas vezes são tomadas), os fármacos marcados como semanais, mensais ou anuais (aparecem à parte, com essa indicação) e as formas medidas por volume ou por tempo, como xaropes, gotas e sistemas transdérmicos.</li>'+
                  '<li><strong>De onde vêm os valores:</strong> da secção 4.2 do RCM europeu de cada substância (Infarmed, EMA e fichas técnicas harmonizadas na UE), conferidos um a um. São valores para adultos por via oral. Quando o máximo muda com a indicação, usa-se o mais alto, para não dar alarmes falsos: por exemplo, losartan 150 mg (insuficiência cardíaca), etoricoxib 120 mg (gota aguda) e rivaroxabano 30 mg (primeiras 3 semanas da trombose venosa).</li>'+
                  '<li><strong>Idade:</strong> a partir dos 65 anos usam-se os máximos mais baixos do RCM para o citalopram (20 mg), escitalopram (10 mg), paroxetina (40 mg) e hidroxizina (50 mg). Com 80 anos ou mais, o dabigatrano passa a 220 mg, mas só quando a idade está nos dados clínicos da guia.</li>'+
                  '<li><strong>O que não é avaliado:</strong> os ajustes à função renal ou hepática, ao peso e às interações. Também ficam de fora os fármacos cujo máximo depende da indicação ou da formulação, como a varfarina, a furosemida, a gliclazida, os corticoides e as benzodiazepinas. A verificação abrange cerca de 70 fármacos de uso comum nos cuidados de saúde primários: não ter alerta não garante que a dose esteja adequada ao doente.</li></ul>' },
               /* mantido para consistência de índice; ver nota abaixo sobre o botão "Trocar" */
             { aud:'medico', q:'O que significam os botões "Trocar" e "Remover" nos resultados da análise?',
-              a:'Nos alertas de duplicados e interações, "Remover" elimina da guia o fármaco indicado (mostra sempre a substância — DCI — e a dose, nunca a marca comercial, para evitar confusão entre genéricos). Em preços e associações, "Trocar" substitui o fármaco atual pela alternativa escolhida, mantendo os horários de toma já definidos. Se o fármaco estiver prescrito dentro de uma associação, a troca substitui o produto inteiro — e só se propõem alternativas que mantêm o(s) acompanhante(s) na mesma dose. Quando a troca <strong>acrescenta</strong> um fármaco à guia, o botão di-lo (por exemplo, "Trocar (+ Ezetimiba)"): isso só acontece nas estatinas, onde passar a estatina + ezetimiba é uma intensificação terapêutica corrente.' },
+              a:'Nos duplicados e nas interações, «Remover» tira da guia o fármaco indicado. Mostra sempre a substância (DCI) e a dose, nunca a marca, para não haver confusão entre genéricos. Nos preços e nas associações, «Trocar» substitui o fármaco pela alternativa escolhida e mantém os horários das tomas. Se o fármaco estiver dentro de uma associação, a troca substitui o produto inteiro, e só aparecem alternativas que mantêm os outros componentes na mesma dose. Quando a troca <strong>acrescenta</strong> um fármaco à guia, o botão diz qual (por exemplo, «Trocar (+ Ezetimiba)»): só acontece nas estatinas, onde passar a estatina + ezetimiba é uma intensificação terapêutica corrente.' },
             { aud:'geral', q:'Como imprimo ou gravo a guia em PDF?',
-              a:'Use o botão "IMPRIMIR PDF". Isto abre a caixa de diálogo de impressão do navegador — escolha "Guardar como PDF" como destino. O nome sugerido do ficheiro é "PEMPal - Guia Terapêutica – [código]". Se o navegador mostrar a opção "Cabeçalhos e rodapés" na caixa de impressão, recomendamos desmarcá-la para uma impressão mais limpa.' },
+              a:'Carregue em «IMPRIMIR PDF». Abre-se a janela de impressão: escolha a impressora ou, para ficar com um PDF, «Guardar como PDF». Se aparecer a opção «Cabeçalhos e rodapés», tire-lhe o visto: a folha sai mais limpa.' },
             { aud:'geral', q:'Para que serve o Código de Guia e o QR code?',
-              a:'Cada guia gravada recebe um código único. Esse código, e o QR code equivalente, permitem reabrir a guia mais tarde pelo campo "Encontrar Guia", no topo da página, sem a recriar do zero — <strong>no dispositivo onde foi gravada</strong> ou, com <em>Entrar</em> ligado, em qualquer dispositivo onde entre com a mesma conta. Sem isso, para a abrir noutro computador, exporte e importe o ficheiro de guias. No papel entregue ao utente, o código serve sobretudo de referência para quem o atende voltar a encontrar a mesma guia.' },
+              a:'Cada guia guardada recebe um código. Com ele, ou com o QR code da folha impressa, volta a abrir a guia em «Encontrar Guia», no topo da página. Só funciona <strong>no dispositivo onde a guardou</strong> ou, se usar <em>Entrar</em>, nos dispositivos onde entrar com a mesma conta. Sem isso, para a abrir noutro computador, exporte e importe o ficheiro de guias. No papel do utente, o código serve sobretudo para quem o atende voltar a encontrar a mesma guia.' },
             { aud:'geral', q:'Posso usar o PEMPal no telemóvel como se fosse uma aplicação?',
-              a:'Sim. No menu (ícone ☰), escolha "Instalar App" e siga as instruções indicadas para o seu dispositivo (Android/Chrome ou iPhone/Safari). Isto cria um atalho no ecrã principal que abre o PEMPal em ecrã inteiro, como uma aplicação nativa.' },
+              a:'Sim. No menu (☰), escolha «Instalar App» e siga os passos para o seu telemóvel (Android, no Chrome, ou iPhone, no Safari). Fica um atalho no ecrã principal que abre o PEMPal em ecrã inteiro, como uma aplicação.' },
             { aud:'medico', q:'Para que servem os "Dados clínicos do utente"?',
-              a:'A maior parte dos critérios STOPP/START v.3 não se avalia só a partir da lista de fármacos: depende da função renal, da tensão arterial, do ionograma, dos diagnósticos e de há quanto tempo cada fármaco é tomado. O botão <strong>Dados clínicos</strong>, ao lado de "Analisar Guia", abre um formulário com esses campos. <strong>Cada campo deixado em branco faz apenas com que os critérios que dele dependem não sejam avaliados</strong> — nunca se assume ausência de doença, pelo que a ausência de alerta não significa ausência de problema. O PEMPal cobre os 189 critérios da versão 3, mas cada um só é avaliado se os dados de que depende estiverem preenchidos — e três (STOPP A1, A2 e START A1) dependem da indicação de cada prescrição e surgem como pergunta de revisão, não como alerta automático. Consulte o artigo original para a lista completa — a referência está em <em>Sobre</em>. Os dados ficam associados à guia, são guardados e recarregados com ela — neste dispositivo, como tudo o resto — e podem ser editados a qualquer momento.' },
+              a:'A maior parte dos critérios STOPP/START v.3 não se avalia só com a lista de fármacos: depende da função renal, da tensão arterial, do ionograma, dos diagnósticos e de há quanto tempo cada fármaco é tomado. O botão <strong>Dados clínicos</strong>, ao lado de «Analisar Guia», abre um formulário com esses campos. <strong>Um campo em branco só faz com que os critérios que dependem dele não sejam avaliados</strong>: nunca se assume que não há doença, por isso não haver alerta não quer dizer que não haja problema. O PEMPal cobre os 189 critérios da versão 3. Três deles (STOPP A1, A2 e START A1) dependem da indicação de cada prescrição e aparecem como pergunta de revisão, não como alerta automático. A lista completa está no artigo original, com a referência em <em>Sobre</em>. Os dados ficam guardados com a guia, neste dispositivo, e pode mudá-los quando quiser.' },
             { aud:'medico', q:'Porque é que algumas interações aparecem como "gravidade não classificada"?',
-              a:'A base de interações resulta da união de duas fontes: uma descreve o mecanismo da interação, a outra atribui-lhe uma gravidade (Major, Moderada ou Minor). As duas não cobrem exatamente os mesmos pares de fármacos. Quando um par consta apenas da fonte descritiva, a interação é mostrada com a descrição disponível e a gravidade fica <strong>por classificar</strong> — preferimos assinalá-lo do que inventar um nível que a fonte não dá. Estas interações aparecem em separado, com cor própria, e devem ser avaliadas caso a caso.' },
-            { aud:'geral', q:'Os dados ficam guardados se eu fechar o navegador sem gravar a guia?',
-              a:'Não. Uma guia só fica guardada neste dispositivo (e na sua conta, se usar <em>Entrar</em>) depois de clicar em "GUARDAR" e lhe dar um nome. Sem gravar, os dados existem apenas enquanto a página estiver aberta.' },
+              a:'Porque as interações vêm de duas fontes: uma descreve a interação, a outra dá-lhe a gravidade (Major, Moderada ou Minor), e nem sempre têm os mesmos pares de fármacos. Quando um par só está na primeira, a interação aparece com a descrição e a gravidade fica <strong>por classificar</strong>: é melhor assinalá-lo do que inventar um nível que a fonte não dá. Estas interações aparecem em separado, com cor própria, e devem ser avaliadas caso a caso.' },
+            { aud:'geral', q:'Os dados ficam guardados se eu fechar o navegador sem guardar a guia?',
+              a:'Não. A guia só fica guardada neste dispositivo (e na sua conta, se usar <em>Entrar</em>) depois de carregar em «GUARDAR» e de lhe dar um nome. Sem isso, perde-se ao fechar a página.' },
             { aud:'medico', q:'O que são a Antibioterapia, as Doses pediátricas e as Estatinas?',
               a:'São ferramentas de consulta rápida, no menu (☰), em <em>Ferramentas</em>. <strong>Antibioterapia</strong>: as recomendações do Guia de Bolso de Antibioterapia em Ambulatório da ex-ARS Lisboa e Vale do Tejo, por infeção ou por antibiótico. <strong>Doses pediátricas</strong>: a dose por toma a partir do peso ou da idade, com a fonte de cada valor; <em>Copiar para o SOAP</em> copia uma linha pronta a colar no plano. <strong>Estatinas</strong>: que estatina e que dose levam o LDL ao alvo, segundo as recomendações ESC/EAS, com o preço. Também se abrem diretamente pelos endereços pempal.mgfmais.pt/#antibioterapia, #doses-pediatricas e #estatinas, que se podem guardar nos favoritos. São um apoio à decisão: não substituem o julgamento clínico nem o resumo das características do medicamento.' },
         ];
@@ -2180,7 +2202,7 @@
             const box=document.getElementById('substanciaSuggestions');
             const doseSel=document.getElementById('formDose'), info=document.getElementById('formApresentacaoInfo');
             selectedMedEntry=null;
-            doseSel.disabled=true; doseSel.innerHTML='<option value="">Selecione primeiro a substância…</option>';
+            doseSel.disabled=true; doseSel.innerHTML='<option value="">Escolha primeiro a substância…</option>';
             info.innerText='';
             box.innerHTML=''; box.classList.add('hidden');
             if(!nq) return;
@@ -2325,11 +2347,12 @@
         function clearAddForm(){ document.getElementById('formSubstancia').value='';
             selectedMedEntry=null; closeSuggestions();
             const doseSel=document.getElementById('formDose');
-            doseSel.innerHTML='<option value="">Selecione primeiro a substância…</option>'; doseSel.disabled=true;
+            doseSel.innerHTML='<option value="">Escolha primeiro a substância…</option>'; doseSel.disabled=true;
             document.getElementById('formApresentacaoInfo').innerText='';
             document.getElementById('formMedNotes').value='';
             refreshNoteCounters();
-            ['doseJejum','dosePeqAlmoco','doseAlmoco','doseLanche','doseJantar','doseDeitar','doseSos'].forEach(id=>document.getElementById(id).value=''); }
+            ['doseJejum','dosePeqAlmoco','doseAlmoco','doseLanche','doseJantar','doseDeitar','doseSos'].forEach(id=>document.getElementById(id).value='');
+            document.getElementById('formFreq').value=''; }
         function editMed(id){
             const m=medications.find(x=>x.id===id); if(!m) return;
             const e=MEDS_BY_KEY.get(m.key); if(!e) return;
@@ -2355,6 +2378,7 @@
             document.getElementById('doseJantar').value=m.jantar||'';
             document.getElementById('doseDeitar').value=m.deitar||'';
             document.getElementById('doseSos').value=m.sos||'';
+            document.getElementById('formFreq').value=medFreq(m);
             document.getElementById('formMedNotes').value=m.notes||'';
             refreshNoteCounters();
             document.getElementById('addFormConfirmBtn').innerText='Guardar Edição';
@@ -2372,7 +2396,9 @@
                 const tr=document.createElement('tr'); tr.id='medRow_'+med.id; tr.className='border-b';
                 const nome=(med.nome && !isGenericBrand(med.dci, med.nome))?`${med.nome} (${med.dci})`:(med.dci||med.nome);
                 const notesHtml = med.notes ? `<div class="text-[11px] text-gray-400 italic mt-0.5">${escapeHtml(med.notes)}</div>` : '';
-                tr.innerHTML=`<td class="py-3 px-2"><div class="font-medium">${escapeHtml(nome)} ${escapeHtml(med.doseTxt)}</div>${notesHtml}</td>
+                const freqTxt = medFreqTexto(med);
+                const freqHtml = freqTxt ? ` <span class="text-[10px] bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded">${freqTxt}</span>` : '';
+                tr.innerHTML=`<td class="py-3 px-2"><div class="font-medium">${escapeHtml(nome)} ${escapeHtml(med.doseTxt)}${freqHtml}</div>${notesHtml}</td>
                     <td class="text-center py-3">${med.jejum||''}</td><td class="text-center py-3">${med.peqAlmoco||''}</td>
                     <td class="text-center py-3">${med.almoco||''}</td><td class="text-center py-3">${med.lanche||''}</td>
                     <td class="text-center py-3">${med.jantar||''}</td><td class="text-center py-3">${med.deitar||''}</td>
@@ -2385,7 +2411,8 @@
                 const ptr=document.createElement('tr');
                 if(med.notes) ptr.className='print-has-note';
                 const brandLine = (med.nome && !isGenericBrand(med.dci, med.nome)) ? `<div class="font-bold">${escapeHtml(med.nome)}</div>` : '';
-                ptr.innerHTML=`<td class="border p-2 align-top"><div>${escapeHtml(med.dci||med.nome)} ${escapeHtml(med.doseTxt)}</div>${brandLine}</td>
+                const freqPrint = freqTxt ? `<div class="font-bold">${freqTxt}</div>` : '';
+                ptr.innerHTML=`<td class="border p-2 align-top"><div>${escapeHtml(med.dci||med.nome)} ${escapeHtml(med.doseTxt)}</div>${brandLine}${freqPrint}</td>
                     <td class="border p-2 text-center align-top">${med.jejum||''}</td><td class="border p-2 text-center align-top">${med.peqAlmoco||''}</td>
                     <td class="border p-2 text-center align-top">${med.almoco||''}</td><td class="border p-2 text-center align-top">${med.lanche||''}</td>
                     <td class="border p-2 text-center align-top">${med.jantar||''}</td><td class="border p-2 text-center align-top">${med.deitar||''}</td>
@@ -2404,14 +2431,14 @@
 
         function saveNewMedication(){
             const doseSel=document.getElementById('formDose'), err=document.getElementById('addFormError');
-            if(!selectedMedEntry){ err.innerText='Selecione uma substância ativa válida (comercializada) a partir da lista.'; err.classList.remove('hidden'); return; }
+            if(!selectedMedEntry){ err.innerText='Escolha a substância na lista que aparece ao escrever.'; err.classList.remove('hidden'); return; }
             const e=selectedMedEntry.e, key=selectedMedEntry.key;
-            if(doseSel.value===''){ err.innerText='Selecione a dose do fármaco.'; err.classList.remove('hidden'); return; }
+            if(doseSel.value===''){ err.innerText='Escolha a dose do fármaco.'; err.classList.remove('hidden'); return; }
             const doseFieldIds=['doseJejum','dosePeqAlmoco','doseAlmoco','doseLanche','doseJantar','doseDeitar','doseSos'];
             const hasDose=doseFieldIds.some(id=>document.getElementById(id).value!=='');
             if(!hasDose){ err.innerText='Indique pelo menos uma toma (ex: jejum, almoço, SOS).'; err.classList.remove('hidden'); return; }
             const zeroField=doseFieldIds.find(id=>{ const v=document.getElementById(id).value; return v!=='' && parseFloat(v)<=0; });
-            if(zeroField){ err.innerText='Não é possível indicar 0 (ou um valor negativo) comprimidos numa toma. Deixe o campo em branco se não houver toma nesse momento.'; err.classList.remove('hidden'); return; }
+            if(zeroField){ err.innerText='Uma toma não pode ser 0 nem negativa. Se não há toma a essa hora, deixe o campo em branco.'; err.classList.remove('hidden'); return; }
             err.classList.add('hidden');
             const a=e.apres[parseInt(doseSel.value,10)];
             const data={ key, dci:e.dci, comp:e.comp, nome:a[0], forma:a[1], doseTxt:a[2], put:a[5],
@@ -2419,6 +2446,7 @@
                 almoco:document.getElementById('doseAlmoco').value, lanche:document.getElementById('doseLanche').value,
                 jantar:document.getElementById('doseJantar').value, deitar:document.getElementById('doseDeitar').value,
                 sos:document.getElementById('doseSos').value,
+                freq: medFreq({freq:document.getElementById('formFreq').value}),
                 notes: document.getElementById('formMedNotes').value.trim() };
             if(editingMedId!=null){
                 const m=medications.find(x=>x.id===editingMedId);
@@ -2488,13 +2516,13 @@
             const anterior = todas.find(x=>x.id===currentGuideListId);
             if(!anterior){ alert('Guia não encontrada na lista deste dispositivo.'); return; }
             const ok = await GuiaStore.guardar({ ...anterior, ...g, updatedAt: Date.now() });
-            if(!ok){ alert('Não foi possível guardar: o armazenamento do navegador está cheio. Exporte as guias e elimine as que já não precisa.'); return; }
+            if(!ok){ alert('Não foi possível guardar: já não há espaço para mais guias neste navegador. Exporte as guias e elimine as que já não usa.'); return; }
             alert(`Guia atualizada na sua lista. Código: ${guideCode}.`);
             CloudSync.syncNow();
         }
         function closeSaveListModal(){
             document.getElementById('saveListModal').classList.add('hidden');
-            alert(`Guia guardada. Código: ${guideCode} (${medications.length} medicamento(s)).\nLink: ${buildGuideLink(guideCode)}`);
+            alert(`Guia guardada. Código: ${guideCode} (${medications.length} medicamento(s)).\nEndereço da guia: ${buildGuideLink(guideCode)}`);
         }
         /* ===== Código/Link da guia, pesquisa e nova guia ===== */
         // O link de uma guia é o endereço da página com ?guia=CÓDIGO. Funciona em qualquer
@@ -2518,7 +2546,7 @@
             const linkEl=document.getElementById('guideLinkDisplay'), newGuideBtn=document.getElementById('newGuideBtn');
             if(guideCode){
                 const link=buildGuideLink(guideCode);
-                linkEl.innerHTML=`Link: <span class="underline">${escapeHtml(link)}</span> <button type="button" onclick="copyGuideLink()" class="ml-1 text-orange-primary hover:underline">copiar</button>`;
+                linkEl.innerHTML=`Endereço: <span class="underline">${escapeHtml(link)}</span> <button type="button" onclick="copyGuideLink()" class="ml-1 text-orange-primary hover:underline">copiar</button>`;
                 linkEl.classList.remove('hidden');
                 newGuideBtn.classList.remove('hidden');
             } else {
@@ -2530,18 +2558,18 @@
             if(!guideCode) return;
             const link=buildGuideLink(guideCode);
             if(navigator.clipboard && navigator.clipboard.writeText){
-                navigator.clipboard.writeText(link).then(()=>alert('Link copiado:\n'+link)).catch(()=>alert('Link:\n'+link));
-            } else { alert('Link:\n'+link); }
+                navigator.clipboard.writeText(link).then(()=>alert('Endereço copiado:\n'+link)).catch(()=>alert('Endereço da guia:\n'+link));
+            } else { alert('Endereço da guia:\n'+link); }
         }
         async function searchGuideByCode(){
             const raw=(document.getElementById('guideSearch').value||'').trim().toUpperCase();
             if(!raw) return;
-            if(guideCode && guideCode.toUpperCase()===raw){ alert('Esta é a guia atualmente aberta.'); return; }
+            if(guideCode && guideCode.toUpperCase()===raw){ alert('Essa guia já está aberta.'); return; }
             // procura nas guias guardadas neste dispositivo
             const todas = await GuiaStore.listar();
             const found = todas.find(g=>(g.code||'').toUpperCase()===raw);
             if(found){ loadGuideIntoTable(found); document.getElementById('guideSearch').value=''; return; }
-            alert('Guia não encontrada nas guias guardadas neste dispositivo. Se a guardou noutro computador ou noutro navegador, importe primeiro o ficheiro de guias.');
+            alert('Guia não encontrada neste dispositivo. Se a guardou noutro computador ou noutro navegador, traga-a primeiro com «Importar», na Lista de Guias.');
         }
         function startNewGuide(){
             if(document.getElementById('addItemContainer') && !document.getElementById('addItemContainer').classList.contains('hidden')) hideAddForm();
@@ -2573,7 +2601,8 @@
                 meds: medications.map(m => ({
                     key:m.key, dci:m.dci, comp:m.comp, nome:m.nome, forma:m.forma, doseTxt:m.doseTxt, put:m.put,
                     jejum:m.jejum, peqAlmoco:m.peqAlmoco, almoco:m.almoco, lanche:m.lanche, jantar:m.jantar,
-                    deitar:m.deitar, sos:m.sos, notes:m.notes||''
+                    deitar:m.deitar, sos:m.sos, notes:m.notes||'',
+                    ...(medFreq(m) ? {freq:medFreq(m)} : {})   // só nos não diários: as guias diárias ficam como antes
                 }))
             };
         }
@@ -2586,13 +2615,13 @@
             const rec = { id, createdAt: Date.now(), updatedAt: Date.now(), nome, ...g };
             const ok = await GuiaStore.guardar(rec);
             if(!ok){
-                alert('Não foi possível guardar: o armazenamento do navegador está cheio. Exporte as guias e elimine as que já não precisa.');
+                alert('Não foi possível guardar: já não há espaço para mais guias neste navegador. Exporte as guias e elimine as que já não usa.');
                 return;
             }
             currentGuideListId = id;
             document.getElementById('patientModal').classList.add('hidden');
             const label = nome || 'sem nome';
-            const aviso = GuiaStore.persistente ? '' : '\n\nATENÇÃO: este navegador não permite guardar de forma permanente — a guia perde-se ao fechar. Exporte-a agora.';
+            const aviso = GuiaStore.persistente ? '' : '\n\nEste navegador não guarda nada depois de fechado: a guia perde-se. Exporte-a agora, na Lista de Guias.';
             alert(`Guia guardada na sua lista (${label}). Código: ${guideCode}.${aviso}`);
             CloudSync.syncNow();
         }
@@ -2626,7 +2655,7 @@
             };
             let estadoLinha='';
             if(CloudSync.aSincronizar) estadoLinha='<div class="text-[10px] text-gray-400 mt-1">A sincronizar…</div>';
-            else if(CloudSync.erro) estadoLinha=`<div class="text-[10px] text-red-500 mt-1">Falha na última sincronização: ${escapeHtml(CloudSync.erro)}. As guias continuam disponíveis neste dispositivo.</div>`;
+            else if(CloudSync.erro) estadoLinha=`<div class="text-[10px] text-red-500 mt-1">Não foi possível sincronizar: ${escapeHtml(CloudSync.erro)}. As guias continuam neste dispositivo.</div>`;
             else if(CloudSync.ultimaSinc) estadoLinha=`<div class="text-[10px] text-emerald-600 mt-1">Sincronizado às ${new Date(CloudSync.ultimaSinc).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})}</div>`;
             // «Lembrar-me neste computador»: escolhe-se antes de entrar (com a sessão aberta fica só à vista)
             const ligado = CloudSync.ligado;
@@ -2697,8 +2726,8 @@
             const nota=document.getElementById('guidesStorageNote');
             if(nota){
                 nota.innerHTML = GuiaStore.persistente
-                    ? 'Guardadas neste dispositivo. Exporte com regularidade — é a sua única cópia de segurança.'
-                    : '<strong class="text-red-600">Este navegador não permite guardar de forma permanente: as guias perdem-se ao fechar. Exporte antes de sair.</strong>';
+                    ? 'Guardadas neste dispositivo. Carregue em «Exportar» de vez em quando, para ter uma cópia de segurança.'
+                    : '<strong class="text-red-600">Este navegador não guarda nada depois de fechado: as guias perdem-se. Carregue em «Exportar» antes de sair.</strong>';
             }
             loading.classList.add('hidden');
             if(!guides.length){ empty.classList.remove('hidden'); return; }
@@ -2737,13 +2766,13 @@
             updateGuideHeaderUI();
             renderTable();
             showView('guideContentView');
-            alert(`Guia "${g.nome || g.patientName || 'sem nome'}" carregada.`);
+            alert(`Guia «${g.nome || g.patientName || 'sem nome'}» aberta.`);
         }
 
         async function deleteGuide(g){
             const pergunta = CloudSync.ligado
-                ? 'Eliminar esta guia deste dispositivo e da nuvem?\n\nSe não tiver uma exportação, não há como a recuperar.'
-                : 'Eliminar esta guia deste dispositivo?\n\nSe não tiver uma exportação, não há como a recuperar.';
+                ? 'Eliminar esta guia deste dispositivo e da nuvem?\n\nNão se pode desfazer. Só a recupera se a tiver exportado antes.'
+                : 'Eliminar esta guia deste dispositivo?\n\nNão se pode desfazer. Só a recupera se a tiver exportado antes.';
             if(!confirm(pergunta)) return;
             await GuiaStore.eliminar(g.id);
             CloudSync.marcarApagada(g.id);
@@ -2771,7 +2800,7 @@
             a.download = `pempal-guias-${new Date().toISOString().slice(0,10)}.json`;
             document.body.appendChild(a); a.click(); a.remove();
             setTimeout(()=>URL.revokeObjectURL(url), 2000);
-            alert(`${guides.length} guia(s) exportada(s).\n\nO ficheiro contém dados de saúde: guarde-o em local cifrado e não o envie por email não seguro.`);
+            alert(`${guides.length} guia(s) exportada(s).\n\nO ficheiro tem dados de saúde: guarde-o num sítio protegido com palavra-passe e não o envie por email.`);
         }
 
         function triggerGuidesImport(){ document.getElementById('guidesImportInput').click(); }
@@ -2782,9 +2811,9 @@
             if(!file) return;
             let doc;
             try{ doc = JSON.parse(await file.text()); }
-            catch(e){ alert('Ficheiro inválido: não é um ficheiro de guias do PEMPal.'); return; }
+            catch(e){ alert('Este ficheiro não é de guias do PEMPal. Escolha o ficheiro que guardou com «Exportar» (pempal-guias-….json).'); return; }
             if(!doc || doc.formato!=='pempal-guias' || !Array.isArray(doc.guias)){
-                alert('Ficheiro inválido: não é um ficheiro de guias do PEMPal.'); return;
+                alert('Este ficheiro não é de guias do PEMPal. Escolha o ficheiro que guardou com «Exportar» (pempal-guias-….json).'); return;
             }
             const existentes = await GuiaStore.listar();
             const porId = new Set(existentes.map(g=>g.id));
@@ -2795,7 +2824,7 @@
                 await GuiaStore.guardar({ ...g, updatedAt: g.updatedAt || g.createdAt || Date.now() });
                 novas++;
             }
-            alert(`${novas} guia(s) importada(s).` + (repetidas?` ${repetidas} já existia(m) e foram ignoradas.`:''));
+            alert(`${novas} guia(s) importada(s).` + (repetidas?` ${repetidas} já existia(m) e ficaram como estavam.`:''));
             openGuidesList();
             CloudSync.syncNow();
         }
@@ -3008,7 +3037,7 @@
             'mg g mcg ml ui x vez vezes um uma dois duas tres quatro meio meia gota gotas gts olho olhos mes semana id jj').split(' '));
         function parseMedItem(text){
             const p={raw:(text||'').trim(), name:'', doseNum:null, doseUnit:null, qty:1, qtyExplicit:false,
-                     slots:{}, freq:null, suggested:false, notes:'', doses:[], nums:[], periodico:false};
+                     slots:{}, freq:null, suggested:false, notes:'', doses:[], nums:[], periodico:false, periodo:''};
             // a marca entre parênteses retos («Brinzolamida, [Azopt], 10 mg/ml») não faz parte do nome
             let w=' '+normalizePt(p.raw).replace(/\[[^\]]*\]/g,' ').replace(/[()\[\]]/g,' ')+' ';
             const strip=re=>{ const m=w.match(re); if(m){ w=w.replace(m[0],' '); return m; } return null; };
@@ -3024,16 +3053,21 @@
                 p.doses.push({num:parseFloat(numTxt), unit:u, txt:doseNorm(numTxt+u+den)});
             }
             if(p.doses.length){ p.doseNum=p.doses[0].num; p.doseUnit=p.doses[0].unit; }
-            // 2) tomas que não são diárias e sítio de aplicação: a guia só tem as tomas do dia,
-            //    por isso ficam escritas nas notas do fármaco
+            // 2) tomas que não são diárias e sítio de aplicação
             const notas=[]; const nota=t=>{ if(!notas.includes(t)) notas.push(t); };
+            // 1x por semana, por mês ou por ano vai para o campo próprio (p.periodo → «freq» da guia);
+            // o resto (2x por semana, quinzenal, dias alternados…) fica nas notas
+            const periodo=(tipo,texto)=>{ p.periodico=true;
+                if(!p.periodo) p.periodo=tipo; else if(p.periodo!==tipo) nota(texto); };
             while((m=strip(/(?:(?:^|\s)(\d+|uma|duas|tres)\s*(?:x|vez(?:es)?)\s*)?(?:\bpor|\ba cada|\bcada|\/)\s*(semana|mes|quinzena|ano)\b/))){
                 const n=m[1]?numeroDe(m[1]):1;
-                nota(m[2]==='quinzena' ? 'de 15 em 15 dias' : `${n}x por ${({semana:'semana',mes:'mês',ano:'ano'})[m[2]]}`);
-                p.periodico=true;
+                const texto=m[2]==='quinzena' ? 'de 15 em 15 dias' : `${n}x por ${({semana:'semana',mes:'mês',ano:'ano'})[m[2]]}`;
+                if(n===1 && m[2]!=='quinzena') periodo(({semana:'semanal',mes:'mensal',ano:'anual'})[m[2]], texto);
+                else { nota(texto); p.periodico=true; }
             }
-            if(strip(/\b(?:semanalmente|semanal)\b/)){ nota('1x por semana'); p.periodico=true; }
-            if(strip(/\b(?:mensalmente|mensal)\b/)){ nota('1x por mês'); p.periodico=true; }
+            if(strip(/\b(?:semanalmente|semanal)\b/)) periodo('semanal','1x por semana');
+            if(strip(/\b(?:mensalmente|mensal)\b/)) periodo('mensal','1x por mês');
+            if(strip(/\b(?:anualmente|anual)\b/)) periodo('anual','1x por ano');
             if(strip(/\b(?:quinzenalmente|quinzenal)\b/)){ nota('de 15 em 15 dias'); p.periodico=true; }
             if(strip(/\b(?:em\s+)?dias\s+alternados\b/) || strip(/\bdia sim,?\s*dia nao\b/)){ nota('em dias alternados'); p.periodico=true; }
             if((m=strip(/\bde (\d+) em \1 (dias|semanas|meses)\b/))){ nota(`de ${m[1]} em ${m[1]} ${m[2]}`); p.periodico=true; }
@@ -3205,6 +3239,7 @@
                 if(SLOT_IDS.some(s=>q.slots[s])) return;
                 SLOT_IDS.forEach(s=>{ if(ult.slots[s]) q.slots[s]=ult.slots[s]; });
                 q.freq=ult.freq; q.suggested=q.suggested||ult.suggested;
+                if(!q.periodo) q.periodo=ult.periodo;
                 if(!q.notes) q.notes=ult.notes;
             });
             return its;
@@ -3897,10 +3932,10 @@
                 console.error(e);
                 closeOcrProgress();
                 const msg = e && e.message==='motor-indisponivel'
-                    ? 'O motor de reconhecimento de texto não está disponível. Verifique a ligação à Internet e recarregue a página.'
+                    ? 'Não foi possível preparar a leitura da fotografia. Veja se tem internet e abra a página de novo.'
                     : (e && e.message==='imagem-invalida'
                         ? 'Não foi possível abrir a imagem. Tente outro formato (JPG ou PNG).'
-                        : 'Não foi possível analisar a fotografia. Na primeira utilização é necessária ligação à Internet para descarregar o motor de reconhecimento em português.');
+                        : 'Não foi possível ler a fotografia. Da primeira vez é preciso ter internet. Tente outra vez.');
                 alert(msg);
                 return;
             }
@@ -3919,7 +3954,7 @@
             if(listPending.length){ showListReview(true); }
             else {
                 openListInputWithText(allText,
-                    'Não foi reconhecido nenhum medicamento na fotografia. Corrija ou escreva aqui os fármacos e volte a analisar. Sugestões: aproxime-se da caixa, evite reflexos e fotografe a face onde está o nome da substância ativa.');
+                    'Não foi reconhecido nenhum medicamento na fotografia. Escreva ou corrija os fármacos aqui e carregue em «Analisar lista». Noutra fotografia: mais perto da caixa, sem reflexos, do lado com o nome da substância.');
             }
         }
 
@@ -3944,7 +3979,7 @@
                                    class="flex-1 min-w-0 border-b border-gray-300 py-1 text-sm bg-transparent outline-none focus:border-orange-500">
                             <button onclick="listRetryName(${i})" class="px-3 py-1 rounded bg-gray-800 text-white text-[11px] font-bold uppercase">Procurar</button>
                         </div>
-                        <p id="lpNameErr_${i}" class="hidden text-[11px] text-red-600 mt-1">Continua sem corresponder a nenhum medicamento comercializado.</p>`;
+                        <p id="lpNameErr_${i}" class="hidden text-[11px] text-red-600 mt-1">Não corresponde a nenhum medicamento à venda. Experimente outro nome.</p>`;
                     box.appendChild(card);
                     return;
                 }
@@ -3968,6 +4003,12 @@
                         <label class="text-[10px] font-bold text-gray-400 uppercase">Dose</label>
                         <select id="lpDose_${i}" onchange="listSetDose(${i}, this.value)" class="border-b border-gray-300 py-1 text-sm bg-transparent outline-none focus:border-orange-500">${doseOpts}</select>
                         <span id="lpDoseWarn_${i}" class="text-[10px] text-orange-600 font-bold ${p.apresIdx!=null?'hidden':''}">em falta</span>
+                    </div>
+                    <div class="mt-2 flex items-center gap-2">
+                        <label for="lpFreq_${i}" class="text-[10px] font-bold text-gray-400 uppercase">Frequência</label>
+                        <select id="lpFreq_${i}" onchange="listSetFreq(${i}, this.value)" class="border-b border-gray-300 py-1 text-sm bg-transparent outline-none focus:border-orange-500">${
+                            [['','Diária'],['semanal','Semanal (1x por semana)'],['mensal','Mensal (1x por mês)'],['anual','Anual (1x por ano)']]
+                            .map(([v,t])=>`<option value="${v}" ${v===(p.periodo||'')?'selected':''}>${t}</option>`).join('')}</select>
                     </div>
                     <div class="mt-2 grid grid-cols-7 gap-1">
                         ${SLOT_IDS.map(s=>`<input type="number" min="0.25" step="0.25" placeholder="${SLOT_SHORT[s]}" value="${p.slots[s]||''}"
@@ -4001,7 +4042,7 @@
                 status.innerText=`${ok} fármaco(s) prontos a adicionar.`;
             } else {
                 status.className='text-[11px] mt-3 text-orange-700 font-semibold';
-                status.innerText=`${pend} fármaco(s) por completar (dose e/ou tomas). Só entram na guia depois de preenchidos — em alternativa, remova-os com o ✕.`;
+                status.innerText=`${pend} fármaco(s) por completar: falta a dose ou as tomas. Preencha-os ou tire-os com o ✕.`;
             }
             btn.disabled = (ok===0 || pend>0);
             btn.classList.toggle('opacity-40', btn.disabled);
@@ -4023,6 +4064,7 @@
             updateListStatus();
         }
         function listSetNotes(i,val){ if(listPending[i]) listPending[i].notes=val; }
+        function listSetFreq(i,val){ if(listPending[i]) listPending[i].periodo=medFreq({freq:val}); }
         function listRemove(i){ listPending.splice(i,1); renderListReview(); }
         function listRetryName(i){
             const p=listPending[i]; if(!p) return;
@@ -4043,7 +4085,7 @@
                     nome:a[0], forma:a[1], doseTxt:a[2], put:a[5],
                     jejum:p.slots.jejum||'', peqAlmoco:p.slots.peqAlmoco||'', almoco:p.slots.almoco||'',
                     lanche:p.slots.lanche||'', jantar:p.slots.jantar||'', deitar:p.slots.deitar||'',
-                    sos:p.slots.sos||'', notes:(p.notes||'').trim() });
+                    sos:p.slots.sos||'', freq:medFreq({freq:p.periodo}), notes:(p.notes||'').trim() });
             });
             const n=ready.length;
             closeListModal();
@@ -4500,7 +4542,10 @@
         function tomasPorExtenso(m){
             const onde=[['jejum','em jejum'],['peqAlmoco','ao pequeno-almoço'],['almoco','ao almoço'],['lanche','ao lanche'],
                         ['jantar','ao jantar'],['deitar','ao deitar'],['sos','em SOS']];
-            return onde.filter(([k])=>String(m[k]||'').trim()).map(([k,t])=>`${String(m[k]).trim()} ${t}`).join(', ');
+            const tomas=onde.filter(([k])=>String(m[k]||'').trim()).map(([k,t])=>`${String(m[k]).trim()} ${t}`);
+            const f=medFreqTexto(m);   // «1 ao pequeno-almoço, 1x por semana»
+            if(f) tomas.push(f);
+            return tomas.join(', ');
         }
         function listaParaAPem(){
             const limpo=(v,n)=>String(v||'').replace(/\s+/g,' ').trim().slice(0,n);
@@ -4987,7 +5032,7 @@
         }
 
         function clearClinicalData(){
-            if(!confirm('Apagar os dados clínicos associados a esta guia?')) return;
+            if(!confirm('Apagar os dados clínicos desta guia?')) return;
             clinicalData=null;
             closeClinicalModal();
             if(lastAnalysisState) rerunAnalysisAfterFix();
@@ -5479,7 +5524,7 @@
 
                 // F4: dose de ferro elementar. Sulfato ferroso ≈ 20% de ferro elementar.
                 medications.filter(m=>((m.comp&&m.comp.length)?m.comp:[m.key]).some(c=>new Set(DRUG_CLASSES['Ferro oral']||[]).has(c)))
-                    .forEach(m=>{ const mm=(m.doseTxt||'').match(/(\d+([.,]\d+)?)\s*mg/i); if(!mm) return;
+                    .forEach(m=>{ const mm=(m.doseTxt||'').match(/(\d+([.,]\d+)?)\s*mg/i); if(!mm || medFreq(m)) return;   // não diário: não é dose do dia
                         const sal=parseFloat(mm[1].replace(',','.'));
                         const tomas=['jejum','peqAlmoco','almoco','lanche','jantar','deitar'].filter(f=>m[f]).length||1;
                         if(sal*tomas>1000) push('low','STOPP F4 — Ferro oral em dose elevada',
@@ -5812,7 +5857,7 @@
             medications.forEach(m=>{ if(idSet.has(m.id) && m.key!==comboKey) removedByAnalysis.add(m.key); });
             const newMed = { id:nextMedId++, key:comboKey, dci:e.dci, comp:e.comp, nome:a[0], forma:a[1], doseTxt:a[2], put:a[5],
                 jejum:template.jejum||'', peqAlmoco:template.peqAlmoco||'', almoco:template.almoco||'', lanche:template.lanche||'',
-                jantar:template.jantar||'', deitar:template.deitar||'', sos:template.sos||'', notes:'' };
+                jantar:template.jantar||'', deitar:template.deitar||'', sos:template.sos||'', freq:medFreq(template), notes:'' };
             medications = medications.filter(m=>!idSet.has(m.id));
             medications.push(newMed);
             removedByAnalysis.delete(comboKey);
@@ -5826,7 +5871,7 @@
             const template = medications.find(m=>idSet.has(m.id)) || {};
             const newMed = { id:nextMedId++, key:comboKey, dci:e.dci, comp:e.comp, nome:a[0], forma:a[1], doseTxt:a[2], put:a[5],
                 jejum:template.jejum||'', peqAlmoco:template.peqAlmoco||'', almoco:template.almoco||'', lanche:template.lanche||'',
-                jantar:template.jantar||'', deitar:template.deitar||'', sos:template.sos||'', notes:'' };
+                jantar:template.jantar||'', deitar:template.deitar||'', sos:template.sos||'', freq:medFreq(template), notes:'' };
             medications = medications.filter(m=>!idSet.has(m.id));
             medications.push(newMed);
             rerunAnalysisAfterFix();
@@ -5851,7 +5896,7 @@
                 }) || fallback;
                 newMeds.push({ id:nextMedId++, key:k, dci:e.dci, comp:e.comp, nome:a[0], forma:a[1], doseTxt:a[2], put:a[5],
                     jejum:template.jejum||'', peqAlmoco:template.peqAlmoco||'', almoco:template.almoco||'', lanche:template.lanche||'',
-                    jantar:template.jantar||'', deitar:template.deitar||'', sos:template.sos||'', notes:'' });
+                    jantar:template.jantar||'', deitar:template.deitar||'', sos:template.sos||'', freq:medFreq(template), notes:'' });
             });
             medications = medications.filter(m=>!idSet.has(m.id));
             medications.push(...newMeds);
@@ -5885,7 +5930,7 @@
                 stopp: document.getElementById('optStopp').checked,
             };
             document.getElementById('optionsModal').classList.add('hidden');
-            if(!opts.dup && !opts.dose && !opts.inter && !opts.price && !opts.combo && !opts.stopp){ alert('Selecione pelo menos uma opção de análise.'); document.getElementById('optionsModal').classList.remove('hidden'); return; }
+            if(!opts.dup && !opts.dose && !opts.inter && !opts.price && !opts.combo && !opts.stopp){ alert('Marque pelo menos uma análise.'); document.getElementById('optionsModal').classList.remove('hidden'); return; }
             pendingAnalysisOptions = opts;
             removedByAnalysis = new Set(); // nova análise: recomeçar sem exclusões
             activeAnalysisCat = null;
@@ -6077,8 +6122,10 @@
                     if(idade!=null ? idade>=desde : (idoso && desde<=65)) return {mg, desde};
                     return null; };
                 const porComp=new Map(); // substância -> {mg, partes:[{m,un}], sos}
+                const naoDiarios=[];     // semanais, mensais e anuais: não entram na soma do dia
                 medications.forEach(m=>{
                     const comp=(m.comp&&m.comp.length)?m.comp:[m.key];
+                    if(medFreq(m)){ if(comp.some(c=>DOSE_MAX_DIA[c])) naoDiarios.push(m); return; }
                     const doses=String(m.doseTxt||'').split(/\s*\+\s*/);
                     const un=unidadesPorDia(m);
                     comp.forEach((c,i)=>{
@@ -6116,6 +6163,9 @@
                         items.push({cat:'dose', sev:'ok', title:'Sem doses máximas a verificar',
                             text:'Nenhum fármaco desta guia tem dose máxima registada no PEMPal, ou não tem tomas diárias preenchidas. A verificação abrange os fármacos de uso mais comum nos cuidados de saúde primários.'});
                 }
+                if(naoDiarios.length)
+                    items.push({cat:'dose', sev:'info', title:'Tomas que não são diárias',
+                        text:`${joinPt(naoDiarios.map(m=>`${medEntryLabel(m)} (${medFreqTexto(m)})`))}: não entra${naoDiarios.length>1?'m':''} na soma diária.`});
             }
 
             // 3. Interações (entre todos os componentes) — base "InteraçõesNovo" (Major/Moderada/Minor)
