@@ -707,6 +707,10 @@
                     <input type="checkbox" id="optDup" checked class="mt-0.5 w-4 h-4 accent-[#c65b27]">
                     <span><span class="font-semibold text-gray-800">Duplicados</span><br><span class="text-xs text-gray-500">Substâncias ou classes terapêuticas repetidas na guia.</span></span>
                 </label>
+                <label id="rowDose" class="flex items-start gap-3 cursor-pointer">
+                    <input type="checkbox" id="optDose" checked class="mt-0.5 w-4 h-4 accent-[#c65b27]">
+                    <span><span class="font-semibold text-gray-800">Doses máximas</span><br><span class="text-xs text-gray-500">Soma as tomas de cada fármaco num dia e compara com a dose máxima recomendada no adulto.</span></span>
+                </label>
                 <label id="rowInter" class="flex items-start gap-3 cursor-pointer">
                     <input type="checkbox" id="optInter" checked class="mt-0.5 w-4 h-4 accent-[#c65b27]">
                     <span><span class="font-semibold text-gray-800">Interações medicamentosas</span><br><span class="text-xs text-gray-500">Interações conhecidas entre os fármacos da guia.</span></span>
@@ -1987,7 +1991,7 @@
             { aud:'geral', q:'Posso trazer para o PEMPal a medicação habitual que o utente tem na PEM?',
               a:'Sim, com o Ajudante PEM do <a href="https://mgfmais.pt/" target="_blank" rel="noopener" class="underline">MGF+</a>, um programa para Windows: com o utente aberto na PEM, <em>Atualizar medicação crónica</em> lê a Medicação Habitual e abre-a numa guia do PEMPal, pelo código da guia. Vêm só os medicamentos, sem o nome nem o número do utente, e passam pelo mesmo ecrã de revisão. O Ajudante PEM só lê a PEM: não muda lá nada.' },
             { aud:'medico', q:'O que faz o botão "Analisar Guia"?',
-              a:'Corre uma verificação automática sobre os fármacos da guia, organizada em separadores: <strong>Duplicados</strong> (substâncias ou classes terapêuticas repetidas), <strong>Interações</strong> medicamentosas entre os fármacos da guia, <strong>Preços</strong> (alternativas mais baratas dentro da mesma classe terapêutica), <strong>Associações</strong> (associações em dose fixa disponíveis, mais baratas ou mais caras do que os fármacos separados) e <strong>STOPP/START</strong> (critérios de prescrição em idosos, aplicável apenas a utentes com 65 anos ou mais).' },
+              a:'Corre uma verificação automática sobre os fármacos da guia, organizada em separadores: <strong>Duplicados</strong> (substâncias ou classes terapêuticas repetidas), <strong>Doses máximas</strong> (soma as tomas diárias de cada substância, também dentro de associações, e avisa quando passam a dose máxima recomendada no adulto segundo o RCM; as tomas em SOS não entram na conta), <strong>Interações</strong> medicamentosas entre os fármacos da guia, <strong>Preços</strong> (alternativas mais baratas dentro da mesma classe terapêutica), <strong>Associações</strong> (associações em dose fixa disponíveis, mais baratas ou mais caras do que os fármacos separados) e <strong>STOPP/START</strong> (critérios de prescrição em idosos, aplicável apenas a utentes com 65 anos ou mais).' },
               /* mantido para consistência de índice; ver nota abaixo sobre o botão "Trocar" */
             { aud:'medico', q:'O que significam os botões "Trocar" e "Remover" nos resultados da análise?',
               a:'Nos alertas de duplicados e interações, "Remover" elimina da guia o fármaco indicado (mostra sempre a substância — DCI — e a dose, nunca a marca comercial, para evitar confusão entre genéricos). Em preços e associações, "Trocar" substitui o fármaco atual pela alternativa escolhida, mantendo os horários de toma já definidos. Se o fármaco estiver prescrito dentro de uma associação, a troca substitui o produto inteiro — e só se propõem alternativas que mantêm o(s) acompanhante(s) na mesma dose. Quando a troca <strong>acrescenta</strong> um fármaco à guia, o botão di-lo (por exemplo, "Trocar (+ Ezetimiba)"): isso só acontece nas estatinas, onde passar a estatina + ezetimiba é uma intensificação terapêutica corrente.' },
@@ -2057,6 +2061,19 @@
             if(comp.some(cKey=>cKey.startsWith(nq))) return true;
             return apres.some(a=>normalizePt(a[0]).startsWith(nq));
         }
+        // Grau de semelhança de uma sugestão (menor = aparece antes). Ao escrever "parace"
+        // tem de vir primeiro o Paracetamol, e não "Ácido acetilsalicílico + Paracetamol"
+        // só porque o "a" vem antes no alfabeto:
+        //   0 nome igual ao escrito · 1 substância isolada que começa assim ·
+        //   2 associação cujo PRIMEIRO fármaco começa assim · 3 marca que começa assim ·
+        //   4 associação em que o fármaco aparece mais à frente.
+        function medMatchRank(nq, m){
+            const [key,dci,comp,apres]=m;
+            if(key===nq) return 0;
+            if(key.startsWith(nq)) return (comp && comp.length>1) ? 2 : 1;
+            if(apres.some(a=>normalizePt(a[0]).startsWith(nq))) return 3;
+            return 4;
+        }
         // Distância de edição simples (Levenshtein), usada só para strings curtas (1ª palavra da marca vs DCI).
         function editDistance(a,b){
             const m=a.length,n=b.length;
@@ -2106,7 +2123,13 @@
             info.innerText='';
             box.innerHTML=''; box.classList.add('hidden');
             if(!nq) return;
-            const matches=MEDS.filter(m=>medMatchesPrefix(nq,m)).slice(0,20);
+            // O que mais se parece com o que foi escrito vem primeiro (ver medMatchRank);
+            // dentro do mesmo grau mantém-se a ordem alfabética da base.
+            const matches=MEDS.map((m,i)=>({m,i}))
+                .filter(x=>medMatchesPrefix(nq,x.m))
+                .map(x=>({...x, r:medMatchRank(nq,x.m)}))
+                .sort((a,b)=>a.r-b.r || a.i-b.i)
+                .slice(0,20).map(x=>x.m);
             if(!matches.length) return;
             const f=document.createDocumentFragment();
             matches.forEach(m=>{
@@ -5546,11 +5569,11 @@
         }
         // Todas as análises estão disponíveis para toda a gente.
         function configureOptionsModalForAuth(){
-            ['optDup','optInter','optPrice','optCombo','optStopp'].forEach(id=>{
+            ['optDup','optDose','optInter','optPrice','optCombo','optStopp'].forEach(id=>{
                 const c=document.getElementById(id);
                 if(c){ c.disabled=false; c.checked=true; }
             });
-            ['rowInter','rowPrice','rowCombo','rowStopp'].forEach(id=>{
+            ['rowDose','rowInter','rowPrice','rowCombo','rowStopp'].forEach(id=>{
                 const r=document.getElementById(id);
                 if(r) r.classList.remove('opacity-40','pointer-events-none');
             });
@@ -5559,13 +5582,14 @@
         function confirmAnalysisOptions(){
             const opts = {
                 dup: document.getElementById('optDup').checked,
+                dose: document.getElementById('optDose').checked,
                 inter: document.getElementById('optInter').checked,
                 price: document.getElementById('optPrice').checked,
                 combo: document.getElementById('optCombo').checked,
                 stopp: document.getElementById('optStopp').checked,
             };
             document.getElementById('optionsModal').classList.add('hidden');
-            if(!opts.dup && !opts.inter && !opts.price && !opts.combo && !opts.stopp){ alert('Selecione pelo menos uma opção de análise.'); document.getElementById('optionsModal').classList.remove('hidden'); return; }
+            if(!opts.dup && !opts.dose && !opts.inter && !opts.price && !opts.combo && !opts.stopp){ alert('Selecione pelo menos uma opção de análise.'); document.getElementById('optionsModal').classList.remove('hidden'); return; }
             pendingAnalysisOptions = opts;
             removedByAnalysis = new Set(); // nova análise: recomeçar sem exclusões
             activeAnalysisCat = null;
@@ -5577,9 +5601,59 @@
             else { runAnalysis(false, opts); }
         }
 
+        /* ===== Dose máxima diária (adultos) =====
+         * mg por dia, via oral, segundo o RCM de cada substância (Infarmed/EMA). Só entram
+         * fármacos com um máximo claro e único no adulto; ficam de fora os que dependem do
+         * peso, da indicação ou da formulação (varfarina, furosemida, gliclazida, corticoides…).
+         * Quando a indicação muda o máximo, usa-se o mais alto, para não dar falsos alarmes
+         * (ex.: losartan 150 mg na insuficiência cardíaca, rivaroxabano 30 mg nas 3 primeiras
+         * semanas da trombose venosa). */
+        const DOSE_MAX_DIA = {
+            // analgésicos e anti-inflamatórios
+            'paracetamol':4000, 'ibuprofeno':2400, 'diclofenac':150, 'naproxeno':1000, 'aceclofenac':200,
+            'nimesulida':200, 'celecoxib':400, 'etoricoxib':120, 'metamizol magnesico':4000, 'metamizol sodico':4000,
+            'tramadol':400, 'codeina':240, 'tapentadol':500, 'butilescopolamina':100,
+            // cardiovascular
+            'amlodipina':10, 'lisinopril':80, 'enalapril':40, 'ramipril':10, 'losartan':150, 'valsartan':320,
+            'candesartan':32, 'irbesartan':300, 'olmesartan medoxomilo':40, 'telmisartan':80, 'bisoprolol':20,
+            'nebivolol':10, 'ivabradina':15, 'sinvastatina':80, 'atorvastatina':80, 'rosuvastatina':40,
+            'pravastatina':40, 'ezetimiba':10, 'clopidogrel':75, 'apixabano':20, 'rivaroxabano':30,
+            'edoxabano':60, 'dabigatrano etexilato':300,
+            // diabetes
+            'metformina':3000, 'sitagliptina':100, 'vildagliptina':100, 'linagliptina':5, 'saxagliptina':5,
+            'dapagliflozina':10, 'empagliflozina':25, 'canagliflozina':300, 'glimepirida':6,
+            // psiquiatria e neurologia
+            'sertralina':200, 'escitalopram':20, 'citalopram':40, 'fluoxetina':60, 'paroxetina':60,
+            'venlafaxina':375, 'duloxetina':120, 'mirtazapina':45, 'quetiapina':800, 'zolpidem':10,
+            'hidroxizina':100, 'gabapentina':3600, 'pregabalina':600, 'levetiracetam':3000,
+            'donepezilo':10, 'memantina':20, 'rivastigmina':12,
+            // outros
+            'alopurinol':900, 'metoclopramida':30, 'domperidona':30, 'loperamida':16, 'montelucaste':10,
+            'tansulosina':0.4, 'finasterida':5, 'dutasterida':0.5, 'solifenacina':10, 'oxibutinina':20,
+            'mirabegrom':50
+        };
+        // Máximos mais baixos a partir dos 65 anos (RCM; prolongamento do QT).
+        const DOSE_MAX_IDOSO = { 'citalopram':20, 'escitalopram':10, 'hidroxizina':50 };
+        // mg de UMA unidade (comprimido, cápsula, saqueta, supositório) num texto de dose.
+        // Doses por volume ou por tempo ("100 mg/ml", "4,6 mg/24 h") não se podem contar
+        // em unidades por dia e devolvem null.
+        function mgPorUnidade(txt){
+            const s=String(txt||'').replace(/,/g,'.');
+            if(s.includes('/')) return null;
+            const m=s.match(/(\d+(?:\.\d+)?)\s*(mg|g|mcg|µg|microgramas?)(?![a-z])/i);
+            if(!m) return null;
+            const v=parseFloat(m[1]), u=m[2].toLowerCase();
+            return u==='mg' ? v : (u==='g' ? v*1000 : v/1000);
+        }
+        const SLOTS_DIA=['jejum','peqAlmoco','almoco','lanche','jantar','deitar'];
+        function qtdToma(v){ const n=parseFloat(String(v??'').replace(',','.')); return n>0 ? n : 0; }
+        // Unidades tomadas por dia nas tomas fixas (o SOS não entra: não se sabe quantas vezes).
+        function unidadesPorDia(m){ return SLOTS_DIA.reduce((s,k)=>s+qtdToma(m[k]),0); }
+        function fmtQtd(n){ return (Math.round(n*100)/100).toLocaleString('pt-PT'); }
+
         function runAnalysis(isElderly, opts){
             document.getElementById('ageModal').classList.add('hidden');
-            opts = opts || pendingAnalysisOptions || {dup:true,inter:true,price:true,combo:true,stopp:true};
+            opts = opts || pendingAnalysisOptions || {dup:true,dose:true,inter:true,price:true,combo:true,stopp:true};
             const items=[];
             // expandir cada medicamento nos seus componentes (para associações fixas)
             const compKeyToDci=new Map();
@@ -5684,6 +5758,54 @@
                         fix:{type:'removeChoice', options:ids.map(id=>{ const m=medications.find(x=>x.id===id); return {id,label:dupRemoveLabel(m, grp)}; })}}); } });
                 if(!items.some(i=>i.cat==='dup'))
                     items.push({cat:'dup',sev:'ok',title:'Sem duplicados identificados',text:'Não foram encontradas substâncias nem classes terapêuticas repetidas na guia.'});
+            }
+
+            // 2b. Dose máxima diária. Soma-se, para cada substância, o que entra por todas as
+            // linhas da guia — isolada e dentro de associações (Paracetamol + Tramadol conta
+            // para o paracetamol). As guias gravadas antes desta opção existir não a trazem
+            // nas opções, por isso só não se faz quando foi desmarcada.
+            if(opts.dose!==false){
+                const idoso = (clinicalData && clinicalData.idade!=null) ? clinicalData.idade>=65 : !!isElderly;
+                const porComp=new Map(); // substância -> {mg, partes:[{m,un}], sos}
+                medications.forEach(m=>{
+                    const comp=(m.comp&&m.comp.length)?m.comp:[m.key];
+                    const doses=String(m.doseTxt||'').split(/\s*\+\s*/);
+                    const un=unidadesPorDia(m);
+                    comp.forEach((c,i)=>{
+                        if(!DOSE_MAX_DIA[c]) return;
+                        if(!porComp.has(c)) porComp.set(c,{mg:0, partes:[], sos:false});
+                        const r=porComp.get(c);
+                        if(qtdToma(m.sos)>0) r.sos=true;
+                        const mgU = doses.length===comp.length ? mgPorUnidade(doses[i]) : null;
+                        if(!un || mgU==null) return;
+                        r.mg += un*mgU;
+                        r.partes.push({m, un});
+                    });
+                });
+                const verificados=[];
+                porComp.forEach((r,c)=>{
+                    if(!r.partes.length) return;
+                    verificados.push(prettyName(c));
+                    const maxIdoso = idoso ? DOSE_MAX_IDOSO[c] : null;
+                    const max = maxIdoso || DOSE_MAX_DIA[c];
+                    const total = Math.round(r.mg*1000)/1000;
+                    if(total <= max + 1e-6) return;
+                    const detalhe = r.partes.map(p=>`${fmtQtd(p.un)} × ${medEntryLabel(p.m)}`).join(' + ');
+                    const vezes = total/max;
+                    items.push({cat:'dose', sev:'high', title:`Dose máxima ultrapassada: ${prettyName(c)}`,
+                        text:`${detalhe} por dia = ${fmtMg(total)} de ${prettyName(c).toLowerCase()} por dia. `+
+                             `A dose máxima recomendada ${maxIdoso?'a partir dos 65 anos':'no adulto'} (RCM) é ${fmtMg(max)} por dia`+
+                             `${vezes>=1.5?` — cerca de ${fmtQtd(Math.round(vezes*10)/10)} vezes acima`:''}. Confirme a dose e as tomas.`+
+                             (r.sos?' As tomas em SOS não entram nesta conta.':'')});
+                });
+                if(!items.some(i=>i.cat==='dose')){
+                    if(verificados.length)
+                        items.push({cat:'dose', sev:'ok', title:'Doses dentro do máximo recomendado',
+                            text:`Verificada a dose diária de ${joinPt(verificados)}, somando as tomas de todas as linhas da guia (as tomas em SOS não entram na conta). Valores para adultos, segundo o RCM.`});
+                    else
+                        items.push({cat:'dose', sev:'ok', title:'Sem doses máximas a verificar',
+                            text:'Nenhum fármaco desta guia tem dose máxima registada no PEMPal, ou não tem tomas diárias preenchidas. A verificação abrange os fármacos de uso mais comum nos cuidados de saúde primários.'});
+                }
             }
 
             // 3. Interações (entre todos os componentes) — base "InteraçõesNovo" (Major/Moderada/Minor)
@@ -5920,6 +6042,7 @@
 
         const ANALYSIS_CATS = [
             ['dup','Duplicados'],   // corresponde ao critério STOPP A3 (duplicação de classe terapêutica)
+            ['dose','Doses máximas'],
             ['inter','Interações'],
             ['price','Equivalências'],
             ['combo','Associações'],

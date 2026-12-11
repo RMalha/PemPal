@@ -446,6 +446,59 @@ secao('19b. Gravidade das interações (DDInter, 14 grupos ATC)');
   t('menos de metade dos pares sem gravidade', P.filter((p) => p[2] === 3).length / P.length < 0.5);
 }
 
+secao('19b. Doses máximas diárias');
+{
+  SET('clinicalData', 'null');
+  const rc = doc.getElementById('resultsContent');
+  const opts = { dup: false, dose: true, inter: false, price: false, combo: false, stopp: false };
+  const add = (key, doseTxt, tomas) => {
+    const e = G('MEDS_BY_KEY').get(key);
+    const a = e.apres.find(x => x[2] === doseTxt) || e.apres[0];
+    G('medications').push(Object.assign({ id: G('medications').length + 1, key, dci: e.dci, comp: e.comp,
+      nome: a[0], forma: a[1], doseTxt: a[2], emb: a[3], pvp: a[4], pu: a[5],
+      jejum: '', peqAlmoco: '', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', notes: '' }, tomas));
+  };
+  const analisar = (o = opts) => { win.eval('pendingAnalysisOptions = ' + JSON.stringify(o)); win.runAnalysis(false, o); return rc.textContent; };
+  SET('medications', '[]'); add('paracetamol', '1000 mg', { peqAlmoco: '6', almoco: '6', jantar: '6' });
+  let txt = analisar();
+  t('18 × paracetamol 1000 mg dá alerta', /Dose máxima ultrapassada: Paracetamol/i.test(txt) && /4000 mg por dia/.test(txt));
+  t('o separador chama-se «Doses máximas»', [...rc.querySelectorAll('button')].some(b => /Doses máximas/.test(b.textContent)));
+  SET('medications', '[]'); add('paracetamol', '1000 mg', { peqAlmoco: '1', almoco: '1', jantar: '1' });
+  txt = analisar();
+  t('3 × paracetamol 1000 mg não dá alerta', !/ultrapassada/.test(txt) && /dentro do máximo/.test(txt));
+  // a soma faz-se entre linhas, também dentro de associações
+  add('tramadol + paracetamol', null, { peqAlmoco: '2', almoco: '2', jantar: '2', deitar: '2' });
+  const dAssoc = G('medications')[1].doseTxt;
+  txt = analisar();
+  t('paracetamol isolado + em associação somam (' + dAssoc + ')', /ultrapassada: Paracetamol/i.test(txt));
+  // as tomas em SOS não contam
+  SET('medications', '[]'); add('paracetamol', '1000 mg', { peqAlmoco: '1', sos: '8' });
+  t('o SOS não conta para a dose diária', !/ultrapassada/.test(analisar()));
+  // doses por ml não se contam em unidades
+  t('mg/ml não se conta por unidade', G('mgPorUnidade')('100 mg/ml') === null && G('mgPorUnidade')('0,4 mg') === 0.4 && G('mgPorUnidade')('1 g') === 1000);
+  // desmarcado, não aparece; guias antigas (sem a opção) fazem-no
+  SET('medications', '[]'); add('paracetamol', '1000 mg', { peqAlmoco: '6' });
+  t('desmarcado não analisa', !/Doses máximas/.test(analisar(Object.assign({}, opts, { dose: false, dup: true }))));
+  t('opções antigas sem «dose» analisam na mesma', /ultrapassada/.test(analisar({ dup: true, inter: false, price: false, combo: false, stopp: false })));
+  t('o quadro de opções tem «Doses máximas»', !!doc.getElementById('optDose'));
+}
+
+secao('19c. Pesquisa: a substância isolada vem primeiro');
+{
+  // o jsdom não tem innerText: as sugestões escrevem-no, por isso passa a textContent
+  if (!Object.getOwnPropertyDescriptor(win.HTMLElement.prototype, 'innerText'))
+    Object.defineProperty(win.HTMLElement.prototype, 'innerText', { configurable: true, get() { return this.textContent; }, set(v) { this.textContent = v; } });
+  const inp = doc.getElementById('formSubstancia'), box = doc.getElementById('substanciaSuggestions');
+  const procurar = (q) => { inp.value = q; win.onSubstanciaInput(); return [...box.children].map(d => d.textContent); };
+  let s = procurar('parace');
+  t('«parace» → Paracetamol primeiro (veio: ' + s[0] + ')', s[0] === 'Paracetamol');
+  t('«parace» → associações começadas por paracetamol antes de «Ácido acetilsalicílico + …»',
+    s.findIndex(x => /^Paracetamol \+/.test(x)) < s.findIndex(x => /^Ácido acetilsalicílico/.test(x)) || !s.some(x => /^Ácido acetilsalicílico/.test(x)));
+  s = procurar('ibupro');
+  t('«ibupro» → Ibuprofeno primeiro (veio: ' + s[0] + ')', s[0] === 'Ibuprofeno');
+  inp.value = ''; win.onSubstanciaInput();
+}
+
 secao('20. Endereço da página e link da guia');
 // Abre a página num endereço e devolve, ao fim de um instante, os avisos (alert) e o campo de pesquisa.
 const abrirEm = (url) => new Promise((resolve) => {
