@@ -20,10 +20,22 @@ secao('0. Nada vem de fora ao abrir (segurança e redes que bloqueiam CDNs)');
   t('estilo do Tailwind dentro do ficheiro', /<style id="estilo-tailwind">[^<]{10000,}<\/style>/.test(html));
   t('ícones dentro do ficheiro', /font-family:'Material Icons'[^<]*data:font\/woff2;base64,/.test(html));
   t('QR code dentro do ficheiro', /var QRCode=function/.test(head));
-  t('Tesseract em versão fixa, com SRI', /tesseract\.js@5\.\d+\.\d+\/dist/.test(html) && /TESSERACT_SRI='sha384-/.test(html) && !/tesseract\.js@5\//.test(html));
+  t('Tesseract em versão fixa, com SRI', /VENDOR_BASE\+'tesseract-5\.\d+\.\d+\/'/.test(html) && /TESSERACT_SRI='sha384-/.test(html));
+  t('nada vem do jsdelivr (código, motor e dicionários na pasta vendor/)', !/cdn\.jsdelivr\.net/.test(html) && /createWorker\('por',1,\{logger,\.\.\.TESSERACT_CAMINHOS\}\)/.test(html) && /createWorker\('eng',1,\{logger,\.\.\.TESSERACT_CAMINHOS\}\)/.test(html));
+  {
+    // Os ficheiros da pasta vendor/ existem e as impressões digitais do pempal.html são as deles.
+    const crypto = require('crypto');
+    const sri = (f) => 'sha384-' + crypto.createHash('sha384').update(fs.readFileSync(path.join(__dirname, 'vendor', f))).digest('base64');
+    const existe = (f) => fs.existsSync(path.join(__dirname, 'vendor', f));
+    t('vendor/: Tesseract com a impressão digital certa', existe('tesseract-5.1.1/tesseract.min.js') && html.includes("TESSERACT_SRI='" + sri('tesseract-5.1.1/tesseract.min.js') + "'"));
+    t('vendor/: MSAL com a impressão digital certa', existe('msal-browser-3.30.0/msal-browser.min.js') && html.includes("MSAL_SRI = '" + sri('msal-browser-3.30.0/msal-browser.min.js') + "'"));
+    t('vendor/: worker, motor e dicionários do Tesseract', ['tesseract-5.1.1/worker.min.js', 'tesseract-5.1.1/core/tesseract-core-simd-lstm.wasm.js', 'tesseract-5.1.1/core/tesseract-core-lstm.wasm.js', 'tesseract-5.1.1/lang/por.traineddata.gz', 'tesseract-5.1.1/lang/eng.traineddata.gz'].every(existe));
+  }
   t('MSAL com SRI', /MSAL_SRI = 'sha384-/.test(html) && /carregarScript\(MSAL_URL, MSAL_SRI\)/.test(html));
   const cab = fs.readFileSync(path.resolve(__dirname, '_headers'), 'utf8');
   t('_headers com CSP e frame-ancestors', /Content-Security-Policy:.*frame-ancestors 'none'/.test(cab));
+  t('_headers: CSP sem o jsdelivr e vendor/ legível pela cópia guardada', !/jsdelivr/.test(cab.match(/Content-Security-Policy:.*/)[0]) && /\/vendor\/\*\s+Access-Control-Allow-Origin: \*/.test(cab));
+  t('.assetsignore publica a pasta vendor/ e a privacidade', /!vendor\/\*\*/.test(fs.readFileSync(path.join(__dirname, '.assetsignore'), 'utf8')) && /!privacidade\.html/.test(fs.readFileSync(path.join(__dirname, '.assetsignore'), 'utf8')));
   t('_headers publicado (.assetsignore)', /^!_headers$/m.test(fs.readFileSync(path.resolve(__dirname, '.assetsignore'), 'utf8')));
 }
 
@@ -675,7 +687,7 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     t('OneDrive: ID preenchido e aceita contas pessoais e institucionais', /const MICROSOFT_CLIENT_ID = '[0-9a-f-]{36}'/.test(html) && /login\.microsoftonline\.com\/common'/.test(html));
     t('sincroniza sozinho: de 30 em 30 s e ao voltar à página', /setInterval\(sincronizarSeVisivel, 30000\)/.test(html) && /addEventListener\('visibilitychange', sincronizarSeVisivel\)/.test(html));
     t('só escreve na nuvem quando há mudanças', /if\(lido\[f\]===novo\) continue;/.test(html));
-    t('a biblioteca da Microsoft vem de um endereço que existe (jsDelivr)', /cdn\.jsdelivr\.net\/npm\/@azure\/msal-browser@3\./.test(html) && !/alcdn\.msauth\.net/.test(html));
+    t('a biblioteca da Microsoft vem da pasta vendor/ do próprio site', /MSAL_URL = VENDOR_BASE \+ 'msal-browser-3\.\d+\.\d+\//.test(html) && !/alcdn\.msauth\.net/.test(html));
   }
   secao('21. Lista recebida pela ligação (Ajudante PEM do MGF+)');
   {

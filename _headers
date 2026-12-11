@@ -1,14 +1,20 @@
 # Regras de segurança que a Cloudflare junta a cada página do PEMPal.
-# script-src: só os scripts do próprio PEMPal, os do jsdelivr (MSAL e Tesseract, em versões fixas e conferidas
-# pela impressão digital) e o início de sessão da Google. 'unsafe-inline' porque o PEMPal é um ficheiro único,
+# script-src: só os scripts do próprio PEMPal (incluindo a pasta vendor/: MSAL e Tesseract, em versões fixas e
+# conferidas pela impressão digital) e o início de sessão da Google, que a Google só deixa usar a partir do endereço dela. 'unsafe-inline' porque o PEMPal é um ficheiro único,
 # com o código lá dentro; 'wasm-unsafe-eval' para a leitura das caixas por fotografia (Tesseract).
 # A sincronização com o Google Drive e o OneDrive fala com vários endereços da Google e da Microsoft: por isso
 # não se limita aqui o connect-src (ver o README, «Segurança»).
 /*
-  Content-Security-Policy: script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://accounts.google.com/gsi/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Strict-Transport-Security: max-age=31536000
   Cross-Origin-Opener-Policy: same-origin-allow-popups
   Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), browsing-topics=()
+
+# A cópia do PEMPal guardada pela barra do MGF+ abre-se do disco e vai buscar a pasta vendor/ a este site:
+# é preciso deixar que outra origem a leia (são só bibliotecas públicas e dicionários, nada de dados).
+/vendor/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=604800

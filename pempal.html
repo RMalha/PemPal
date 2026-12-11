@@ -1274,6 +1274,10 @@
            Um fornecedor sem ID não aparece; sem nenhum, o botão «Entrar» e a caixa da
            Lista de Guias ficam escondidos e a aplicação funciona exatamente como sem isto.
         ================================================================================ */
+        // Bibliotecas de fora (MSAL, Tesseract e os dicionários) guardadas no próprio site, na pasta vendor/, em vez de
+        // vir do jsdelivr: o código que corre ao lado da PEM vem todo do mesmo sítio que o PEMPal. A cópia guardada pela
+        // barra do MGF+ abre-se do disco (file://) e não tem a pasta ao lado: vai buscá-la ao pempal.pages.dev.
+        const VENDOR_BASE = /^https?:$/.test(location.protocol) ? location.origin + '/vendor/' : 'https://pempal.pages.dev/vendor/';
         const GOOGLE_CLIENT_ID = '643789537571-p22k8sacag9j2u9g5ekb8v99vvanf2u9.apps.googleusercontent.com';     // Google Cloud Console → Credenciais → ID de cliente OAuth (Aplicação Web)
         const MICROSOFT_CLIENT_ID = '232d459e-5f2e-43ff-a1a6-5c0f0a7ec47d';  // Microsoft Entra ID → Registos de aplicações → ID da aplicação (cliente)
         const CLOUD_FILE_NAME = 'pempal-guias.json';
@@ -1287,7 +1291,7 @@
             const configurado = { google:!!GOOGLE_CLIENT_ID, microsoft:!!MICROSOFT_CLIENT_ID };
             const APAGADAS_KEY = 'pempal.cloud.apagadas';
             const MS_SCOPES = ['Files.ReadWrite.AppFolder','User.Read'];
-            const MSAL_URL = 'https://cdn.jsdelivr.net/npm/@azure/msal-browser@3.30.0/lib/msal-browser.min.js';
+            const MSAL_URL = VENDOR_BASE + 'msal-browser-3.30.0/msal-browser.min.js';
             const MSAL_SRI = 'sha384-YnOjsoOxSYo65h1BXWnSq24bFbqW8HfzMWSEQxYEMRmjW9Vl1J3HZI3iZxqNYvIi'; // se o ficheiro mudar, o navegador recusa-o
             const GIS_URL = 'https://accounts.google.com/gsi/client';
             // A sessão acabou (o acesso dura cerca de uma hora): é preciso voltar a entrar.
@@ -3446,9 +3450,12 @@
         }
 
         // 2) Motor de OCR (reutilizado entre fotografias)
-        // O Tesseract (leitura das caixas por fotografia) só se carrega quando se usa, numa versão fixa e conferida
-        // pela impressão digital (SRI): se o ficheiro do jsdelivr mudar, o navegador recusa-o.
-        const TESSERACT_URL='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+        // O Tesseract (leitura das caixas por fotografia) só se carrega quando se usa, numa versão fixa (5.1.1) e conferida
+        // pela impressão digital (SRI): se o ficheiro mudar, o navegador recusa-o. O worker, o motor e os dicionários vêm
+        // da mesma pasta vendor/ (sem isto, o Tesseract ia buscá-los ao jsdelivr sem impressão digital).
+        const TESSERACT_BASE=VENDOR_BASE+'tesseract-5.1.1/';
+        const TESSERACT_URL=TESSERACT_BASE+'tesseract.min.js';
+        const TESSERACT_CAMINHOS={ workerPath:TESSERACT_BASE+'worker.min.js', corePath:TESSERACT_BASE+'core', langPath:TESSERACT_BASE+'lang' };
         const TESSERACT_SRI='sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F';
         let tesseractPromessa=null;
         function carregarTesseract(){
@@ -3464,8 +3471,8 @@
             if(typeof Tesseract==='undefined') await carregarTesseract();
             if(typeof Tesseract==='undefined') throw new Error('motor-indisponivel');
             const logger=m=>{ if(ocrProgressCb) ocrProgressCb(m); };
-            try{ ocrWorker=await Tesseract.createWorker('por',1,{logger}); }
-            catch(e){ ocrWorker=await Tesseract.createWorker('eng',1,{logger}); } // sem dados em português
+            try{ ocrWorker=await Tesseract.createWorker('por',1,{logger,...TESSERACT_CAMINHOS}); }
+            catch(e){ ocrWorker=await Tesseract.createWorker('eng',1,{logger,...TESSERACT_CAMINHOS}); } // sem dados em português
             return ocrWorker;
         }
         async function ocrRecognize(canvas, psm){
