@@ -481,6 +481,17 @@ secao('19b. Doses máximas diárias');
   t('desmarcado não analisa', !/Doses máximas/.test(analisar(Object.assign({}, opts, { dose: false, dup: true }))));
   t('opções antigas sem «dose» analisam na mesma', /ultrapassada/.test(analisar({ dup: true, inter: false, price: false, combo: false, stopp: false })));
   t('o quadro de opções tem «Doses máximas»', !!doc.getElementById('optDose'));
+  // máximos mais baixos com a idade
+  SET('medications', '[]'); add('citalopram', '20 mg', { peqAlmoco: '1.5' });
+  t('citalopram 30 mg: sem alerta no adulto', !/ultrapassada/.test(analisar()));
+  win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts)); win.runAnalysis(true, opts);
+  t('citalopram 30 mg: alerta aos 65+', /ultrapassada: Citalopram/i.test(rc.textContent) && /a partir dos 65 anos/.test(rc.textContent));
+  SET('medications', '[]'); add('dabigatrano etexilato', '150 mg', { peqAlmoco: '1', jantar: '1' });
+  win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts)); win.runAnalysis(true, opts);
+  t('dabigatrano 300 mg: sem alerta só por ser idoso (idade desconhecida)', !/ultrapassada/.test(rc.textContent));
+  SET('clinicalData', '{idade:82}');
+  t('dabigatrano 300 mg: alerta aos 82 anos', /a partir dos 80 anos/.test(analisar()));
+  SET('clinicalData', 'null');
 }
 
 secao('19c. Pesquisa: a substância isolada vem primeiro');

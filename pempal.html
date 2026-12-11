@@ -5607,12 +5607,16 @@
          * peso, da indicação ou da formulação (varfarina, furosemida, gliclazida, corticoides…).
          * Quando a indicação muda o máximo, usa-se o mais alto, para não dar falsos alarmes
          * (ex.: losartan 150 mg na insuficiência cardíaca, rivaroxabano 30 mg nas 3 primeiras
-         * semanas da trombose venosa). */
+         * semanas da trombose venosa; tapentadol 600 mg na libertação imediata, 500 mg na
+         * prolongada; naproxeno 1250 mg na dor aguda, 1000 mg no uso crónico).
+         * Conferidos um a um a 11/12/2026 na secção 4.2 do RCM europeu (EMA, CIMA/AEMPS,
+         * Infarmed, eMC). Notas: lisinopril 80 mg é o máximo dos ensaios (40 mg na HTA);
+         * mirtazapina 45 mg é o topo do intervalo habitual (o RCM não dá número). */
         const DOSE_MAX_DIA = {
             // analgésicos e anti-inflamatórios
-            'paracetamol':4000, 'ibuprofeno':2400, 'diclofenac':150, 'naproxeno':1000, 'aceclofenac':200,
+            'paracetamol':4000, 'ibuprofeno':2400, 'diclofenac':150, 'naproxeno':1250, 'aceclofenac':200,
             'nimesulida':200, 'celecoxib':400, 'etoricoxib':120, 'metamizol magnesico':4000, 'metamizol sodico':4000,
-            'tramadol':400, 'codeina':240, 'tapentadol':500, 'butilescopolamina':100,
+            'tramadol':400, 'codeina':240, 'tapentadol':600, 'butilescopolamina':100,
             // cardiovascular
             'amlodipina':10, 'lisinopril':80, 'enalapril':40, 'ramipril':10, 'losartan':150, 'valsartan':320,
             'candesartan':32, 'irbesartan':300, 'olmesartan medoxomilo':40, 'telmisartan':80, 'bisoprolol':20,
@@ -5632,8 +5636,11 @@
             'tansulosina':0.4, 'finasterida':5, 'dutasterida':0.5, 'solifenacina':10, 'oxibutinina':20,
             'mirabegrom':50
         };
-        // Máximos mais baixos a partir dos 65 anos (RCM; prolongamento do QT).
-        const DOSE_MAX_IDOSO = { 'citalopram':20, 'escitalopram':10, 'hidroxizina':50 };
+        // Máximos mais baixos com a idade (RCM): [mg/dia, a partir de que idade].
+        // Os de 65 anos aplicam-se também quando só se sabe que o utente é idoso; o do
+        // dabigatrano (80 anos) só quando a idade está nos dados clínicos da guia.
+        const DOSE_MAX_IDOSO = { 'citalopram':[20,65], 'escitalopram':[10,65], 'hidroxizina':[50,65],
+                                 'paroxetina':[40,65], 'dabigatrano etexilato':[220,80] };
         // mg de UMA unidade (comprimido, cápsula, saqueta, supositório) num texto de dose.
         // Doses por volume ou por tempo ("100 mg/ml", "4,6 mg/24 h") não se podem contar
         // em unidades por dia e devolvem null.
@@ -5765,7 +5772,13 @@
             // para o paracetamol). As guias gravadas antes desta opção existir não a trazem
             // nas opções, por isso só não se faz quando foi desmarcada.
             if(opts.dose!==false){
-                const idoso = (clinicalData && clinicalData.idade!=null) ? clinicalData.idade>=65 : !!isElderly;
+                const idade = (clinicalData && clinicalData.idade!=null) ? clinicalData.idade : null;
+                const idoso = idade!=null ? idade>=65 : !!isElderly;
+                // máximo próprio da idade, quando o RCM o dá e a idade (ou o "idoso") o permite
+                const limiteIdade = c => { const r=DOSE_MAX_IDOSO[c]; if(!r) return null;
+                    const [mg,desde]=r;
+                    if(idade!=null ? idade>=desde : (idoso && desde<=65)) return {mg, desde};
+                    return null; };
                 const porComp=new Map(); // substância -> {mg, partes:[{m,un}], sos}
                 medications.forEach(m=>{
                     const comp=(m.comp&&m.comp.length)?m.comp:[m.key];
@@ -5786,15 +5799,15 @@
                 porComp.forEach((r,c)=>{
                     if(!r.partes.length) return;
                     verificados.push(prettyName(c));
-                    const maxIdoso = idoso ? DOSE_MAX_IDOSO[c] : null;
-                    const max = maxIdoso || DOSE_MAX_DIA[c];
+                    const maxIdoso = limiteIdade(c);
+                    const max = maxIdoso ? maxIdoso.mg : DOSE_MAX_DIA[c];
                     const total = Math.round(r.mg*1000)/1000;
                     if(total <= max + 1e-6) return;
                     const detalhe = r.partes.map(p=>`${fmtQtd(p.un)} × ${medEntryLabel(p.m)}`).join(' + ');
                     const vezes = total/max;
                     items.push({cat:'dose', sev:'high', title:`Dose máxima ultrapassada: ${prettyName(c)}`,
                         text:`${detalhe} por dia = ${fmtMg(total)} de ${prettyName(c).toLowerCase()} por dia. `+
-                             `A dose máxima recomendada ${maxIdoso?'a partir dos 65 anos':'no adulto'} (RCM) é ${fmtMg(max)} por dia`+
+                             `A dose máxima recomendada ${maxIdoso?`a partir dos ${maxIdoso.desde} anos`:'no adulto'} (RCM) é ${fmtMg(max)} por dia`+
                              `${vezes>=1.5?` — cerca de ${fmtQtd(Math.round(vezes*10)/10)} vezes acima`:''}. Confirme a dose e as tomas.`+
                              (r.sos?' As tomas em SOS não entram nesta conta.':'')});
                 });
