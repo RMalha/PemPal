@@ -896,8 +896,8 @@
                 <button onclick="closeListModal()" class="text-gray-400 hover:text-gray-700"><span class="material-icons">close</span></button>
             </div>
             <div id="listStepInput">
-                <p class="text-xs text-gray-500 mb-2">Cole ou escreva a lista em texto corrido. Separe os fármacos por <strong>;</strong> , <strong>,</strong> ou mudança de linha.</p>
-                <p class="text-[11px] text-gray-400 mb-3">Pode incluir dose e posologia: <em>qd, od, bid, tid, qid, 8/8h, SOS, em jejum, peq-almoço (PA), de manhã, ao almoço, lanche, ao jantar, ao deitar</em>. O que faltar é pedido no passo seguinte.</p>
+                <p class="text-xs text-gray-500 mb-2">Cole a lista tal como a tem (por exemplo, copiada da PEM) ou escreva-a de seguida. Separe os fármacos por <strong>;</strong> , <strong>,</strong> ou mudança de linha.</p>
+                <p class="text-[11px] text-gray-400 mb-3">Pode incluir dose e posologia: <em>qd, od, bid, tid, qid, 8/8h, 2x por dia, 1+0+1, SOS, em jejum, peq-almoço (PA), de manhã, ao almoço, lanche, ao jantar, ao deitar</em>. As tomas que não são diárias (<em>1x por semana, dias alternados</em>) ficam nas notas do fármaco. O que faltar é pedido no passo seguinte.</p>
                 <textarea id="listRawText" rows="6" class="w-full border rounded p-3 text-sm outline-none focus:border-orange-500" placeholder="Escreva ou cole a sua lista de fármacos aqui…"></textarea>
                 <p id="listInputError" class="hidden text-[11px] text-red-600 mt-2"></p>
                 <div class="mt-4 flex justify-end gap-3">
@@ -1987,7 +1987,7 @@
             { aud:'geral', q:'Como adiciono um medicamento a uma guia?',
               a:'Na guia terapêutica, carregue em "ADICIONAR MEDICAMENTO" e escreva o nome da substância (DCI) ou o nome comercial — o sistema sugere as substâncias correspondentes, incluindo a opção genérica e marcas próprias distintas. Escolha a substância, depois a dose/apresentação, e preencha os horários de toma (Jejum, Pequeno-almoço, Almoço, Lanche, Jantar, Deitar, SOS). Pode ainda adicionar notas específicas para esse fármaco.' },
             { aud:'geral', q:'Posso juntar vários medicamentos de uma vez?',
-              a:'Sim. "ADICIONAR LISTA" aceita uma lista escrita ou colada de outro programa, com os fármacos separados por ponto e vírgula, vírgula ou mudança de linha; pode incluir a dose e a posologia (por exemplo, <em>bid</em>, <em>8/8h</em> ou <em>ao jantar</em>). "ADICIONAR FOTO" lê o texto de uma ou mais fotografias, por exemplo das caixas dos medicamentos; a leitura faz-se no próprio navegador e a fotografia não é enviada para lado nenhum. Nos dois casos aparece primeiro um ecrã de revisão: nada entra na guia sem confirmar a dose e as tomas.' },
+              a:'Sim. "ADICIONAR LISTA" aceita uma lista escrita ou colada de outro programa, com os fármacos separados por ponto e vírgula, vírgula ou mudança de linha; pode incluir a dose e a posologia (por exemplo, <em>bid</em>, <em>8/8h</em>, <em>1+0+1</em> ou <em>ao jantar</em>). Lê também as linhas copiadas da PEM (<em>Metformina, 1000 mg, 1 comprimido ao almoço</em>), as associações escritas fármaco a fármaco (<em>Perindopril 10 mg + Amlodipina 5 mg</em>) e a dose sem unidade (<em>AAS 100</em>). As tomas que não são diárias (<em>1x por semana</em>, <em>dias alternados</em>) ficam escritas nas notas do fármaco, com uma toma sugerida para confirmar. "ADICIONAR FOTO" lê o texto de uma ou mais fotografias, por exemplo das caixas dos medicamentos; a leitura faz-se no próprio navegador e a fotografia não é enviada para lado nenhum. Nos dois casos aparece primeiro um ecrã de revisão: nada entra na guia sem confirmar a dose e as tomas.' },
             { aud:'geral', q:'Posso trazer para o PEMPal a medicação habitual que o utente tem na PEM?',
               a:'Sim, com o Ajudante PEM do <a href="https://mgfmais.pt/" target="_blank" rel="noopener" class="underline">MGF+</a>, um programa para Windows: com o utente aberto na PEM, <em>Atualizar medicação crónica</em> lê a Medicação Habitual e abre-a numa guia do PEMPal, pelo código da guia. Vêm só os medicamentos, sem o nome nem o número do utente, e passam pelo mesmo ecrã de revisão. O Ajudante PEM só lê a PEM: não muda lá nada.' },
             { aud:'medico', q:'O que faz o botão "Analisar Guia"?',
@@ -2763,7 +2763,13 @@
         /* --- Índice de nomes: DCI, componentes de associações e nomes comerciais --- */
         // Abreviaturas de uso corrente que não constam da base como nome de medicamento.
         const CLINICAL_ALIASES={ 'aas':'acido acetilsalicilico', 'asa':'acido acetilsalicilico',
-            'hctz':'hidroclorotiazida', 'mtx':'metotrexato', 'aines':null, 'aine':null };
+            'hctz':'hidroclorotiazida', 'mtx':'metotrexato', 'aines':null, 'aine':null,
+            'vit d':'colecalciferol', 'vit d3':'colecalciferol', 'vitamina d':'colecalciferol', 'vitamina d3':'colecalciferol',
+            'vit b12':'cianocobalamina', 'vitamina b12':'cianocobalamina', 'vit c':'acido ascorbico', 'vitamina c':'acido ascorbico',
+            'alendronato':'acido alendronico', 'ibandronato':'acido ibandronico', 'zoledronato':'acido zoledronico' };
+        // Palavras que são o início do nome de muitos produtos mas não dizem qual: «Vitamina B12»
+        // não pode ser lida como a marca «Vitamina C …» só porque esta começa por «Vitamina».
+        const NOMES_VAGOS=['vitamina','vitaminas','vit','complexo','acido','oleo','extrato','sal','sais','solucao','agua','gel','creme','pomada','xarope','gotas'];
         let LIST_NAME_INDEX=null;
         function squashName(s){ return normalizePt(s).replace(/[^a-z0-9]/g,''); }
         function buildNameIndex(){
@@ -2790,6 +2796,7 @@
                     push(squashed, squashName(first), rec);
                 });
             });
+            NOMES_VAGOS.forEach(v=>{ exact.delete(v); squashed.delete(v); });
             Object.keys(CLINICAL_ALIASES).forEach(al=>{
                 const target=CLINICAL_ALIASES[al];
                 if(!target || !MEDS_BY_KEY.has(target)) return;
@@ -2807,12 +2814,28 @@
             })()};
             return LIST_NAME_INDEX;
         }
+        // Um nome só identifica um fármaco se não servir vários: «cloreto» é a primeira palavra
+        // de «Cloreto de potássio», «Cloreto de sódio», «Cloreto de tróspio»… e escolher um ao
+        // acaso punha na guia um fármaco que ninguém escreveu. Nesses casos devolve null, a não
+        // ser que o nome seja ele próprio o de uma substância («paracetamol» é também a primeira
+        // palavra de «Paracetamol + Codeína», mas é o paracetamol).
+        function escolheRec(alias, recs){
+            if(!recs || !recs.length) return null;
+            const proprio=recs.find(r=>r.key===alias && !r.brand);
+            if(proprio) return proprio;
+            const genericos=new Set(recs.filter(r=>!r.brand).map(r=>r.key));
+            if(genericos.size>1) return null;
+            return recs.find(r=>!r.brand) || recs[0]; // preferir a entrada genérica (DCI)
+        }
+        const PALAVRAS_LIGACAO=/^(de|do|da|dos|das|e)$/;
         // Reconhece um nome escrito à mão: exato → sem pontuação/espaços → prefixo único →
-        // tolerância a pequenos erros ortográficos.
+        // tolerância a pequenos erros ortográficos → iniciais das palavras.
         function matchMedName(name){
             const n=normalizePt(name||''); if(n.length<3) return null;
             const idx=buildNameIndex();
-            let hits=idx.exact.get(n) || idx.squashed.get(squashName(n));
+            const direto=escolheRec(n, idx.exact.get(n)) || escolheRec(n, idx.squashed.get(squashName(n)));
+            if(direto) return direto;
+            let hits=null;
             if(!hits||!hits.length){
                 const found=[]; const keys=new Set();
                 for(const [alias,recs] of idx.exact){
@@ -2827,9 +2850,26 @@
                 for(const [alias,recs] of idx.exact){
                     if(Math.abs(alias.length-n.length)>tol) continue;
                     const d=editDistance(alias,n);
-                    if(d<bestD){ bestD=d; best=recs[0]; if(d===0) break; }
+                    if(d>=bestD) continue;
+                    const rec=escolheRec(alias, recs);   // nome que serve vários fármacos não conta
+                    if(rec){ bestD=d; best=rec; if(d===0) break; }
                 }
                 if(best && bestD<=tol) hits=[best];
+            }
+            if(!hits||!hits.length){
+                // «cloreto t» → «cloreto de tróspio»: a primeira palavra está inteira e as outras
+                // são o início das palavras do nome; só vale se houver UMA substância assim.
+                const toks=n.split(' ').filter(t=>!PALAVRAS_LIGACAO.test(t));
+                if(toks.length>=2 && toks[0].length>=4){
+                    const keys=new Set(); let rec=null;
+                    for(const [alias,recs] of idx.exact){
+                        const g=recs.find(r=>!r.brand && r.key===alias);
+                        if(!g || alias.indexOf('+')>=0) continue;
+                        const at=alias.split(' ').filter(t=>!PALAVRAS_LIGACAO.test(t));
+                        if(at.length===toks.length && at[0]===toks[0] && toks.every((t,k)=>at[k].indexOf(t)===0)){ keys.add(g.key); rec=g; }
+                    }
+                    if(keys.size===1) hits=[rec];
+                }
             }
             if(!hits||!hits.length) return null;
             return hits.find(r=>!r.brand) || hits[0]; // preferir a entrada genérica (DCI)
@@ -2847,10 +2887,11 @@
                 if(alias.length<3 || alias.length<=bestLen || !t.startsWith(alias)) continue;
                 const next=t.charAt(alias.length);
                 if(next && /[a-z]/.test(next)) continue;   // tem de acabar numa palavra inteira
-                best=r; bestLen=alias.length;
+                const rec=escolheRec(alias, r);
+                if(!rec) continue;                          // nome que serve vários fármacos
+                best=rec; bestLen=alias.length;
             }
-            if(!best) return null;
-            return best.find(r=>!r.brand) || best[0];
+            return best;
         }
 
         /* --- Doses: conversão e comparação --- */
@@ -2870,96 +2911,248 @@
             return out;
         }
 
-        /* --- Separação da lista em itens (protege decimais com vírgula: "1,5 mg") --- */
+        /* --- Separação da lista em itens ---
+           Uma linha (ou o que estiver entre «;») pode trazer um só fármaco escrito à maneira da
+           PEM, com vírgulas lá dentro («Metformina, 1000 mg, 1 comprimido ao almoço»), ou vários
+           fármacos separados por vírgula ou por « - » («indapamida 1,5, irbesartan 150mg»).
+           Por isso cada bocado só abre um fármaco novo quando traz um nome; o que começa por um
+           número, por uma marca entre [ ] ou só tem posologia junta-se ao fármaco anterior.
+           A vírgula entre dois algarismos sem espaço é uma casa decimal («1,5 mg»). */
+        function iniciaFarmaco(frag){
+            if(/^[\d\[(½]/.test(frag)) return false;
+            return !!parseMedItem(frag).name;
+        }
         function splitMedList(raw){
-            return (raw||'')
-                .replace(/(\d)\s*,\s*(\d)/g,'$1\u0001$2')
-                .split(/[\n\r;,•·|]+/)
-                .map(s=>s.replace(/\u0001/g,',').trim())
-                .map(s=>s.replace(/^(?:\d{1,2}\s*[\.\)\-]\s+|[-–—*•]\s*)/,'').trim())
-                .filter(s=>s.length>1);
+            const semMarca=s=>s.replace(/^(?:\d{1,2}\s*[\.\)\-]\s+|[-–—*•]\s*)/,'').trim();
+            const itens=[];
+            (raw||'').replace(/(\d),(\d)/g,'$1\u0001$2').split(/[\n\r;•·|]+/).forEach(linha=>{
+                const bocados=semMarca(linha.trim()).split(/(,|\s[-–—]\s)/);
+                let atual=null;
+                for(let i=0;i<bocados.length;i+=2){
+                    const frag=bocados[i].trim(), sep=i?bocados[i-1]:'';
+                    if(!frag) continue;
+                    if(atual!=null && !iniciaFarmaco(frag.replace(/\u0001/g,','))) atual+=(sep===','?', ':' - ')+frag;
+                    else { if(atual!=null) itens.push(atual); atual=semMarca(frag); }
+                }
+                if(atual!=null) itens.push(atual);
+            });
+            return itens.map(s=>s.replace(/\u0001/g,',').trim()).filter(s=>s.length>1);
         }
 
         /* --- Análise de um item: nome + dose + tomas --- */
+        const NUM_PALAVRA={um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,meio:0.5,meia:0.5,'1/2':0.5,'½':0.5,'1/4':0.25,'3/4':0.75};
+        function numeroDe(v){ return Object.prototype.hasOwnProperty.call(NUM_PALAVRA,v) ? NUM_PALAVRA[v] : parseFloat(String(v).replace(',','.')); }
+        // Texto de uma dose reduzido ao essencial, para comparar o que foi escrito com as doses
+        // da base: «12,5 mg + 850 mg» e «12.5mg+850mg» dão o mesmo, tal como «U.I.» e «UI».
+        function doseNorm(s){
+            return normalizePt(s).replace(/,/g,'.').replace(/u\.\s?i\.?/g,'ui').replace(/µg|μg|ug\b|microgramas?/g,'mcg')
+                .replace(/\s+/g,'').replace(/\d+(?:\.\d+)?/g,n=>String(parseFloat(n)));
+        }
+        const NOME_PALAVRAS_VAZIAS=new Set(('ao aos a as o os de do da dos das em no na por para com via oral vo po tomar toma tomas dia dias hora horas h '+
+            'cp cps comp comprimido comprimidos caps capsula capsulas apenas so se necessario sn apos depois antes cada durante refeicao refeicoes agua '+
+            'mg g mcg ml ui x vez vezes um uma dois duas tres quatro meio meia gota gotas gts olho olhos mes semana id jj').split(' '));
         function parseMedItem(text){
-            const p={raw:(text||'').trim(), name:'', doseNum:null, doseUnit:null, qty:1,
-                     slots:{}, freq:null, suggested:false, notes:''};
-            let w=' '+normalizePt(p.raw).replace(/[()\[\]]/g,' ')+' ';
+            const p={raw:(text||'').trim(), name:'', doseNum:null, doseUnit:null, qty:1, qtyExplicit:false,
+                     slots:{}, freq:null, suggested:false, notes:'', doses:[], nums:[], periodico:false};
+            // a marca entre parênteses retos («Brinzolamida, [Azopt], 10 mg/ml») não faz parte do nome
+            let w=' '+normalizePt(p.raw).replace(/\[[^\]]*\]/g,' ').replace(/[()\[\]]/g,' ')+' ';
             const strip=re=>{ const m=w.match(re); if(m){ w=w.replace(m[0],' '); return m; } return null; };
-            // 1) dose (número + unidade); nas associações vêm várias («92 µg + 22 µg»)
-            p.doses=[];
-            let dm;
-            while((dm=strip(/(?:^|[^a-z0-9.,])(\d+(?:[.,]\d+)?)\s*(mcg|µg|μg|ug|mg|g|ui|ml|%)(?![a-z])/))){
-                const u=(dm[2]==='µg'||dm[2]==='μg'||dm[2]==='ug')?'mcg':dm[2];
-                p.doses.push({num:parseFloat(dm[1].replace(',','.')), unit:u});
+            let m;
+            // 1) dose (número + unidade); nas associações vêm várias («92 µg + 22 µg») e pode vir
+            //    por volume ou por peso («10 mg/ml», «1 mg/g», «4 mg/0.4 ml»)
+            while((m=strip(/(?:^|[^a-z0-9.,\/])(\d+(?:[.,]\d+)?)\s*(mcg|µg|μg|ug|microgramas?|mg|g|u\.?\s?i\.?|ml|%)(?![a-z])(?:\s*\/\s*(\d+(?:[.,]\d+)?)?\s*(ml|mg|g|dose|h)(?![a-z]))?/))){
+                let numTxt=m[1].replace(',','.');
+                let u=m[2].replace(/[.\s]/g,'');
+                if(u==='µg'||u==='μg'||u==='ug'||u.indexOf('microgram')===0) u='mcg';
+                if(u==='ui' && /^\d{1,3}\.\d{3}$/.test(numTxt)) numTxt=numTxt.replace('.','');   // «22.400 U.I.»
+                const den=m[4] ? '/'+(m[3]||'').replace(',','.')+m[4] : '';
+                p.doses.push({num:parseFloat(numTxt), unit:u, txt:doseNorm(numTxt+u+den)});
             }
             if(p.doses.length){ p.doseNum=p.doses[0].num; p.doseUnit=p.doses[0].unit; }
-            // 2) nº de unidades por toma ("2 cp", "1/2 comprimido", "1 inalação", "2 puffs")
-            const qm=strip(/\b(\d+(?:[.,]\d+)?|1\/2|meio|meia)\s*(cp|cps|comp|comprimidos?|caps|capsulas?|drageias?|unidades?|inalac\w*|puffs?|pulverizac\w*|aplicac\w*|gotas?|saquetas?|ampolas?|doses?)\b/);
-            if(qm){
-                const v=qm[1];
-                p.qty = (v==='1/2'||v==='meio'||v==='meia') ? 0.5 : parseFloat(v.replace(',','.'));
-                if(!(p.qty>0)) p.qty=1;
+            // 2) tomas que não são diárias e sítio de aplicação: a guia só tem as tomas do dia,
+            //    por isso ficam escritas nas notas do fármaco
+            const notas=[]; const nota=t=>{ if(!notas.includes(t)) notas.push(t); };
+            while((m=strip(/(?:(?:^|\s)(\d+|uma|duas|tres)\s*(?:x|vez(?:es)?)\s*)?(?:\bpor|\ba cada|\bcada|\/)\s*(semana|mes|quinzena|ano)\b/))){
+                const n=m[1]?numeroDe(m[1]):1;
+                nota(m[2]==='quinzena' ? 'de 15 em 15 dias' : `${n}x por ${({semana:'semana',mes:'mês',ano:'ano'})[m[2]]}`);
+                p.periodico=true;
             }
-            // 3) tomas explícitas (a ordem importa: "pequeno-almoço" antes de "almoço")
+            if(strip(/\b(?:semanalmente|semanal)\b/)){ nota('1x por semana'); p.periodico=true; }
+            if(strip(/\b(?:mensalmente|mensal)\b/)){ nota('1x por mês'); p.periodico=true; }
+            if(strip(/\b(?:quinzenalmente|quinzenal)\b/)){ nota('de 15 em 15 dias'); p.periodico=true; }
+            if(strip(/\b(?:em\s+)?dias\s+alternados\b/) || strip(/\bdia sim,?\s*dia nao\b/)){ nota('em dias alternados'); p.periodico=true; }
+            if((m=strip(/\bde (\d+) em \1 (dias|semanas|meses)\b/))){ nota(`de ${m[1]} em ${m[1]} ${m[2]}`); p.periodico=true; }
+            if(strip(/\bem (?:cada|ambos os) olhos?\b/)) nota('em cada olho');
+            if((m=strip(/\b(?:no )?olho (direito|esquerdo)\b/))) nota('no olho '+m[1]);
+            if(strip(/\bem cada narina\b/)) nota('em cada narina');
+            if(strip(/\bem cada ouvido\b/)) nota('em cada ouvido');
+            p.notes=notas.join('; ');
+            // 2b) esquema do dia escrito em números: «1+0+1» ou «1-0-1» (pequeno-almoço, almoço,
+            //     jantar) e «1+0+1+1» (… e deitar). Só com quantidades de comprimidos (0, ½, 1, 1½,
+            //     2, 3), para não confundir com as doses de uma associação («10 + 2,5 + 10»).
+            {
+                const N='(\\d+(?:[.,]\\d+)?|1\\/2|½)';
+                const em=strip(new RegExp('(?:^|\\s)'+N+'\\s*([+\\-])\\s*'+N+'\\s*\\2\\s*'+N+'(?:\\s*\\2\\s*'+N+')?(?=\\s|$)'));
+                if(em){
+                    const vs=[em[1],em[3],em[4],em[5]].filter(x=>x!=null).map(numeroDe);
+                    if(vs.every(v=>[0,0.5,1,1.5,2,3].indexOf(v)>=0) && vs.some(v=>v>0)){
+                        ['peqAlmoco','almoco','jantar','deitar'].forEach((s,k)=>{ if(vs[k]>0) p.slots[s]=vs[k]; });
+                        p.qtyExplicit=true; p.esquema=true;
+                    } else w+=em[0]+' ';   // afinal eram doses: voltam ao texto
+                }
+            }
+            // 3) nº de unidades por toma ("2 cp", "1/2 comprimido", "meio cp", "1 inalação", "2 puffs")
+            const qm=strip(/(?:^|[\s,])(\d+(?:[.,]\d+)?|1\/2|1\/4|3\/4|½|meio|meia|um|uma|dois|duas|tres|quatro)\s*(cp|cps|comp|comps|comprimidos?|caps|capsulas?|drageias?|unidades?|inalac\w*|puffs?|pulverizac\w*|aplicac\w*|gts|gotas?|saquetas?|carteiras?|ampolas?|doses?)\b/);
+            if(qm){ const v=numeroDe(qm[1]); if(v>0){ p.qty=v; p.qtyExplicit=true; } }
+            // 4) tomas explícitas (a ordem importa: "pequeno-almoço" antes de "almoço")
             const RULES=[
                 ['sos',       [/\bs\s?\.?\s?o\s?\.?\s?s\b/, /\bprn\b/, /\bse necessario\b/, /\bem crise\b/, /\bem caso de dor\b/]],
-                ['jejum',     [/\bem jejum\b/, /\bjejum\b/]],
+                ['jejum',     [/\bem jejum\b/, /\bjejum\b/, /\bem jj\b/, /\bjj\b/]],
                 ['peqAlmoco', [/\bpeq(?:ueno)?\s*[\-\.]?\s*almoc\w*\b/, /\bpeq\s*[\-\.]?\s*alm\b/, /\bde manha\b/, /\bao acordar\b/, /\bmatinal\b/, /\bmanha\b/, /\bpequeno almoco\b/, /\bp\s?\.?\s?a\s?\.?\b/, /\bam\b/]],
                 ['almoco',    [/\bao almoco\b/, /\balmoco\b/]],
                 ['lanche',    [/\bao lanche\b/, /\blanche\b/]],
                 ['jantar',    [/\bao jantar\b/, /\bjantar\b/]],
                 ['deitar',    [/\bao deitar\b/, /\bantes de dormir\b/, /\bdeitar\b/, /\bdormir\b/, /\bceia\b/, /\bh\s?\.?\s?s\s?\.?\b/, /\bnocturno\b/, /\bnoturno\b/, /\ba noite\b/, /\bnoite\b/]],
             ];
-            RULES.forEach(([slot,res])=>{ res.forEach(re=>{ if(strip(re)) p.slots[slot]=p.qty; }); });
-            // 4) frequência (qd/od, bid, tid, qid e equivalentes)
+            RULES.forEach(([slot,res])=>{ res.forEach(re=>{ if(strip(re) && !p.esquema) p.slots[slot]=p.qty; }); });
+            // 5) frequência (qd/od, bid, tid, qid e equivalentes; «duas vezes por dia», «1 por dia»)
             const FREQ=[
-                [4,[/\bq\s?\.?\s?i\s?\.?\s?d\s?\.?\b/, /\b4\s*(x|vezes?)\b/, /\b6\s*\/\s*6\s*h?\b/, /\bde 6 em 6\b/, /\b4\s*id\b/]],
-                [3,[/\bt\s?\.?\s?i\s?\.?\s?d\s?\.?\b/, /\b3\s*(x|vezes?)\b/, /\b8\s*\/\s*8\s*h?\b/, /\bde 8 em 8\b/, /\b3\s*id\b/]],
-                [2,[/\bb\s?\.?\s?i\s?\.?\s?d\s?\.?\b/, /\b2\s*(x|vezes?)\b/, /\b12\s*\/\s*12\s*h?\b/, /\bde 12 em 12\b/, /\b2\s*id\b/]],
-                [1,[/\bq\s?\.?\s?d\s?\.?\b/, /\bo\s?\.?\s?d\s?\.?\b/, /\b1\s*(x|vez)\b/, /\bdiariamente\b/, /\bdiaria\b/, /\bdiario\b/, /\b24\s*\/\s*24\s*h?\b/, /\bde 24 em 24\b/, /\bpor dia\b/, /\bao dia\b/, /\/\s*dia\b/, /\b1\s*id\b/, /\bid\b/]],
+                [4,[/\bq\s?\.?\s?i\s?\.?\s?d\s?\.?\b/, /\b(?:4|quatro)\s*(x|vezes?)\b/, /\b6\s*\/\s*6\s*h?\b/, /\bde 6 em 6\b/, /\b4\s*id\b/, /\b4\s*(?:por|ao)\s*dia\b/]],
+                [3,[/\bt\s?\.?\s?i\s?\.?\s?d\s?\.?\b/, /\b(?:3|tres)\s*(x|vezes?)\b/, /\b8\s*\/\s*8\s*h?\b/, /\bde 8 em 8\b/, /\b3\s*id\b/, /\b3\s*(?:por|ao)\s*dia\b/]],
+                [2,[/\bb\s?\.?\s?i\s?\.?\s?d\s?\.?\b/, /\b(?:2|duas)\s*(x|vezes?)\b/, /\b12\s*\/\s*12\s*h?\b/, /\bde 12 em 12\b/, /\b2\s*id\b/, /\b2\s*(?:por|ao)\s*dia\b/]],
+                [1,[/\bq\s?\.?\s?d\s?\.?\b/, /\bo\s?\.?\s?d\s?\.?\b/, /\b(?:1|uma)\s*(x|vez)\b/, /\b1\s*(?:por|ao)\s*dia\b/, /\bdiariamente\b/, /\bdiaria\b/, /\bdiario\b/, /\b24\s*\/\s*24\s*h?\b/, /\bde 24 em 24\b/, /\bpor dia\b/, /\bao dia\b/, /\/\s*dia\b/, /\b1\s*id\b/, /\bid\b/]],
             ];
             for(const [n,res] of FREQ){
                 if(res.some(re=>strip(re))){ p.freq=n; break; }
             }
-            // 5) frequência sem hora indicada → tomas sugeridas (assinaladas como sugestão)
-            if(!SLOT_IDS.some(s=>p.slots[s]) && p.freq){
-                FREQ_DEFAULT_SLOTS[p.freq].forEach(s=>p.slots[s]=p.qty);
-                p.suggested=true;
+            // 6) sem hora indicada → tomas sugeridas (assinaladas como sugestão): pela frequência,
+            //    ou uma só toma quando o fármaco não é diário (a periodicidade vai nas notas)
+            if(!SLOT_IDS.some(s=>p.slots[s])){
+                if(p.freq){ FREQ_DEFAULT_SLOTS[p.freq].forEach(s=>p.slots[s]=p.qty); p.suggested=true; }
+                else if(p.periodico){ p.slots.peqAlmoco=p.qty; p.suggested=true; }
             }
-            // 6) o que sobra é o nome
-            p.name = w.replace(/\b(ao|aos|a|as|o|os|de|do|da|dos|das|em|no|na|por|para|com|via|oral|vo|po|tomar|toma|tomas|dia|dias|hora|horas|h|cp|cps|comp|comprimido|comprimidos|caps|capsula|capsulas|apenas|so|se|necessario|sn)\b/g,' ')
-                       .replace(/[^a-z0-9+\-\s]/g,' ')
-                       .replace(/\s+/g,' ').trim();
+            // 7) números soltos, sem unidade («AAS 100», «sinvastatina 20 - 1 ao jantar»): ficam
+            //    guardados; só com o fármaco identificado se sabe se são a dose ou a quantidade
+            w=w.replace(/[,;:](?!\d)/g,' ');
+            while((m=strip(/(?:^|\s)(\d{1,3}\.\d{3}|\d+(?:[.,]\d+)?|1\/2|½)(?=\s|[.\-]\s|$)/))) p.nums.push(m[1]);
+            // 8) o que sobra é o nome
+            p.name = w.replace(/[^a-z0-9+\-\s]/g,' ').split(/\s+/)
+                       .filter((t,i,a)=>t && t!=='-' && !NOME_PALAVRAS_VAZIAS.has(t) && !((t==='e'||t==='ou') && !/^vit/.test(a[i-1]||'')))
+                       .join(' ').replace(/^[\s+\-]+|[\s+\-]+$/g,'');
+            if(!p.name){ const b=p.raw.match(/\[([^\]]+)\]/); if(b) p.name=normalizePt(b[1]); }
             return p;
+        }
+
+        /* --- Associações escritas fármaco a fármaco ---
+           «Perindopril 10mg + Amlodipina 5mg + Indapamida 2,5mg» é uma só associação, e na base
+           os componentes podem vir por outra ordem (Perindopril + Indapamida + Amlodipina).
+           Identifica-se cada parcela e procura-se o produto que tem exatamente esses componentes;
+           `ordem` diz em que posição escrita está cada componente da base, para acertar as doses.
+           Se os fármacos existem mas não há produto que os junte, são fármacos separados. */
+        let COMP_KEYS=null;
+        function compKeyFor(text){
+            if(!COMP_KEYS){ COMP_KEYS=new Set(); MEDS.forEach(x=>x[2].forEach(c=>COMP_KEYS.add(c))); }
+            const q=parseMedItem(text);
+            if(!q.name) return '';
+            if(COMP_KEYS.has(q.name)) return q.name;
+            const hit=matchMedPrefix(text) || matchMedName(q.name);
+            if(hit){
+                const e=MEDS_BY_KEY.get(hit.key);
+                const cc=(e && e.comp && e.comp.length) ? e.comp : [hit.key];
+                if(cc.length===1 && COMP_KEYS.has(cc[0])) return cc[0];
+            }
+            const ini=[...COMP_KEYS].filter(c=>c.indexOf(q.name+' ')===0);
+            return ini.length===1 ? ini[0] : null;
+        }
+        function resolveAssoc(raw){
+            const partes=String(raw||'').replace(/\[[^\]]*\]/g,' ').split('+').map(s=>s.trim()).filter(Boolean);
+            if(partes.length<2) return null;
+            const nomes=[];
+            for(const s of partes){
+                const c=compKeyFor(s);
+                if(c===''){ if(nomes.length) break; return null; }   // daqui em diante são só doses
+                if(c===null || nomes.includes(c)) return null;
+                nomes.push(c);
+            }
+            if(nomes.length<2) return null;
+            const prod=MEDS.find(x=>x[2].length===nomes.length && nomes.every(c=>x[2].includes(c)));
+            if(prod) return {key:prod[0], ordem:prod[2].map(c=>nomes.indexOf(c))};
+            return nomes.length===partes.length ? {separados:partes} : null;
+        }
+
+        /* --- Escolhe, entre as doses comercializadas, a que foi escrita --- */
+        function ligarDose(p){
+            p.apresIdx=null;
+            if(!p.entry) return;
+            const opts=doseOptionsFor(p.entry, p.brandFilter);
+            const ord=a=>(p.ordem && p.ordem.length===a.length) ? p.ordem.map(i=>a[i]) : a;
+            const numsOpt=x=>x.dose.indexOf('/')>=0 ? null : (x.dose.replace(/,/g,'.').match(/\d+(?:\.\d+)?/g)||[]).map(Number);
+            const igual=(a,b)=>!!a && a.length===b.length && a.every((y,k)=>Math.abs(y-b[k])<1e-9);
+            let o=null;
+            if(p.doses.length){
+                const ds=ord(p.doses);
+                const alvo=ds.map(d=>d.txt).join('+');
+                o=opts.find(x=>doseNorm(x.dose)===alvo);
+                // mesma dose escrita noutra unidade («1 g» = «1000 mg»)
+                const mg=ds.map(d=>doseToMg(d.num,d.unit));
+                if(!o && mg.every(v=>v!=null)) o=opts.find(x=>igual(doseValuesMg(x.dose), mg));
+            } else if(p.nums.length){
+                // dose sem unidade: só conta se coincidir com UMA dose comercializada
+                const n=(p.entry.comp && p.entry.comp.length) || 1;
+                if(n===1){
+                    const s=p.nums[0];
+                    const valores=/^\d{1,3}\.\d{3}$/.test(s) ? [parseFloat(s.replace('.','')), parseFloat(s)] : [numeroDe(s)];
+                    for(const v of valores){
+                        const c=opts.filter(x=>igual(numsOpt(x),[v]));
+                        if(c.length===1){ o=c[0]; break; }
+                    }
+                    if(!o){ // microgramas escritos sem unidade («levotiroxina 88» = 0,088 mg)
+                        const v=numeroDe(s)/1000;
+                        const c=opts.filter(x=>/mg/i.test(x.dose) && v<1 && igual(numsOpt(x),[v]));
+                        if(c.length===1){ o=c[0]; p.suggested=true; }
+                    }
+                    if(o) p.nums.shift();
+                } else if(p.nums.length>=n){
+                    const vs=ord(p.nums.slice(0,n).map(numeroDe));
+                    const c=opts.filter(x=>igual(numsOpt(x),vs));
+                    if(c.length===1){ o=c[0]; p.nums.splice(0,n); }
+                }
+            }
+            // com a dose conhecida, o número solto que sobra é a quantidade («… 20 - 1 ao jantar»)
+            if(!p.qtyExplicit && p.nums.length && (p.doses.length || o)){
+                const v=numeroDe(p.nums[0]);
+                if(v>0 && v<=10){ p.qty=v; SLOT_IDS.forEach(s=>{ if(p.slots[s]) p.slots[s]=v; }); }
+            }
+            if(o) p.apresIdx=o.i;
+            // apresentação única disponível → assume-se (fica assinalado como sugestão)
+            else if(opts.length===1){ p.apresIdx=opts[0].i; p.suggested=true; }
         }
 
         /* --- Constrói um item pendente já ligado à base de medicamentos --- */
         function buildPendingItem(text){
             const p=parseMedItem(text);
-            const hit=matchMedPrefix(p.raw) || matchMedName(p.name);
+            const assoc=p.raw.indexOf('+')>=0 ? resolveAssoc(p.raw) : null;
+            const hit=(assoc && assoc.key) ? {key:assoc.key, brand:null} : (matchMedPrefix(p.raw) || matchMedName(p.name));
+            p.ordem=(assoc && assoc.key) ? assoc.ordem : null;
             p.key=hit?hit.key:null;
             p.brandFilter=hit?(hit.brand||null):null;
             p.entry=hit?MEDS_BY_KEY.get(hit.key):null;
-            p.apresIdx=null;
-            if(p.entry){
-                const opts=doseOptionsFor(p.entry, p.brandFilter);
-                if(p.doseNum!=null){
-                    const target=doseToMg(p.doseNum, p.doseUnit);
-                    const wanted=`${p.doseNum}${p.doseUnit}`.replace(/\.0\b/,'');
-                    let o=opts.find(x=>normalizePt(x.dose).replace(/\s+/g,'').replace(/u\.i\./g,'ui')===wanted);
-                    if(!o && target!=null && (p.doses||[]).length<=1) o=opts.find(x=>{ const v=doseValuesMg(x.dose); return v.length===1 && Math.abs(v[0]-target)<1e-9; });
-                    // associações: todas as doses pela mesma ordem («92 µg + 22 µg»)
-                    if(!o && (p.doses||[]).length>1){
-                        const alvo=p.doses.map(x=>doseToMg(x.num,x.unit));
-                        o=opts.find(x=>{ const v=doseValuesMg(x.dose); return v.length===alvo.length && v.every((y,k)=>alvo[k]!=null && Math.abs(y-alvo[k])<1e-9); });
-                    }
-                    if(o) p.apresIdx=o.i;
-                }
-                // apresentação única disponível → assume-se (fica assinalado como sugestão)
-                if(p.apresIdx==null && opts.length===1){ p.apresIdx=opts[0].i; p.suggested=true; }
-            }
+            ligarDose(p);
             return p;
+        }
+        // Um item da lista pode dar mais do que um fármaco: «ramipril 5 + bisoprolol 2,5 ao jantar»
+        // não existe como associação, por isso entram os dois, com as tomas escritas no fim.
+        function buildPendingItems(text){
+            const assoc=String(text||'').indexOf('+')>=0 ? resolveAssoc(text) : null;
+            if(!assoc || !assoc.separados) return [buildPendingItem(text)];
+            const its=assoc.separados.map(buildPendingItem), ult=its[its.length-1];
+            its.slice(0,-1).forEach(q=>{
+                if(SLOT_IDS.some(s=>q.slots[s])) return;
+                SLOT_IDS.forEach(s=>{ if(ult.slots[s]) q.slots[s]=ult.slots[s]; });
+                q.freq=ult.freq; q.suggested=q.suggested||ult.suggested;
+                if(!q.notes) q.notes=ult.notes;
+            });
+            return its;
         }
 
         /* --- Modal: introdução da lista --- */
@@ -2985,7 +3178,7 @@
             const items=splitMedList(raw);
             if(!items.length){ err.innerText='Escreva ou cole pelo menos um fármaco.'; err.classList.remove('hidden'); return; }
             err.classList.add('hidden');
-            listPending=items.map(buildPendingItem);
+            listPending=items.flatMap(buildPendingItems);
             showListReview();
         }
         function showListReview(fromPhoto){
@@ -3636,7 +3829,7 @@
                     try{ if(canvas._src && canvas._src.close) canvas._src.close(); }catch(e){}
                     canvas._src=null;       // e o bitmap original (imagem inteira descodificada)
                     if(!found.length){ // último recurso: interpretar como lista escrita
-                        found=splitMedList(txt).map(buildPendingItem).filter(p=>p.entry);
+                        found=splitMedList(txt).flatMap(buildPendingItems).filter(p=>p.entry);
                     }
                     allText += (allText?'\n':'')+txt.trim();
                     detected = detected.concat(found);
@@ -3779,8 +3972,8 @@
             const hit=matchMedName(typed);
             if(!hit){ document.getElementById('lpNameErr_'+i).classList.remove('hidden'); return; }
             p.name=typed; p.key=hit.key; p.brandFilter=hit.brand||null; p.entry=MEDS_BY_KEY.get(hit.key);
-            const opts=doseOptionsFor(p.entry,p.brandFilter);
-            p.apresIdx = opts.length===1 ? opts[0].i : null;
+            // com o nome corrigido, volta a tentar a dose que vinha escrita
+            ligarDose(p);
             renderListReview();
         }
         function confirmListAdd(){

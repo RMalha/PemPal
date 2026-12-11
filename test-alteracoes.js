@@ -305,6 +305,69 @@ secao('16b. Lista vinda da PEM: nomes com «de», associações e tomas');
   t('nome comprido não apanha só o início de outra palavra', win.eval('matchMedPrefix("Amlodipinas 5 mg")') === null);
 }
 
+secao('16b2. Lista escrita à mão ou colada: vírgulas da PEM, doses sem unidade, associações e tomas');
+{
+  const ler = (txt) => win.eval(`splitMedList(${JSON.stringify(txt)}).flatMap(buildPendingItems)`);
+  const dose = (p) => p.entry && p.apresIdx != null ? p.entry.apres[p.apresIdx][2] : null;
+  const tomas = (p) => Object.keys(p.slots).sort().map((k) => k + ':' + p.slots[k]).join(' ');
+  const um = (txt) => { const r = ler(txt); return r.length === 1 ? r[0] : { key: 'itens=' + r.length, slots: {} }; };
+  // linhas à maneira da PEM: as vírgulas ficam dentro do mesmo fármaco
+  let p = um(' - Metformina, 1000 mg, 1 comprimido ao almoço');
+  t('linha da PEM com vírgulas é um só fármaco', p.key === 'metformina' && dose(p) === '1000 mg' && tomas(p) === 'almoco:1');
+  p = um(' - Empagliflozina + Metformina, 12.5 mg + 850 mg, 1 comprimido ao pequeno-almoço e jantar');
+  t('associação da PEM com as duas doses e duas tomas', p.key === 'empagliflozina + metformina' && dose(p) === '12.5 mg + 850 mg' && tomas(p) === 'jantar:1 peqAlmoco:1');
+  p = um('Brinzolamida, [Azopt], 10 mg/ml, 1 gota em cada olho, duas vezes por dia');
+  t('colírio: dose por ml, 2x/dia e «em cada olho» nas notas', p.key === 'brinzolamida' && dose(p) === '10 mg/ml' && p.freq === 2 && p.notes === 'em cada olho');
+  p = um('Colecalciferol, [Egostar], 22400 U.I., 1 comp por mês, após o almoço, a cada mês');
+  t('mensal: dose em U.I., toma ao almoço e «1x por mês» nas notas', dose(p) === '22400 U.I.' && tomas(p) === 'almoco:1' && p.notes === '1x por mês');
+  p = um('Estriol, [Ovestin], 1 mg/g, 1x por semana');
+  t('«1x por semana» não é lido como diário', dose(p) === '1 mg/g' && p.notes === '1x por semana' && p.suggested && p.freq === null);
+  p = um('Pantoprazol, 40 mg, 1cp em jj');
+  t('«jj» é jejum', tomas(p) === 'jejum:1' && dose(p) === '40 mg');
+  p = um(' - Carmelose, [Celluvisc], 4 mg/0.4 ml - de manhã e à noite');
+  t('dose «4 mg/0.4 ml» e tomas depois do hífen', p.key === 'carmelose' && dose(p) === '4 mg/0.4 ml' && tomas(p) === 'deitar:1 peqAlmoco:1');
+  // vários fármacos na mesma linha continuam a separar-se
+  let r = ler('indapamida 1,5 , irbersatan 150mg, atorvastatina 10mg, ADT 10mg, desloratadina 5mg - Cloreto 20 T mg');
+  t('lista corrida: seis fármacos', r.length === 6 && r.map((x) => x.key).join('|') === 'indapamida|irbesartan|atorvastatina|amitriptilina|desloratadina|cloreto de trospio');
+  t('«indapamida 1,5» → 1.5 mg (dose sem unidade)', dose(r[0]) === '1.5 mg');
+  t('«Cloreto 20 T mg» → cloreto de tróspio 20 mg, e não outro cloreto', r[5].key === 'cloreto de trospio' && dose(r[5]) === '20 mg');
+  t('«cloreto» sozinho não escolhe um cloreto ao acaso', win.eval('matchMedPrefix("Cloreto 600 mg")') === null && win.eval('matchMedName("cloreto")') === null);
+  t('«Vitamina B12» não é lida como vitamina C', um('Vitamina B12 1 mg').key === 'cianocobalamina');
+  // dose e quantidade sem unidade
+  p = um('- AAS 100');
+  t('«AAS 100» → 100 mg', p.key === 'acido acetilsalicilico' && dose(p) === '100 mg');
+  p = um('- sinvastatina 20 - 1 depois jantar');
+  t('«sinvastatina 20 - 1 depois jantar»', p.key === 'sinvastatina' && dose(p) === '20 mg' && tomas(p) === 'jantar:1');
+  p = um('VIt D 22.400/mês');
+  t('«Vit D 22.400/mês»', p.key === 'colecalciferol' && dose(p) === '22400 U.I.' && p.notes === '1x por mês');
+  p = um('Levotiroxina 75 jj');
+  t('«Levotiroxina 75» → 0.075 mg (microgramas)', dose(p) === '0.075 mg' && tomas(p) === 'jejum:1');
+  p = um('sinvastatina 15 ao jantar');
+  t('número que não é dose comercializada não inventa dose', p.key === 'sinvastatina' && dose(p) === null);
+  // associações escritas fármaco a fármaco, por qualquer ordem
+  p = um('Perindopril 10mg + Amlodipina 5mg + Indapamida 2,5mg deitar');
+  t('associação tripla com as doses no meio (ordem diferente da base)', p.key === 'perindopril + indapamida + amlodipina' && dose(p) === '10 mg + 2.5 mg + 5 mg' && tomas(p) === 'deitar:1');
+  p = um(' - Perindopril 10mg + Amlodipina 5mg  + Atorvastatina 20mg. ao jantar');
+  t('perindopril + amlodipina + atorvastatina', p.key === 'atorvastatina + perindopril + amlodipina' && dose(p) === '20 mg + 10 mg + 5 mg');
+  p = um('Timolol + Dorzolamida, 5 mg/ml + 20 mg/ml');
+  t('associação com doses por ml', p.key === 'timolol + dorzolamida' && dose(p) === '5 mg/ml + 20 mg/ml');
+  r = ler('AAS 100 + clopidogrel 75 ao almoço');
+  t('sem associação comercializada: dois fármacos, com a mesma toma', r.length === 2 && r[0].key === 'acido acetilsalicilico' && r[1].key === 'clopidogrel' && tomas(r[0]) === 'almoco:1' && tomas(r[1]) === 'almoco:1');
+  // posologia
+  p = um('Furosemida 40mg meio cp dias alternados');
+  t('«meio cp dias alternados»', dose(p) === '40 mg' && tomas(p) === 'peqAlmoco:0.5' && p.notes === 'em dias alternados' && p.suggested);
+  p = um('- Ácido acetilsalicílico, 150 mg - 1 por dia');
+  t('«1 por dia»', dose(p) === '150 mg' && p.freq === 1 && tomas(p) === 'peqAlmoco:1');
+  t('«1+0+1» e «1-0-1»', tomas(um('Metformina 1000 mg 1+0+1')) === 'jantar:1 peqAlmoco:1' && tomas(um('Metformina 1000 mg 1-0-1')) === 'jantar:1 peqAlmoco:1');
+  p = um('Perindopril + Indapamida + Amlodipina 10 + 2,5 + 10 ao jantar');
+  t('doses de associação sem unidade não são um esquema de tomas', dose(p) === '10 mg + 2.5 mg + 10 mg' && tomas(p) === 'jantar:1');
+  t('«Paracetamol 1g, SOS» é um só fármaco', tomas(um('Paracetamol 1g, SOS')) === 'sos:1');
+  r = ler('Losartan 50 mg, Amlodipina 5 mg; Bisoprolol 2,5mg');
+  t('fármacos separados por vírgula e ponto e vírgula', r.length === 3 && r.every((x) => x.entry && x.apresIdx != null));
+  r = ler('xpto 10 mg ao jantar, sinvastatina 20');
+  t('o que não é reconhecido continua a aparecer para corrigir', r.length === 2 && !r[0].entry && r[1].key === 'sinvastatina');
+}
+
 secao('16c. Janelas: selecionar texto e largar o rato fora não fecha');
 {
   const m = doc.getElementById('listModal');
