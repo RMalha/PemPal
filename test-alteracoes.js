@@ -367,7 +367,7 @@ secao('16b2. Lista escrita à mão ou colada: vírgulas da PEM, doses sem unidad
   t('sem associação comercializada: dois fármacos, com a mesma toma', r.length === 2 && r[0].key === 'acido acetilsalicilico' && r[1].key === 'clopidogrel' && tomas(r[0]) === 'almoco:1' && tomas(r[1]) === 'almoco:1');
   // posologia
   p = um('Furosemida 40mg meio cp dias alternados');
-  t('«meio cp dias alternados»', dose(p) === '40 mg' && tomas(p) === 'peqAlmoco:0.5' && p.notes === 'em dias alternados' && p.suggested);
+  t('«meio cp dias alternados»', dose(p) === '40 mg' && tomas(p) === 'peqAlmoco:0.5' && p.periodo === 'alternados' && p.notes === '' && p.suggested);
   p = um('- Ácido acetilsalicílico, 150 mg - 1 por dia');
   t('«1 por dia»', dose(p) === '150 mg' && p.freq === 1 && tomas(p) === 'peqAlmoco:1');
   t('«1+0+1» e «1-0-1»', tomas(um('Metformina 1000 mg 1+0+1')) === 'jantar:1 peqAlmoco:1' && tomas(um('Metformina 1000 mg 1-0-1')) === 'jantar:1 peqAlmoco:1');
@@ -603,9 +603,9 @@ secao('19d. Fármacos semanais, mensais e anuais (campo «freq»)');
   p = ler('zoledronico 5 mg 1 vez por ano');
   t('lista: «1 vez por ano» → anual', p.periodo === 'anual' && p.notes === '');
   p = ler('metotrexato 2,5 mg 2x por semana');
-  t('lista: «2x por semana» fica nas notas (não é 1x por semana)', p.periodo === '' && p.notes === '2x por semana');
+  t('lista: «2x por semana» → 2x por semana (não é 1x por semana)', p.periodo === 'bissemanal' && p.notes === '');
   p = ler('varfarina 5 mg em dias alternados');
-  t('lista: «dias alternados» continua nas notas', p.periodo === '' && p.notes === 'em dias alternados');
+  t('lista: «dias alternados» → dias alternados', p.periodo === 'alternados' && p.notes === '');
   p = ler('alendronato 70 mg quinzenal');
   t('lista: «quinzenal» continua nas notas', p.periodo === '' && p.notes === 'de 15 em 15 dias');
   // da revisão para a guia: o campo passa
@@ -663,7 +663,42 @@ secao('19d. Fármacos semanais, mensais e anuais (campo «freq»)');
   G('medications')[1].almoco = '3';
   t('doses máximas: o diário acima do máximo continua a dar alerta', /ultrapassada: Paracetamol/i.test(analisar()));
   t('a FAQ das doses máximas fala dos semanais, mensais e anuais', /semanais, mensais ou anuais/.test(html));
+
+  // «Não, obrigado» ao guardar: a guia não fica guardada e o código volta ao que era
+  SET('medications', '[]'); add('paracetamol', '1000 mg', { peqAlmoco: '1' });
+  SET('guideCode', 'null'); SET('currentGuideListId', 'null');
+  let avisoNao = '';
+  win.alert = (m) => { avisoNao = m; };
+  win.saveGuide();
+  const comCodigo = !!G('guideCode');
+  win.closeSaveListModal();
+  t('«Não, obrigado»: não diz «Guia guardada» e o código é desfeito', comCodigo && G('guideCode') === null && /não foi guardada/.test(avisoNao) && !/Guia guardada/.test(avisoNao));
+  win.alert = () => {};
+  t('«Sincronização» passou a «Guardar também na sua conta»', /Guardar também na sua conta \(opcional\)/.test(html) && !/Sincronização na nuvem/.test(html));
   t('o formulário tem a escolha «Frequência»', /<select id="formFreq"[^>]*>\s*<option value="">Diária<\/option>/.test(html));
+  t('o formulário tem «Dias alternados» e «2x por semana»', /<option value="alternados">Dias alternados<\/option>/.test(html) && /<option value="bissemanal">2x por semana<\/option>/.test(html));
+  t('textos das frequências novas', win.medFreqTexto({ freq: 'alternados' }) === 'em dias alternados' && win.medFreqTexto({ freq: 'bissemanal' }) === '2x por semana');
+
+  // máximo por semana (metotrexato, alendronato, risedronato)
+  // primeira apresentação contável em mg por unidade (comprimidos; as canetas «mg/ml» não contam)
+  const mgDe = (key) => { const e = G('MEDS_BY_KEY').get(key); const a = e.apres.find(x => win.mgPorUnidade(x[2]) != null); return { txt: a[2], mg: win.mgPorUnidade(a[2]) }; };
+  const aln = mgDe('acido alendronico');
+  SET('medications', '[]'); add('acido alendronico', aln.txt, { peqAlmoco: '1', freq: 'semanal' });
+  txt = analisar();
+  t('alendronato 1x por semana: dentro do máximo semanal', aln.mg <= 70 && !/ultrapassada/.test(txt) && /dose semanal de Ácido alendrónico/i.test(txt));
+  G('medications')[0].peqAlmoco = String(Math.ceil(71 / aln.mg));
+  t('alendronato acima de 70 mg por semana: alerta', /Dose máxima semanal ultrapassada: Ácido alendrónico/i.test(analisar()) && !/dentro do máximo/.test(analisar()));
+  const mtx = mgDe('metotrexato');
+  SET('medications', '[]'); add('metotrexato', mtx.txt, { peqAlmoco: '1' });
+  txt = analisar();
+  t('metotrexato diário: alerta próprio', /Metotrexato marcado como diário/i.test(txt) && /uma vez por semana/.test(txt));
+  G('medications')[0].freq = 'semanal';
+  t('metotrexato semanal com dose baixa: sem alerta', !/marcado como diário|ultrapassada/i.test(analisar()));
+  G('medications')[0].freq = 'bissemanal'; G('medications')[0].peqAlmoco = String(Math.ceil(13 / mtx.mg));
+  t('metotrexato 2x por semana acima de 25 mg: alerta com × 2 dias', /Dose máxima semanal ultrapassada: Metotrexato/i.test((txt = analisar())) && /× 2 dias/.test(txt));
+  G('medications')[0].freq = 'mensal';
+  t('metotrexato mensal: não entra na soma semanal', !/ultrapassada|marcado como diário/i.test(analisar()));
+  t('a FAQ fala do máximo por semana', /<strong>Por semana:<\/strong> o metotrexato em comprimidos \(25 mg\)/.test(html));
   SET('medications', '[]');
   win.alert = alertOrig;
 }
@@ -781,6 +816,35 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     t('sincroniza sozinho: de 30 em 30 s e ao voltar à página', /setInterval\(sincronizarSeVisivel, 30000\)/.test(html) && /addEventListener\('visibilitychange', sincronizarSeVisivel\)/.test(html));
     t('só escreve na nuvem quando há mudanças', /if\(lido\[f\]===novo\) continue;/.test(html));
     t('a biblioteca da Microsoft vem da pasta vendor/ do próprio site', /MSAL_URL = VENDOR_BASE \+ 'msal-browser-3\.\d+\.\d+\//.test(html) && !/alcdn\.msauth\.net/.test(html));
+    // «Apagar tudo deste computador»: pergunta antes, apaga guias e chaves (menos o aspeto), sai da nuvem só aqui
+    {
+      let perguntas = [];
+      const wa = await abrirCom((w) => {
+        w.confirm = (m) => { perguntas.push(String(m)); return perguntas.length > 1; };
+        guardarAntigo(w);
+        w.localStorage.setItem('pempal.lembrar', '1'); w.localStorage.setItem('pempal.tema', 'escuro');
+        w.localStorage.setItem('pempal.cloud.apagadas', '{"x":1}'); w.sessionStorage.setItem('pempal.cloud', '{}');
+      });
+      await wa.eval("GuiaStore.guardar({id:'g-1', code:'AB3K7Q', nome:'teste', createdAt:1, updatedAt:1, meds:[]})");
+      const btn = wa.document.getElementById('apagarTudoBtn');
+      t('a Lista de Guias tem «Apagar tudo deste computador», com o estilo de «ELIMINAR»', !!btn && btn.textContent === 'Apagar tudo deste computador'
+        && btn.closest('#guidesListView') !== null && btn.classList.contains('text-red-500') && btn.classList.contains('border-red-200'));
+      await wa.apagarTudoDesteComputador();
+      t('pergunta antes e, sem confirmar, não apaga nada', /Apagar todas as guias e dados deste computador\?/.test(perguntas[0]) && /Não se pode desfazer/.test(perguntas[0])
+        && (await wa.eval('GuiaStore.listar()')).length === 1);
+      await wa.apagarTudoDesteComputador();
+      const chaves = (s) => { const r = []; for (let i = 0; i < s.length; i++) r.push(s.key(i)); return r; };
+      t('confirmado: não fica nenhuma guia', (await wa.eval('GuiaStore.listar()')).length === 0);
+      t('confirmado: só fica o aspeto (pempal.tema); sai tudo o resto do PEMPal e da Microsoft',
+        JSON.stringify(chaves(wa.localStorage)) === '["pempal.tema"]' && chaves(wa.sessionStorage).length === 0);
+      t('fica desligado da nuvem neste computador', wa.eval('CloudSync.ligado') === false && wa.eval('CloudSync.google.lembrado') === false);
+      const aviso = wa.document.getElementById('apagarTudoAviso');
+      t('diz que a cópia na nuvem fica e liga à página de privacidade', !aviso.classList.contains('hidden') && /Google Drive ou no OneDrive continua lá/.test(aviso.textContent)
+        && !!aviso.querySelector('a[href="privacidade.html#apagar"]'));
+      t('a sincronização que ia a meio pára sem gravar (contador de geração)', /if\(parou\(\)\) return;/.test(html) && /geracao\+\+/.test(html));
+      t('a política de privacidade fala do botão', /Apagar tudo deste computador/.test(priv) && /id="apagar"/.test(priv));
+      wa.close();
+    }
   }
   secao('21. Lista recebida pela ligação (Ajudante PEM do MGF+)');
   {
@@ -860,48 +924,49 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     t('com vários começados assim, espera que se escolha', meds[+$('fcPedMed').value].nome === 'Cetirizina');
     t('o medicamento é o 1.º campo e o peso o 2.º', [...doc.querySelectorAll('#fcPedView .fc-form input')].map((i) => i.id).slice(0, 2).join() === 'fcPedBusca,fcPedPeso');
 
-    // «Copiar para o SOAP»: uma linha só, com a duração quando o esquema a tem
-    pede('Amoxicilina', 'Otite média aguda', 0, 12, 2);
-    const btnSoap = $('fcPedSoapBtn');
-    t('há o botão «Copiar para o SOAP» junto ao resultado', !!btnSoap && btnSoap.textContent === 'Copiar para o SOAP' && !!btnSoap.closest('.fc-resultado'));
-    t('linha do SOAP: medicamento, apresentação, mL (e mg), frequência e dias',
-      G('fcPedSoap') === 'Amoxicilina 250 mg/5 mL susp. oral: 9,6 mL (480 mg) de 12/12 h durante 5 a 7 dias');
-    t('a linha do SOAP é uma linha só', !/\n/.test(G('fcPedSoap')));
+    // aviso igual em todas as ferramentas que calculam, na análise e na FAQ
     {
-      const caixa = btnSoap.closest('.fc-resultado'), dur = caixa.querySelector('.fc-duracao');
-      t('«Durante 5 a 7 dias» está dentro da caixa da posologia, logo antes do botão',
-        !!dur && dur.textContent === 'Durante 5 a 7 dias.' && dur.nextElementSibling === btnSoap.closest('.fc-soap'));
+      const AVISO = 'Apoio à decisão: não substitui o julgamento clínico. Verifique sempre os cálculos e confirme na fonte.';
+      t('aviso de apoio à decisão por baixo do resultado (doses pediátricas, estatinas) e na antibioterapia',
+        ['fcPedResultado', 'fcEstResultado', 'fcAtbFonte'].every((id) => { const p = $(id).nextElementSibling; return !!p && p.classList.contains('fc-apoio') && p.textContent === AVISO; }));
+      t('doses pediátricas: um só aviso (sem o antigo «Confirme sempre a dose»)', !/Confirme sempre a dose/.test(html));
+      t('o mesmo aviso no fim da análise da guia e na FAQ das ferramentas', (html.split(AVISO).length - 1) === 5);
+      t('Sobre → Aviso: a quem se destina e sem marcação CE', html.includes('Para médicos e outros profissionais de saúde; não se destina a doentes. Não tem marcação CE como dispositivo médico.'));
+      t('Contacto: pede que se diga um erro num cálculo ou num valor', /erro num cálculo ou num valor/.test($('contactView').textContent) && /Não envie nomes/.test($('contactView').textContent));
+      t('STOPP/START: o crédito da análise não diz «parcial» e bate certo com o «Sobre»', !/implementação parcial/.test(html) && /os 189 critérios estão incluídos/.test(html) && /133 critérios\s+STOPP e todos os 56 START/.test(html));
+    }
+    // o botão «Copiar para o SOAP» saiu (11/12/2026); a duração continua dentro da caixa
+    pede('Amoxicilina', 'Otite média aguda', 0, 12, 2);
+    t('já não há o botão «Copiar para o SOAP»', !$('fcPedSoapBtn') && !/SOAP/.test($('fcPedResultado').textContent) && typeof w.fcPedLinhaSoap === 'undefined');
+    {
+      const caixa = $('fcPedResultado').querySelector('.fc-resultado'), dur = caixa && caixa.querySelector('.fc-duracao');
+      t('«Durante 5 a 7 dias» está dentro da caixa da posologia, na última linha',
+        !!dur && dur.textContent === 'Durante 5 a 7 dias.' && dur === caixa.lastElementChild);
       t('a duração não se repete nas notas fora da caixa', ![...$('fcPedResultado').querySelectorAll('.fc-bloco')].some((p) => /durante 5 a 7 dias/i.test(p.textContent)));
     }
     pede('Paracetamol', 'Febre e dor, de 6/6 h', 0, 10, 2);
-    t('sem duração nos dados, a linha não inventa dias', G('fcPedSoap') === 'Paracetamol 40 mg/mL xarope: 3,8 mL (150 mg) de 6/6 h');
-    t('sem duração nos dados, a caixa também não mostra dias', !$('fcPedResultado').querySelector('.fc-duracao'));
+    t('sem duração nos dados, a caixa não mostra dias', !$('fcPedResultado').querySelector('.fc-duracao'));
     t('notas: tira-se só a duração (o resto fica)', w.fcPedNotasSemDuracao('Durante 7 dias.', 'durante 7 dias') === ''
       && w.fcPedNotasSemDuracao('Durante 5 a 7 dias. Para crianças de 8 a 40 kg.', 'durante 5 a 7 dias') === 'Para crianças de 8 a 40 kg.'
       && w.fcPedNotasSemDuracao('De 12/12 h, durante 10 dias.', 'durante 10 dias') === 'De 12/12 h.'
       && w.fcPedNotasSemDuracao('Dar às refeições.', undefined) === 'Dar às refeições.');
-    pede('Azitromicina', 'Otite média aguda — dose única', 0, 10, 2);
-    t('dose única: sem frequência', / mL \(\d+ mg\), dose única$/.test(G('fcPedSoap')) && !/vez por dia/.test(G('fcPedSoap')));
-    pede('Prednisolona', 'Agudização de asma, criança', 0, 15, 4);
-    t('sem número de tomas: dose do dia e «até 5 dias»', /^Prednisolona 5 mg comp\.: 15 a 30 mg \(3 a 6 comp\.\) por dia, até 5 dias$/.test(G('fcPedSoap')));
-    pede('Cotrimoxazol', 'Shigelose', 0, 12, 2);
-    t('diz a que se refere a dose em mg (trimetoprim)', /mg de trimetoprim\) de 12\/12 h durante 5 dias$/.test(G('fcPedSoap')));
     t('só há «duracao» onde as notas do esquema falam em dias ou dose única (não se inventam dias)',
       meds.every((m) => m.esquemas.every((e) => !e.duracao || /\d+ dias|única|1 só dia/i.test(e.notas || ''))));
-    // copiar: pela área de transferência e, sem ela, pela caixa de texto escondida
-    pede('Amoxicilina', 'Otite média aguda', 0, 12, 2);
-    let copiado = null;
-    Object.defineProperty(w.navigator, 'clipboard', { configurable: true, value: { writeText: async (x) => { copiado = x; } } });
-    $('fcPedSoapBtn').click();
-    await new Promise((r) => setTimeout(r, 20));
-    t('copia a linha e mostra «Copiado»', copiado === G('fcPedSoap') && $('fcPedSoapOk').textContent === 'Copiado');
-    Object.defineProperty(w.navigator, 'clipboard', { configurable: true, value: undefined });
-    let pelaCaixa = null;
-    d.execCommand = (cmd) => { const ta = d.querySelector('textarea[aria-hidden="true"]'); pelaCaixa = cmd === 'copy' && ta ? ta.value : null; return true; };
-    $('fcPedSoapOk').textContent = '';
-    await w.fcCopiar('linha de teste', $('fcPedSoapOk'));
-    t('sem a área de transferência, copia pela caixa escondida (e tira-a)', pelaCaixa === 'linha de teste' && $('fcPedSoapOk').textContent === 'Copiado' && !d.querySelector('textarea[aria-hidden="true"]'));
-    delete d.execCommand;
+    // copiar (usado noutros botões): pela área de transferência e, sem ela, pela caixa de texto escondida
+    {
+      const aviso = d.createElement('span');
+      let copiado = null;
+      Object.defineProperty(w.navigator, 'clipboard', { configurable: true, value: { writeText: async (x) => { copiado = x; } } });
+      await w.fcCopiar('linha um', aviso);
+      t('copia pela área de transferência e mostra «Copiado»', copiado === 'linha um' && aviso.textContent === 'Copiado');
+      Object.defineProperty(w.navigator, 'clipboard', { configurable: true, value: undefined });
+      let pelaCaixa = null;
+      d.execCommand = (cmd) => { const ta = d.querySelector('textarea[aria-hidden="true"]'); pelaCaixa = cmd === 'copy' && ta ? ta.value : null; return true; };
+      aviso.textContent = '';
+      await w.fcCopiar('linha de teste', aviso);
+      t('sem a área de transferência, copia pela caixa escondida (e tira-a)', pelaCaixa === 'linha de teste' && aviso.textContent === 'Copiado' && !d.querySelector('textarea[aria-hidden="true"]'));
+      delete d.execCommand;
+    }
 
     w.fcEstAbrir();
     $('fcEstUnidade').value = 'mg'; $('fcEstLdl').value = '160'; $('fcEstRisco').value = 'alto'; $('fcEstAtual').value = '';
