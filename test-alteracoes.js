@@ -931,6 +931,48 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
       ['.fc-resultado', '.fc-tabela th', '.fc-tabela td', '.fc-campo', '.fc-botao', '.fc-preco-ut', '.fc-copiado', '.nv-lembrar', '.nv-dica', '.modal-card', '.bg-white', '.text-gray-500']
         .every((c) => escuro.includes('html.escuro ' + c)));
   }
+
+  secao('27. PEMPal para Windows e «Passar para a PEM»');
+  {
+    const abrir = (url) => new Promise((resolve) => {
+      const d = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url });
+      setTimeout(() => resolve(d.window), 600);
+    });
+    const w1 = await abrir('https://pempal.mgfmais.pt/pempal#instalar');
+    const janela = w1.document.getElementById('windowsModal');
+    t('#instalar abre a janela do PEMPal para Windows', !janela.classList.contains('hidden'));
+    const ligacao = janela.querySelector('a[href]');
+    t('a descarga é o PEMPal.zip do GitHub do MGF+, sempre no mesmo endereço', ligacao.getAttribute('href') === 'https://github.com/RMalha/MGFMais/releases/download/PEMPal/PEMPal.zip');
+    t('a janela diz o que o programa faz e que não precisa do MGF+', /Medicamentos por levantar/.test(janela.textContent) && /Histórico de receitas/.test(janela.textContent) && /Não precisa do MGF\+/.test(janela.textContent));
+    w1.close();
+    const w2 = await abrir('https://pempal.mgfmais.pt/pempal');
+    t('sem #instalar a janela fica fechada e está no menu', w2.document.getElementById('windowsModal').classList.contains('hidden')
+      && /mostrarPempalWindows\(\)/.test(w2.document.getElementById('hamburgerMenu').innerHTML));
+    let avisado = '';
+    w2.alert = (m) => { avisado = m; };
+    await w2.eval('passarParaAPem()');
+    t('guia vazia: avisa e não copia nada', /não tem medicamentos/.test(avisado) && w2.document.getElementById('passarPemModal').classList.contains('hidden'));
+    let copiado = null;
+    Object.defineProperty(w2.navigator, 'clipboard', { value: { writeText: async (x) => { copiado = x; } }, configurable: true });
+    w2.eval(`medications.push({id:901, key:'atorvastatina', dci:'Atorvastatina', comp:['atorvastatina'], nome:'Atorvastatina  Inventada', forma:'Comprimido revestido por película', doseTxt:'20 mg', put:1,
+      jejum:'', peqAlmoco:'', almoco:'', lanche:'', jantar:'', deitar:'1', sos:'', notes:''},
+      {id:902, key:'amlodipina + atorvastatina', dci:'Amlodipina + Atorvastatina', comp:['amlodipina','atorvastatina'], nome:'Trinalion', forma:'Comprimido', doseTxt:'5 mg + 20 mg', put:1,
+      jejum:'', peqAlmoco:'1', almoco:'', lanche:'', jantar:'1/2', deitar:'', sos:'', notes:'Vigiar edemas'})`);
+    w2.document.getElementById('patientName') && (w2.document.getElementById('patientName').value = 'NOME DO UTENTE');
+    await w2.eval('passarParaAPem()');
+    const linhas = String(copiado || '').split('\n');
+    let lista = null;
+    try { lista = JSON.parse(linhas.slice(1).join('\n')).medicamentos; } catch (e) { lista = null; }
+    t('copia a lista com a marca que o Ajudante PEM espera', linhas[0] === 'PEMPal>PEM 1' && Array.isArray(lista) && lista.length === 2);
+    t('cada medicamento com a substância, a dose e as tomas por extenso', !!lista && lista[0].dci === 'Atorvastatina' && lista[0].dose === '20 mg' && lista[0].tomas === '1 ao deitar'
+      && lista[0].nome === 'Atorvastatina Inventada' && lista[1].dci === 'Amlodipina + Atorvastatina' && lista[1].dose === '5 mg + 20 mg'
+      && lista[1].tomas === '1 ao pequeno-almoço, 1/2 ao jantar' && lista[1].notas === 'Vigiar edemas');
+    t('só vão os medicamentos: sem o nome do utente nem outros campos', !/NOME DO UTENTE/.test(copiado) && !!lista && lista.every((m) => Object.keys(m).sort().join() === 'dci,dose,forma,nome,notas,tomas'));
+    const texto = w2.document.getElementById('passarPemTexto').textContent;
+    t('depois de copiar, diz os passos seguintes', !w2.document.getElementById('passarPemModal').classList.contains('hidden') && /2 medicamentos/.test(texto) && /Da Guia para a PEM/.test(texto));
+    w2.close();
+    t('a FAQ explica o programa, a passagem para a PEM e o histórico', /Há um programa do PEMPal para o computador\?/.test(html) && /passar a guia do PEMPal para a Medicação Habitual da PEM\?/.test(html) && /ver todas as receitas que um utente já teve\?/.test(html));
+  }
 })().catch((e) => { fail++; console.log('  ✗ secção 20 ou 21 deu erro: ' + e.message); }).then(() => {
   console.log(`\n${'='.repeat(46)}\n${ok} verificações passaram, ${fail} falharam\n${'='.repeat(46)}`);
   process.exit(fail ? 1 : 0);
