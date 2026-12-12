@@ -7,3 +7,4 @@ Só fica uma linha quando os dados mudaram; as datas mostram o ritmo a que o Inf
 2026-12-08 | 1061 substâncias, 8770 apresentações | preço diferente: 11 | saíram: 3 | entraram: 8
 2026-12-09 | 1061 substâncias, 8759 apresentações | preço diferente: 11 | saíram: 11 | entraram: 0
 2026-12-10 | 1062 substâncias, 8758 apresentações | preço diferente: 10 | saíram: 7 | entraram: 6
+2026-12-12 | 1062 substâncias, 8759 apresentações | preço diferente: 11 | saíram: 4 | entraram: 5
