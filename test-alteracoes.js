@@ -1042,7 +1042,9 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     const casaG1 = (a, b) => { const n = g1.antibioticos.map((x) => x[0].replace(/\*/g, '')); return tabG1.querySelectorAll('tbody tr')[n.indexOf(a)].querySelectorAll('td')[n.indexOf(b)].textContent; };
     t('a rinossinusite mostra o Gráfico 1 com as casas certas', !!tabG1 && casaG1('Amoxicilina', 'Cefuroxima') === '✓' && casaG1('Amoxicilina', 'Penicilina') === 'X4' && casaG1('Cefuroxima', 'Ceftriaxona') === 'X1');
     const comG1 = G('FC_ATB_LISTA').filter((x) => { w.fcAtbMostrar(x.id); return !!$('fcAtbConteudo').querySelector('.fc-g1'); }).map((x) => x.t.titulo);
-    t('o Gráfico 1 só aparece nos dois temas que o citam', comG1.length === 2 && /^Rinossinusite/.test(comG1[0]) && /^Pneumonia.*Criança/.test(comG1[1]));
+    t('o Gráfico 1 aparece nos 25 temas que falam de alergia a beta-lactâmicos', comG1.length === 25
+      && ['Rinossinusite', 'Amigdalo', 'Mordedura', 'Infeção em úlcera', 'Sífilis', 'Mastite'].every((n) => comG1.some((x) => x.startsWith(n))));
+    t('o Gráfico 1 não aparece onde só se fala de outras alergias', !comG1.some((x) => /^(Diarreia|Cistite|Conjuntivite)/.test(x)));
     $('fcAtbBusca').value = ''; w.fcAtbLista();
     const capIST = [...$('fcAtbCaps').querySelectorAll('button')].find((b) => b.textContent === 'IST');
     t('há um botão por capítulo de infeções (mais Todos), sem introdução nem anexos', $('fcAtbCaps').querySelectorAll('button').length === 8 && !!capIST

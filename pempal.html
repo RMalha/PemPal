@@ -4302,10 +4302,11 @@
             if(fcAtbAtual) fcAtbMostrar(fcAtbAtual, true);
         }
         const fcAtbObs = l => (l&&l.length) ? `<div class="fc-obs"><div class="fc-rotulo">Observações</div>${[].concat(l).map(o=>`<p>${fcEsc(o)}</p>`).join('')}</div>` : '';
-        // o Gráfico 1 do guia (p. 9, alergia cruzada) mostra-se nos temas cujas observações o citam
+        // o Gráfico 1 do guia (p. 9, alergia cruzada) mostra-se nos temas que falam de alergia a beta-lactâmicos (pedido do médico a 12/12/2026)
+        const FC_ATB_ALERGIA = /Gráfico 1|(?:hipersensibilidade|alergia)[^.;"]*?(?:penicilina|beta-? ?lact|cefalosporina)/i;
         function fcAtbGrafico1(t){
             const g = FC_ATB.grafico1;
-            if(!g || !/Gráfico 1/.test(JSON.stringify([t.observacoes, (t.grupos||[]).map(x=>x.observacoes)]))) return '';
+            if(!g || !FC_ATB_ALERGIA.test(JSON.stringify(t, (k,v)=>(k==='duvida'||k==='bibliografia')?undefined:v))) return '';
             const nomes = g.antibioticos;
             const sinal = c => c==='0' ? '<span class="g-sim">✓</span>' : `<span class="g-nao">X<sup>${fcEsc(c)}</sup></span>`;
             const casa = (c,i,j) => c==='-' ? '<td class="g-eu"></td>' : `<td title="${fcEsc(nomes[i][0].replace(/\*/g,''))} e ${fcEsc(nomes[j][0].replace(/\*/g,''))}">${sinal(c)}</td>`;
