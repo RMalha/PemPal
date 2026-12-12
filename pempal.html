@@ -2191,7 +2191,8 @@
                  '<li><strong>De onde vêm os valores:</strong> da secção 4.2 do RCM europeu de cada substância (Infarmed, EMA e fichas técnicas harmonizadas na UE), conferidos um a um. São valores para adultos por via oral. Quando o máximo muda com a indicação, usa-se o mais alto, para não dar alarmes falsos: por exemplo, losartan 150 mg (insuficiência cardíaca), etoricoxib 120 mg (gota aguda) e rivaroxabano 30 mg (primeiras 3 semanas da trombose venosa).</li>'+
                  '<li><strong>Por semana:</strong> o metotrexato em comprimidos (25 mg), o ácido alendrónico (70 mg) e o risedronato (35 mg) têm também um máximo semanal, que soma todas as linhas pela frequência de cada uma (diária conta 7 dias, dias alternados 4, 2x por semana 2). O metotrexato marcado como diário dá sempre alerta: toma-se uma vez por semana.</li>'+
                   '<li><strong>Idade:</strong> a partir dos 65 anos usam-se os máximos mais baixos do RCM para o citalopram (20 mg), escitalopram (10 mg), paroxetina (40 mg) e hidroxizina (50 mg). Com 80 anos ou mais, o dabigatrano passa a 220 mg, mas só quando a idade está nos dados clínicos da guia.</li>'+
-                 '<li><strong>O que não é avaliado:</strong> os ajustes à função renal ou hepática, ao peso e às interações. Também ficam de fora os fármacos cujo máximo depende da indicação ou da formulação, como a varfarina, a furosemida, a gliclazida, os corticoides e as benzodiazepinas. A verificação abrange cerca de 70 fármacos de uso comum nos cuidados de saúde primários: não ter alerta não garante que a dose esteja adequada ao doente.</li></ul>' },
+                 '<li><strong>Função renal:</strong> o máximo da metformina passa a 2000 mg por dia com TFGe entre 45 e 59, e a 1000 mg por dia entre 30 e 44, também dentro de associações. Só conta quando a TFGe está nos dados clínicos da guia. Abaixo de 30, avisa que a metformina está contraindicada, em qualquer dose.</li>'+
+                 '<li><strong>O que não é avaliado:</strong> os outros ajustes à função renal, os da função hepática, do peso e das interações. Também ficam de fora os fármacos cujo máximo depende da indicação ou da formulação, como a varfarina, a furosemida, a gliclazida, os corticoides e as benzodiazepinas. A verificação abrange cerca de 70 fármacos de uso comum nos cuidados de saúde primários: não ter alerta não garante que a dose esteja adequada ao doente.</li></ul>' },
               /* mantido para consistência de índice; ver nota abaixo sobre o botão "Trocar" */
             { aud:'medico', q:'O que significam os botões "Trocar" e "Remover" nos resultados da análise?',
               a:'Nos duplicados e nas interações, «Remover» tira da guia o fármaco indicado. Mostra sempre a substância (DCI) e a dose, nunca a marca, para não haver confusão entre genéricos. Nos preços e nas associações, «Trocar» substitui o fármaco pela alternativa escolhida e mantém os horários das tomas. Se o fármaco estiver dentro de uma associação, a troca substitui o produto inteiro, e só aparecem alternativas que mantêm os outros componentes na mesma dose. Quando a troca <strong>acrescenta</strong> um fármaco à guia, o botão diz qual (por exemplo, «Trocar (+ Ezetimiba)»): só acontece nas estatinas, onde passar a estatina + ezetimiba é uma intensificação terapêutica corrente.' },
@@ -6151,6 +6152,10 @@
         // dabigatrano (80 anos) só quando a idade está nos dados clínicos da guia.
         const DOSE_MAX_IDOSO = { 'citalopram':[20,65], 'escitalopram':[10,65], 'hidroxizina':[50,65],
                                  'paroxetina':[40,65], 'dabigatrano etexilato':[220,80] };
+        // Máximo mais baixo com a função renal: [TFGe desde, TFGe abaixo de, mg/dia]. Só quando a TFGe
+        // está nos dados clínicos da guia. Metformina: RCM harmonizado (EMA, artigo 31, 2016); abaixo
+        // de 30 está contraindicada. O critério STOPP E6 só corre a partir dos 65 anos, por isso avisa-se aqui.
+        const DOSE_MAX_TFG = { 'metformina':[[30,45,1000],[45,60,2000]] };
         // mg de UMA unidade (comprimido, cápsula, saqueta, supositório) num texto de dose.
         // Doses por volume ou por tempo ("100 mg/ml", "4,6 mg/24 h") não se podem contar
         // em unidades por dia e devolvem null.
@@ -6292,6 +6297,8 @@
                     const [mg,desde]=r;
                     if(idade!=null ? idade>=desde : (idoso && desde<=65)) return {mg, desde};
                     return null; };
+                const tfge = (clinicalData && clinicalData.tfg!=null) ? Number(clinicalData.tfg) : null;
+                const limiteTfg = c => (tfge!=null && (DOSE_MAX_TFG[c]||[]).find(([desde,ate])=>tfge>=desde && tfge<ate)) || null;
                 const porComp=new Map(); // substância -> {mg, partes:[{m,un}], sos}
                 const naoDiarios=[];     // semanais, mensais e anuais: não entram na soma do dia
                 medications.forEach(m=>{
@@ -6315,17 +6322,21 @@
                     if(!r.partes.length) return;
                     verificados.push(prettyName(c));
                     const maxIdoso = limiteIdade(c);
-                    const max = maxIdoso ? maxIdoso.mg : DOSE_MAX_DIA[c];
+                    const maxTfg = limiteTfg(c);
+                    const max = maxTfg ? maxTfg[2] : (maxIdoso ? maxIdoso.mg : DOSE_MAX_DIA[c]);
                     const total = Math.round(r.mg*1000)/1000;
                     if(total <= max + 1e-6) return;
                     const detalhe = r.partes.map(p=>`${fmtQtd(p.un)} × ${medEntryLabel(p.m)}`).join(' + ');
                     const vezes = total/max;
                     items.push({cat:'dose', sev:'high', title:`Dose máxima ultrapassada: ${prettyName(c)}`,
                         text:`${detalhe} por dia = ${fmtMg(total)} de ${prettyName(c).toLowerCase()} por dia. `+
-                             `A dose máxima recomendada ${maxIdoso?`a partir dos ${maxIdoso.desde} anos`:'no adulto'} (RCM) é ${fmtMg(max)} por dia`+
+                             `A dose máxima recomendada ${maxTfg?`com TFGe entre ${maxTfg[0]} e ${maxTfg[1]-1} (a deste utente é ${String(tfge).replace('.',',')})`:(maxIdoso?`a partir dos ${maxIdoso.desde} anos`:'no adulto')} (RCM) é ${fmtMg(max)} por dia`+
                              `${vezes>=1.5?` — cerca de ${fmtQtd(Math.round(vezes*10)/10)} vezes acima`:''}. Confirme a dose e as tomas.`+
                              (r.sos?' As tomas em SOS não entram nesta conta.':'')});
                 });
+                if(tfge!=null && tfge<30 && compSet.has('metformina'))
+                    items.push({cat:'dose', sev:'high', title:'Metformina contraindicada com TFGe abaixo de 30',
+                        text:`A TFGe deste utente é ${String(tfge).replace('.',',')}. Abaixo de 30, a metformina está contraindicada em qualquer dose (RCM), pelo risco de acidose láctica.`});
                 if(!items.some(i=>i.cat==='dose')){
                     if(verificados.length)
                         items.push({cat:'dose', sev:'ok', title:'Doses dentro do máximo recomendado',
