@@ -788,6 +788,22 @@ secao('19d. Fármacos semanais, mensais e anuais (campo «freq»)');
   txt = analisar();
   t('conta também dentro de associações, e só a metformina', /ultrapassada: Metformina/i.test(txt) && !/ultrapassada: Sitagliptina/i.test(txt));
   comTfg(null);
+  const comTudo = () => { const o = { dup: true, dose: true, inter: true, price: false, combo: false, stopp: false }; win.eval('pendingAnalysisOptions = ' + JSON.stringify(o)); win.runAnalysis(false, o); };
+  // abre no separador com avisos graves, e não no primeiro em verde (médica, ponto 5)
+  SET('medications', '[]'); add('metformina', '1000 mg', { peqAlmoco: '1', jantar: '1' }); add('amlodipina', '5 mg', { peqAlmoco: '1' }); comTfg(20); SET('activeAnalysisCat', 'null');
+  comTudo();
+  t('há mais do que um separador', rc.querySelectorAll('button').length > 1 && /Intera/.test(rc.textContent));
+  t('a análise abre no separador com avisos graves', G('activeAnalysisCat') === 'dose');
+  SET('activeAnalysisCat', "'inter'"); comTudo();
+  t('depois de uma correção fica no separador em que estava', G('activeAnalysisCat') === 'inter');
+  // TFGe abaixo de 5: pergunta se não é a creatinina (ponto 3)
+  comTfg(null); SET('lastAnalysisState', 'null');
+  { const antes = win.confirm; let pergunta = '', resposta = false; win.confirm = (m) => { pergunta = m; return resposta; };
+    win.openClinicalModal(); doc.getElementById('clTfg').value = '1.6'; win.saveClinicalData();
+    t('TFGe 1,6: pergunta e, com «Cancelar», não guarda', /Escreveu 1,6/.test(pergunta) && /não a creatinina/.test(pergunta) && G('clinicalData') === null);
+    resposta = true; win.saveClinicalData(); t('com «OK» guarda', G('clinicalData').tfg === 1.6);
+    pergunta = ''; doc.getElementById('clTfg').value = '35'; win.saveClinicalData(); t('TFGe 35: não pergunta nada', pergunta === '' && G('clinicalData').tfg === 35);
+    win.confirm = antes; }
   t('a FAQ fala da metformina e da TFGe', /<strong>Função renal:<\/strong> o máximo da metformina passa a 2000 mg por dia com TFGe entre 45 e 59, e a 1000 mg/.test(html));
   t('a FAQ fala do máximo por semana', /<strong>Por semana:<\/strong> o metotrexato em comprimidos \(25 mg\)/.test(html));
   SET('medications', '[]');
@@ -807,6 +823,15 @@ secao('19c. Pesquisa: a substância isolada vem primeiro');
     s.findIndex(x => /^Paracetamol \+/.test(x)) < s.findIndex(x => /^Ácido acetilsalicílico/.test(x)) || !s.some(x => /^Ácido acetilsalicílico/.test(x)));
   s = procurar('ibupro');
   t('«ibupro» → Ibuprofeno primeiro (veio: ' + s[0] + ')', s[0] === 'Ibuprofeno');
+  s = procurar('alendronato');
+  t('«alendronato» → Ácido alendrónico primeiro (veio: ' + s[0] + ')', s[0] === 'Ácido alendrónico');
+  t('«Quantos comprimidos em cada toma?» e o nome de cada refeição por cima da caixa', /Quantos comprimidos em cada toma\?/.test(html) && /Jejum<input type="number" id="doseJejum"/.test(html) && !/placeholder="P\.Alm"[^>]*id=|id="dosePeqAlmoco" placeholder/.test(html));
+  let pi = win.buildPendingItem('alendronato 70 mg semanal');
+  t('alendronato semanal sem hora: sugerido em jejum', pi.slots.jejum > 0 && !pi.slots.peqAlmoco && pi.suggested);
+  pi = win.buildPendingItem('alendronato 70 mg semanal ao pequeno-almoço');
+  t('com a hora escrita, fica a que o médico escreveu', pi.slots.peqAlmoco > 0 && !pi.slots.jejum);
+  pi = win.buildPendingItem('sinvastatina 20 mg 1x/dia');
+  t('os outros continuam ao pequeno-almoço', pi.slots.peqAlmoco > 0 && !pi.slots.jejum);
   inp.value = ''; win.onSubstanciaInput();
 }
 
@@ -1011,6 +1036,12 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     t('abaixo da idade prevista: avisa', /não está prevista abaixo|Sem dose definida/.test(r));
     $('fcPedBusca').value = 'ceti'; w.fcPedBuscaMudou();
     t('o medicamento escolhe-se a escrever o nome', meds[+$('fcPedMed').value].nome === 'Cetirizina');
+    $('fcPedPeso').value = '12'; $('fcPedMed').value = String(meds.findIndex((m) => m.nome === 'Amoxicilina')); w.fcPedMedMudou();
+    t('amoxicilina: pede a indicação antes de dar a dose', /Escolha a indicação/.test($('fcPedResultado').textContent) && !/por toma|por dia/.test($('fcPedResultado').textContent));
+    $('fcPedInd').value = '1'; w.fcPedCalcular();
+    t('escolhida a otite, dá a dose', /por toma|por dia/.test($('fcPedResultado').textContent));
+    $('fcPedMed').value = String(meds.findIndex((m) => m.nome === 'Paracetamol')); w.fcPedMedMudou();
+    t('paracetamol (a mesma indicação, outro horário) continua a dar logo a dose', /por toma/.test($('fcPedResultado').textContent));
     $('fcPedBusca').value = 'amoxicilina + ác'; w.fcPedBuscaMudou();
     t('com vários começados assim, pede para escolher', $('fcPedMed').value === '' && /Escolha o medicamento:/.test($('fcPedResultado').textContent));
     // nunca fica à vista a dose do medicamento anterior (sala de ensaio, 12/12/2026)
