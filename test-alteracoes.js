@@ -1023,6 +1023,26 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     t('o filtro «Criança» esconde os grupos de adultos', ![...$('fcAtbConteudo').querySelectorAll('.fc-grupo-nome')].some((n) => /^Adulto/.test(n.textContent)));
     w.fcAtbGrupoMudou('todos');
     t('as dúvidas da transcrição não aparecem a quem usa', !G('FC_ATB_LISTA').some((x) => (x.t.grupos || []).some((g) => g.duvida && $('fcAtbConteudo').textContent.includes(g.duvida))));
+    // 12/12/2026: a rinossinusite saiu sem as 9 observações do guia
+    const semNota = [];
+    G('FC_ATB_LISTA').forEach(({ t: tema }) => {
+      const nums = (o) => new Set([...JSON.stringify(o, (k, v) => (k === 'duvida' || k === 'bibliografia' ? undefined : v)).matchAll(/\(?\b(\d{1,2})\)/g)].map((m) => m[1]));
+      const doTema = [].concat(tema.observacoes || []), dosGrupos = (tema.grupos || []).flatMap((g) => g.observacoes || []);
+      const notas = nums([...doTema, ...dosGrupos]);
+      const citados = nums({ ...tema, observacoes: undefined, grupos: (tema.grupos || []).map((g) => ({ ...g, observacoes: undefined })) });
+      [...citados].filter((n) => !notas.has(n)).forEach((n) => semNota.push(`${tema.titulo} (${n})`));
+    });
+    t('todos os números citados no guia têm a sua observação' + (semNota.length ? ': ' + semNota.join('; ') : ''), semNota.length === 0);
+    w.fcAtbMostrar(G('FC_ATB_LISTA').find((x) => /^Rinossinusite/.test(x.t.titulo)).id);
+    const obsRino = [...$('fcAtbConteudo').querySelectorAll('.fc-obs')].pop();
+    t('a rinossinusite mostra as 9 observações, com título', /^Observações/.test(obsRino.textContent) && obsRino.querySelectorAll('p').length === 9 && /Referenciação Hospitalar/.test(obsRino.textContent));
+    const g1 = G('FC_ATB').grafico1, tabG1 = $('fcAtbConteudo').querySelector('.fc-g1');
+    t('o Gráfico 1 (alergia cruzada) é simétrico e tem 19 × 19', g1.linhas.length === 19 && g1.antibioticos.length === 19
+      && g1.linhas.every((l, i) => l.length === 19 && l[i] === '-' && [...l].every((c, j) => c === g1.linhas[j][i])));
+    const casaG1 = (a, b) => { const n = g1.antibioticos.map((x) => x[0].replace(/\*/g, '')); return tabG1.querySelectorAll('tbody tr')[n.indexOf(a)].querySelectorAll('td')[n.indexOf(b)].textContent; };
+    t('a rinossinusite mostra o Gráfico 1 com as casas certas', !!tabG1 && casaG1('Amoxicilina', 'Cefuroxima') === '✓' && casaG1('Amoxicilina', 'Penicilina') === 'X4' && casaG1('Cefuroxima', 'Ceftriaxona') === 'X1');
+    const comG1 = G('FC_ATB_LISTA').filter((x) => { w.fcAtbMostrar(x.id); return !!$('fcAtbConteudo').querySelector('.fc-g1'); }).map((x) => x.t.titulo);
+    t('o Gráfico 1 só aparece nos dois temas que o citam', comG1.length === 2 && /^Rinossinusite/.test(comG1[0]) && /^Pneumonia.*Criança/.test(comG1[1]));
     $('fcAtbBusca').value = ''; w.fcAtbLista();
     const capIST = [...$('fcAtbCaps').querySelectorAll('button')].find((b) => b.textContent === 'IST');
     t('há um botão por capítulo de infeções (mais Todos), sem introdução nem anexos', $('fcAtbCaps').querySelectorAll('button').length === 8 && !!capIST

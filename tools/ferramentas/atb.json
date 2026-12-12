@@ -115,7 +115,17 @@
               "duvida": "No PDF, as opções de Levofloxacina estão impressas a cinzento claro (texto esbatido); não há legenda que explique o cinzento. As duas linhas de Levofloxacina (< 5 anos / ≥ 5 anos) não estão separadas por «Ou»; ficaram como entradas separadas. Texto em bruto: Levofloxacina (< 5 anos) | 20mg/kg/dia, (máx. 750mg/ dia), | oral,12/12h, 10 dias (9) | Levofloxacina (≥ 5 anos) | 10mg/kg/dia (máx. 750mg/ dia), oral, | 24/24h, 10 dias (9)"
             }
           ],
-          "observacoes": [],
+          "observacoes": [
+            "(1) Antibioterapia sempre que ocorrer um dos seguintes critérios: ✓ sintomas > 10 dias; ✓ corrimento nasal purulento mais de 10 dias; ✓ dor facial localizada; ✓ febre > 38°C.",
+            "(2) Se > 65 anos e: antibioterapia prévia com amoxicilina nos últimos 30 dias, imunossupressão ou comorbilidades.",
+            "(3) Contraindicado na gravidez.",
+            "(4) Pode ser prescrito a grávidas.",
+            "(5) Referenciação Hospitalar, SE: ✓ Sépsis/sensação objetiva de doença; ✓ Suspeita de complicações (dor ocular, fotofobia ou diminuição da acuidade visual, cefaleia intensa, alteração do estado de consciência, edema periorbitário ou frontal); ✓ Ausência de melhoria após 2-3 dias de antibioterapia.",
+            "(6) Se < 2 anos, antibioterapia prévia com amoxicilina nos últimos 30 dias, imunossupressão ou comorbilidades, sem vacinação anti-Haemophilus, sinusite etmoidal e frontal.",
+            "(7) A dose refere-se à componente de amoxicilina, formulação 14:1.",
+            "(8) Se hipersensibilidade não tipo I à penicilina.",
+            "(9) Se hipersensibilidade tipo I, GRAVE, a todos os beta-lactâmicos referidos no Gráfico 1 “NÃO PRESCREVER”: REFERENCIAR para o hospital (medicamento offlabel com necessidade de procedimento de prescrição específico)."
+          ],
           "outros": [],
           "bibliografia": [
             "The WHO AWaRe (Access, Watch, Reserve) antibiotic book. Geneva: World Health Organization, 2022. https://www.who.int/publications/i/item/9789240062382",
@@ -196,9 +206,9 @@
                 "Em caso de edema do canal auditivo — Ciprofloxacina + Fluocinolona 3mg/ml+0,25mg/ml, aplicação tópica de 2-4 gotas, 12/12h, 7 dias"
               ],
               "alternativas": [
-                "Amoxicilina + Ácido Clavulânico 80-90 mg/kg/dia (máx. 1500mg/dia), oral, 8/8h, 7 dias (7)",
-                "Clindamicina, 15-20mg/kg/ dia, oral, (máx.1800mg/dia) 8/8h, 7 dias (3)",
-                "Cefuroxima 30mg/kg/dia, oral, 12/12h (máx. 1000mg/dia), 7 dias (8)"
+                "Amoxicilina + Ácido Clavulânico 80-90 mg/kg/dia (máx. 1500mg/dia), oral, 8/8h, 7 dias (6) (7)",
+                "Clindamicina, 15-20mg/kg/ dia, oral, (máx.1800mg/dia) 8/8h, 7 dias (3) (6)",
+                "Cefuroxima 30mg/kg/dia, oral, 12/12h (máx. 1000mg/dia), 7 dias (6) (8)"
               ]
             }
           ],
@@ -1213,7 +1223,15 @@
               "alternativas": [
                 "Cefixima 800mg, oral, toma única (1) (4) (6)"
               ],
-              "microrganismos": "Gonocócica Neisseria gonorrhoeae ICPC 2 -X71 (uretrite gonocócica feminina) ICPC 2 - Y71 (uretrite gonocócica masculina) (SINAVE)"
+              "microrganismos": "Gonocócica Neisseria gonorrhoeae ICPC 2 -X71 (uretrite gonocócica feminina) ICPC 2 - Y71 (uretrite gonocócica masculina) (SINAVE)",
+              "observacoes": [
+                "(1) Recomenda-se fazer teste de cura para: ✓ confirmar erradicação da infeção; ✓ confirmar eventual falência da terapêutica; ✓ Avaliar eventual resistência antimicrobiana.",
+                "(2) Para minimizar os efeitos gastrointestinais adversos da Azitromicina, recomenda-se: ✓ tomar com refeição; ✓ tomar 1g + 1g com 6-12h de intervalo.",
+                "(3) Se hipersensibilidade a cefalosporinas.",
+                "(4) Quando ceftriaxona não está disponível, em caso de tripanofobia (medo de injetáveis) ou se contraindicado.",
+                "(5) Monoterapia recomendada: ✓ quando se demonstra não haver resistência do gonococo à cefriaxona; ✓ porque a resistência do gonococo à azitromicina está a aumentar.",
+                "6) Tratar parceiros e recomendar abstinência sexual por 14 dias."
+              ]
             },
             {
               "grupo": "Adulto (1) (5)",
@@ -1234,14 +1252,7 @@
               ]
             }
           ],
-          "observacoes": [
-            "(1) Recomenda-se fazer teste de cura para: ✓ confirmar erradicação da infeção; ✓ confirmar eventual falência da terapêutica; ✓ Avaliar eventual resistência antimicrobiana.",
-            "(2) Para minimizar os efeitos gastrointestinais adversos da Azitromicina, recomenda-se: ✓ tomar com refeição; ✓ tomar 1g + 1g com 6-12h de intervalo.",
-            "(3) Se hipersensibilidade a cefalosporinas.",
-            "(4) Quando ceftriaxona não está disponível, em caso de tripanofobia (medo de injetáveis) ou se contraindicado.",
-            "(5) Monoterapia recomendada: ✓ quando se demonstra não haver resistência do gonococo à cefriaxona; ✓ porque a resistência do gonococo à azitromicina está a aumentar.",
-            "6) Tratar parceiros e recomendar abstinência sexual por 14 dias."
-          ],
+          "observacoes": [],
           "outros": [],
           "bibliografia": [],
           "duvida": "A caixa de Observações (1)–(6) do topo cobre as linhas «Microrganismo não identificado» e «Gonocócica»; a linha «NÃO Gonocócica» tem caixa própria (dentro do grupo). A Cefixima 800mg (Alternativas) está na linha Gonocócica sem dizer se vale para Grávida/Amamentação. Página sem bibliografia; a da página 37 trata uretrite/gonorreia."
@@ -2008,5 +2019,173 @@
         }
       ]
     }
-  ]
+  ],
+  "grafico1": {
+    "titulo": "Gráfico 1 — Alergia cruzada a antibióticos beta-lactâmicos",
+    "legenda_classes": [
+      [
+        "pen",
+        "Penicilinas"
+      ],
+      [
+        "c1",
+        "Cefalosporinas de 1.ª geração"
+      ],
+      [
+        "c2",
+        "Cefalosporinas de 2.ª geração"
+      ],
+      [
+        "c3",
+        "Cefalosporinas de 3.ª geração"
+      ],
+      [
+        "c4",
+        "Cefalosporinas de 4.ª geração"
+      ],
+      [
+        "carb",
+        "Carbapenemes"
+      ]
+    ],
+    "antibioticos": [
+      [
+        "Amoxicilina*",
+        "pen"
+      ],
+      [
+        "Ampicilina",
+        "pen"
+      ],
+      [
+        "Cloxacilina**",
+        "pen"
+      ],
+      [
+        "Penicilina",
+        "pen"
+      ],
+      [
+        "Piperacilina*",
+        "pen"
+      ],
+      [
+        "Cefadroxil**",
+        "c1"
+      ],
+      [
+        "Cefazolina",
+        "c1"
+      ],
+      [
+        "Cefalexina**",
+        "c1"
+      ],
+      [
+        "Cefoxitina",
+        "c2"
+      ],
+      [
+        "Cefeprozil**",
+        "c2"
+      ],
+      [
+        "Cefuroxima",
+        "c2"
+      ],
+      [
+        "Cefixima",
+        "c3"
+      ],
+      [
+        "Cefotaxima",
+        "c3"
+      ],
+      [
+        "Ceftazidima",
+        "c3"
+      ],
+      [
+        "Ceftriaxona",
+        "c3"
+      ],
+      [
+        "Cefepima",
+        "c4"
+      ],
+      [
+        "Ertapenem",
+        "carb"
+      ],
+      [
+        "Imipenem",
+        "carb"
+      ],
+      [
+        "Meropenem",
+        "carb"
+      ]
+    ],
+    "linhas": [
+      "-154310102000000000",
+      "1-54320202000000000",
+      "55-5500000000000000",
+      "445-500030000000000",
+      "3355-30303000000000",
+      "12003-0102000000000",
+      "000000-000000000000",
+      "1200310-02000000000",
+      "00030000-0200000000",
+      "220032020-000000000",
+      "0000000020-31312000",
+      "00000000003-3333000",
+      "000000000013-311000",
+      "0000000000333-33000",
+      "00000000001313-1000",
+      "000000000023131-000",
+      "0000000000000000-55",
+      "00000000000000005-5",
+      "000000000000000055-"
+    ],
+    "legenda": [
+      [
+        "0",
+        "Estruturas diferentes. SEGURO PARA PRESCRIÇÃO"
+      ],
+      [
+        "1",
+        "Mesma cadeia lateral. Evidência clínica de reação cruzada. NÃO PRESCREVER"
+      ],
+      [
+        "2",
+        "Mesma cadeia lateral. Risco teórico de reação cruzada, sem estudos clínicos. NÃO PRESCREVER"
+      ],
+      [
+        "3",
+        "Cadeia lateral semelhante. Reação cruzada. NÃO PRESCREVER"
+      ],
+      [
+        "4",
+        "Reação provavelmente baseada no anel beta-lactâmico. Evidência clínica de reação cruzada. NÃO PRESCREVER"
+      ],
+      [
+        "5",
+        "Reação provavelmente baseada no anel beta-lactâmico. Risco teórico de reação cruzada, sem estudos clínicos. NÃO PRESCREVER"
+      ]
+    ],
+    "evitar": {
+      "titulo": "Evitar todos os antibióticos beta-lactâmicos se:",
+      "itens": [
+        "Admissão em Cuidados Intensivos por alergia.",
+        "Alergia tardia a beta-lactâmicos, causando: nefrite intersticial; hepatite; anemia hemolítica.",
+        "Reações alérgicas cutâneas, tardias e graves: síndrome de Stevens-Johnson; necrólise epidermoide tóxica; dermatite exfoliativa; pustulose exantemática aguda generalizada; reação medicamentosa com eosinofilia e sintomas sistémicos."
+      ]
+    },
+    "notas": [
+      "* Também se aplica à combinação com inibidores de beta-lactamases (amoxicilina-ácido clavulânico e piperacilina-tazobactam).",
+      "** Estas apresentações não estão comercializadas em Portugal (Fonte: Infomed).",
+      "Nos casos em que, pela anamnese, é impossível descartar uma verdadeira hipersensibilidade aos antibióticos, e especialmente no caso dos beta-lactâmicos, justifica-se a referenciação a consulta de imunoalergologia."
+    ],
+    "fonte": "Fonte: Flowchart from New Brunswick for assessing penicillin allergy, https://bcmj.org/sites/default/files/BCMJ_Vol61_No9_bc_cdc_0.pdf (autorizado pelo BC Provincial Antimicrobial Clinical Expert [PACE Group HLTH]; traduzido e adaptado pela UR_PPCIRA LVT)."
+  }
 }
