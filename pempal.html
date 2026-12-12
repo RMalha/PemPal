@@ -807,7 +807,7 @@
                 </label>
                 <label id="rowCombo" class="flex items-start gap-3 cursor-pointer">
                     <input type="checkbox" id="optCombo" checked class="mt-0.5 w-4 h-4 accent-[#c65b27]">
-                    <span><span class="font-semibold text-gray-800">Associações em dose fixa</span><br><span class="text-xs text-gray-500">Sugere simplificar o regime quando existe uma associação comercializada.</span></span>
+                    <span><span class="font-semibold text-gray-800">Associações em dose fixa</span><br><span class="text-xs text-gray-500">Sugere simplificar o regime quando existe uma associação com as mesmas doses e horários.</span></span>
                 </label>
                 <label id="rowStopp" class="flex items-start gap-3 cursor-pointer">
                     <input type="checkbox" id="optStopp" checked class="mt-0.5 w-4 h-4 accent-[#c65b27]">
@@ -1837,14 +1837,61 @@
             const d = dose!==undefined ? dose : doseForKey(key);
             return pairNameDose(prettyName(key), d);
         }
-        // Dose da apresentação que será efetivamente aplicada numa troca (a mais barata) — usada nos
-        // rótulos das sugestões, para que coincidam com o que o botão "Trocar" vai colocar na guia.
-        function doseFromCheapest(key){
-            const c=cheapestUnitCost(key), e=MEDS_BY_KEY.get(key);
-            const a=(c&&c.apres) || (e&&e.apres&&e.apres[0]);
-            return (a && a[2]) ? a[2] : '';
+        /* ===== Trocas por associações: só com as mesmas doses e os mesmos horários =====
+         * Até 12/12/2026 propunha-se a apresentação mais barata, fosse qual fosse a dose: ibuprofeno
+         * 600 mg 3 vezes por dia + paracetamol 1 g em SOS passava a uma associação de 150 + 500 mg em SOS.
+         */
+        // Frequência e tomas de uma linha, para comparar ("1", "1,0" e "1.0" são iguais).
+        function horarioDe(m){
+            return medFreq(m)+'|'+MED_TIME_FIELDS.map(([f])=>{
+                const v=String((m&&m[f])??'').trim().replace(',','.');
+                return v==='' ? '' : (isNaN(+v) ? normalizePt(v) : (+v ? String(+v) : ''));
+            }).join('|');
         }
-        function suggestionLabel(key){ return labelWithDose(key, doseFromCheapest(key)); }
+        function mesmaDose(a,b){
+            const x=mgPorUnidade(a), y=mgPorUnidade(b);
+            if(x!=null && y!=null) return Math.abs(x-y)<1e-6;
+            const n=v=>normalizePt(String(v||'')).replace(/,/g,'.').replace(/\s+/g,'');
+            return x==null && y==null && !!n(a) && n(a)===n(b);
+        }
+        // substância -> {dose, hor} nas linhas dadas; null quando a dose não se sabe ou há linhas que não concordam
+        function prescritoPorSubstancia(lista){
+            const out=new Map();
+            lista.forEach(m=>{
+                const cc=(m.comp&&m.comp.length)?m.comp:[m.key];
+                const ds=cc.length>1 ? String(m.doseTxt||'').split(/\s*\+\s*/) : [m.doseTxt];
+                const hor=horarioDe(m);
+                cc.forEach((c,i)=>{
+                    const dose = ds.length===cc.length ? String(ds[i]||'').trim() : '';
+                    if(!dose){ out.set(c,null); return; }
+                    if(!out.has(c)){ out.set(c,{dose,hor}); return; }
+                    const j=out.get(c);
+                    if(j && !(j.hor===hor && mesmaDose(j.dose,dose))) out.set(c,null);
+                });
+            });
+            return out;
+        }
+        // A apresentação mais barata de um produto com exatamente as doses prescritas:
+        // {apres, cost (null sem preço), mesmoHorario}. null se não houver nessas doses.
+        function apresentacaoIgual(key, prescrito){
+            const e=MEDS_BY_KEY.get(key); if(!e) return null;
+            const cc=(e.comp&&e.comp.length)?e.comp:[key];
+            const p=cc.map(c=>prescrito.get(c));
+            if(p.some(x=>!x)) return null;
+            const iguais=e.apres.filter(a=>{
+                const ds=cc.length>1 ? String(a[2]||'').split(/\s*\+\s*/) : [a[2]];
+                return ds.length===cc.length && ds.every((d,i)=>mesmaDose(d,p[i].dose));
+            });
+            if(!iguais.length) return null;
+            const apres=cheapestOf(iguais), u=unitsFromEmb(apres[3]);
+            return { apres, cost:(apres[5]!=null && apres[5]>0 && u) ? apres[5]/u : null,
+                     mesmoHorario:p.every(x=>x.hor===p[0].hor) };
+        }
+        // Custo por dose de um produto que pode substituir o que está prescrito, ou null.
+        function custoIgual(key, prescrito){
+            const a=apresentacaoIgual(key, prescrito);
+            return (a && a.mesmoHorario && a.cost!=null) ? a : null;
+        }
 
         /* ===== Equivalência terapêutica de dose (IECA / ARA / estatinas) =====
          * Toda a análise de alternativas assenta nas tabelas de "Equivalencias.xlsx".
@@ -2002,7 +2049,7 @@
          * subconjunto guarda-se o custo mínimo, cobrindo sempre a substância de menor
          * índice ainda por cobrir. Garante o ótimo exato, sem repetir substâncias.
          */
-        function cheapestCoverage(compsList){
+        function cheapestCoverage(compsList, custoDe){
             const n = compsList.length;
             if(!n || n > 18) return null; // guarda de segurança para o tempo de cálculo
             const idx = new Map(compsList.map((c,i)=>[c,i]));
@@ -2018,7 +2065,7 @@
                     mask |= (1<<i);
                 }
                 if(!mask) return;
-                const c = cheapestUnitCost(key); if(!c) return;
+                const c = custoDe(key); if(!c) return;
                 const prev = bestByMask.get(mask);
                 if(!prev || c.cost < prev.cost) bestByMask.set(mask, {key, cost:c.cost});
             });
@@ -2136,7 +2183,7 @@
                  '<li><strong>Doses máximas</strong>: soma as tomas diárias de cada substância, também dentro de associações, e avisa quando passam a dose máxima recomendada no adulto segundo o RCM; as tomas em SOS não entram na conta.</li>'+
                  '<li><strong>Interações</strong> medicamentosas entre os fármacos da guia.</li>'+
                  '<li><strong>Preços</strong>: alternativas mais baratas dentro da mesma classe terapêutica.</li>'+
-                 '<li><strong>Associações</strong>: associações em dose fixa disponíveis, mais baratas ou mais caras do que os fármacos separados.</li>'+
+                 '<li><strong>Associações</strong>: associações em dose fixa com as mesmas doses e horários, mais baratas ou mais caras do que os fármacos separados.</li>'+
                  '<li><strong>STOPP/START</strong>: critérios de prescrição em idosos, só para utentes com 65 anos ou mais.</li></ul>' },
             { aud:'medico', q:'Como funciona a verificação das "Doses máximas"?',
               a:'Para cada substância, o PEMPal multiplica as unidades das tomas fixas do dia (jejum, pequeno-almoço, almoço, lanche, jantar e deitar) pela dose de cada unidade, e soma todas as linhas da guia onde a substância aparece, isolada ou dentro de uma associação: Paracetamol 1000 mg e Tramadol + Paracetamol contam ambos para o paracetamol. Se o total passar a dose máxima diária, aparece um alerta com a conta feita. <ul class="list-disc pl-5 mt-1 space-y-1">'+
@@ -4366,13 +4413,37 @@
         // completo ou quando só há um medicamento começado assim
         function fcPedBuscaMudou(){
             const q = fcNorm(document.getElementById('fcPedBusca').value).trim();
-            if(!q) return;
             const nomes = FC_PEDIATRIA.medicamentos.map(m=>fcNorm(fcPedNome(m)));
             let i = nomes.indexOf(q);
-            if(i<0){ const comecam = nomes.map((n,k)=>n.startsWith(q)?k:-1).filter(k=>k>=0); if(comecam.length===1) i = comecam[0]; }
-            if(i<0) return;
+            const comecam = q ? nomes.map((n,k)=>n.startsWith(q)?k:-1).filter(k=>k>=0) : [];
+            if(i<0 && comecam.length===1) i = comecam[0];
             const s = document.getElementById('fcPedMed');
+            // Sem um medicamento certo não fica nenhuma dose à vista: ficava a do medicamento anterior,
+            // por baixo do nome novo (sala de ensaio, 12/12/2026).
+            if(i<0){
+                s.selectedIndex = -1;
+                document.getElementById('fcPedInd').innerHTML = document.getElementById('fcPedApr').innerHTML = '';
+                fcPedCalcular();
+                return;
+            }
             if(s.value!==String(i)){ s.value = String(i); fcPedMedMudou(true); }
+        }
+        function fcPedEscolher(i){ document.getElementById('fcPedMed').value = String(i); fcPedMedMudou(); }
+        // O que se diz quando o nome escrito não é de um só medicamento: os que começam assim, a substância
+        // de uma marca («brufen» → ibuprofeno) ou que não se conhece. Quem escolhe é o médico.
+        function fcPedSemMedicamento(){
+            const escrito = document.getElementById('fcPedBusca').value.trim(), q = fcNorm(escrito).trim();
+            if(!q) return '<p class="fc-nada">Escreva o nome do medicamento.</p>';
+            const meds = FC_PEDIATRIA.medicamentos;
+            const botoes = l => l.map(i=>`<button type="button" onclick="fcPedEscolher(${i})" class="underline font-semibold mr-2">${fcEsc(fcPedNome(meds[i]))}</button>`).join(' ');
+            const comecam = meds.map((m,i)=>fcNorm(fcPedNome(m)).startsWith(q)?i:-1).filter(i=>i>=0);
+            if(comecam.length) return `<p class="fc-bloco">Escolha o medicamento: ${botoes(comecam)}</p>`;
+            if(q.length>=3){
+                const chaves = new Set(MEDS.filter(([,,,apres])=>apres.some(a=>fcNorm(a[0]).startsWith(q))).map(([k])=>fcNorm(k)));
+                const daMarca = meds.map((m,i)=>chaves.has(fcNorm(m.nome))?i:-1).filter(i=>i>=0);
+                if(daMarca.length) return `<p class="fc-bloco">«${fcEsc(escrito)}» é uma marca. Escolha a substância: ${botoes(daMarca)}</p>`;
+            }
+            return `<p class="fc-aviso">Não conheço «${fcEsc(escrito)}». Escreva a substância, por exemplo ibuprofeno.</p>`;
         }
         function fcPedMedMudou(daBusca){
             const m = FC_PEDIATRIA.medicamentos[+document.getElementById('fcPedMed').value];
@@ -4388,6 +4459,7 @@
         function fcPedCalcular(){
             const out = document.getElementById('fcPedResultado');
             if(!FC_PEDIATRIA || !(FC_PEDIATRIA.medicamentos||[]).length) return;
+            if(document.getElementById('fcPedMed').value===''){ out.innerHTML = fcPedSemMedicamento(); return; }
             const m = FC_PEDIATRIA.medicamentos[+document.getElementById('fcPedMed').value];
             const e = (m.esquemas||[])[+document.getElementById('fcPedInd').value];
             const a = (m.apresentacoes||[])[+document.getElementById('fcPedApr').value];
@@ -5948,9 +6020,10 @@
         }
         function applySwapCombo(removeIds, comboKey){
             const e = MEDS_BY_KEY.get(comboKey); if(!e || !e.apres.length) return;
-            const best = cheapestUnitCost(comboKey);
-            const a = (best && best.apres) ? best.apres : e.apres[0];
             const idSet=new Set(removeIds);
+            const igual = apresentacaoIgual(comboKey, prescritoPorSubstancia(medications.filter(m=>idSet.has(m.id))));
+            if(!igual || !igual.mesmoHorario) return;   // nunca mudar doses nem horários
+            const a = igual.apres;
             const template = medications.find(m=>idSet.has(m.id)) || {};
             const newMed = { id:nextMedId++, key:comboKey, dci:e.dci, comp:e.comp, nome:a[0], forma:a[1], doseTxt:a[2], put:a[5],
                 jejum:template.jejum||'', peqAlmoco:template.peqAlmoco||'', almoco:template.almoco||'', lanche:template.lanche||'',
@@ -5964,12 +6037,13 @@
         function applySwapCombos(removeIds, addKeys){
             const idSet=new Set(removeIds);
             const removidos=medications.filter(m=>idSet.has(m.id));
+            const prescrito=prescritoPorSubstancia(removidos);
+            if(!addKeys.every(k=>{ const i=apresentacaoIgual(k, prescrito); return i && i.mesmoHorario; })) return;   // nunca mudar doses nem horários
             const fallback=removidos[0]||{};
             const newMeds=[];
             addKeys.forEach(k=>{
                 const e = MEDS_BY_KEY.get(k); if(!e || !e.apres.length) return;
-                const best = cheapestUnitCost(k);
-                const a = (best && best.apres) ? best.apres : e.apres[0];
+                const a = apresentacaoIgual(k, prescrito).apres;
                 // Herdar os horários da entrada de origem que continha alguma destas substâncias
                 // (evita que uma reorganização perca as tomas já definidas).
                 const cc = (e.comp && e.comp.length) ? e.comp : [k];
@@ -6159,17 +6233,20 @@
                         }
                         backtrackCombos(S, []);
                         let handled=false;
+                        // Só se propõe uma troca quando as linhas sobrepostas têm a mesma dose e o mesmo horário;
+                        // senão fica o aviso de substância repetida, para o médico decidir.
+                        const prescritoGrupo=prescritoPorSubstancia(groupEntries.map(e=>e.m));
                         if(partitions.length>1){
                             const priced=partitions.map(parts=>{ let total=0, ok=true;
-                                parts.forEach(p=>{ const c=cheapestUnitCost(p.key); if(c) total+=c.cost; else ok=false; });
+                                parts.forEach(p=>{ const c=custoIgual(p.key, prescritoGrupo); if(c) total+=c.cost; else ok=false; });
                                 return {parts,total,ok}; }).filter(p=>p.ok);
                             priced.sort((a,b)=>a.total-b.total);
                             if(priced.length){
                                 const best=priced[0];
-                                const bestLabel=joinPt(best.parts.map(p=>suggestionLabel(p.key)));
+                                const bestLabel=joinPt(best.parts.map(p=>labelWithDose(p.key, custoIgual(p.key, prescritoGrupo).apres[2])));
                                 const removeIds=group.map(idx=>entryComps[idx].m.id);
                                 items.push({cat:'dup',sev:'save',title:'Duplicação entre associações: opção mais barata disponível',
-                                    text:`Os princípios ativos ${joinPt(S.map(c=>prettyName(c)))} estão distribuídos de forma sobreposta por ${joinPt(groupEntries.map(e=>medEntryLabel(e.m)))}. Foram analisadas as combinações possíveis (fármacos separados e/ou associações fixas); a mais económica é: ${bestLabel} (≈${eur(best.total)}/dose).`,
+                                    text:`Os princípios ativos ${joinPt(S.map(c=>prettyName(c)))} estão distribuídos de forma sobreposta por ${joinPt(groupEntries.map(e=>medEntryLabel(e.m)))}. Foram analisadas as combinações possíveis (fármacos separados e/ou associações fixas); a mais económica é: ${bestLabel} (≈${eur(best.total)}/dose). Cada substância fica uma só vez, na dose e no horário de hoje.`,
                                     fix:{type:'swapCombos', removeIds, addKeys:best.parts.map(p=>p.key), label:`Trocar para ${bestLabel}`}});
                                 handled=true;
                             }
@@ -6331,6 +6408,7 @@
                 // uma substância já contida noutra associação da guia)
                 const compsInCombos=new Set();
                 medications.forEach(m=>{ const cc=m.comp&&m.comp.length?m.comp:[m.key]; if(cc.length>1) cc.forEach(c=>compsInCombos.add(c)); });
+                const prescritoGuia=prescritoPorSubstancia(medications);
                 COMBOS.forEach(([ck,info])=>{ const parts=info.parts;
                     if(removedByAnalysis.has(ck)) return; // associação removida pelo utilizador nesta análise
                     // Só faz sentido propor a associação se TODOS os componentes estiverem na guia como
@@ -6339,16 +6417,19 @@
                     const monoIds=parts.map(p=>{ const m=medications.find(x=>x.key===p); return m?m.id:null; });
                     const trocavel = parts.length>=2 && MEDS_BY_KEY.has(ck)
                         && monoIds.every(id=>id!==null) && !parts.some(p=>compsInCombos.has(p));
-                    if(trocavel){
+                    const igual = trocavel ? apresentacaoIgual(ck, prescritoGuia) : null;
+                    if(igual && !igual.mesmoHorario){
+                        const horas=monoIds.map(id=>{ const m=medications.find(x=>x.id===id);
+                            return `${medEntryLabel(m)}: ${[medTimeLabel(m)||'sem horário', medFreqTexto(m)].filter(Boolean).join(', ')}`; });
+                        items.push({cat:'combo', sev:'info', title:'Existe uma associação, mas os horários são diferentes',
+                            text:`\"${pairNameDose(info.display, igual.apres[2])}\" tem as mesmas doses. Não proponho a troca porque as tomas não são iguais (${horas.join('; ')}).`});
+                    } else if(igual){
                         let priceTxt='', cheaper=null, diffVal=null;
-                        const comboKeyNorm=normalizePt(info.display);
-                        const comboAp=cheapestUnitCost(ck)||cheapestUnitCost(comboKeyNorm);
-                        const comboDose=(comboAp&&comboAp.apres&&comboAp.apres[2])||'';
-                        const comboLabel=pairNameDose(info.display, comboDose);
+                        const comboLabel=pairNameDose(info.display, igual.apres[2]);
                         const partsLabels=parts.map(p=>labelWithDose(p));
                         if(opts.price){
-                            let sep=0, sepOk=true; parts.forEach(p=>{ const c=cheapestUnitCost(p); if(c) sep+=c.cost; else sepOk=false; });
-                            const comboCost=cheapestUnitCost(comboKeyNorm);
+                            let sep=0, sepOk=true; parts.forEach(p=>{ const c=custoIgual(p, prescritoGuia); if(c) sep+=c.cost; else sepOk=false; });
+                            const comboCost=igual.cost!=null ? igual : null;
                             if(sepOk && comboCost){ const diff=sep-comboCost.cost;
                                 if(diff>0.001){ priceTxt = ` Custo/dose estimado: separados ${eur(sep)} vs associação ${eur(comboCost.cost)} → poupança de ${eur(diff)}/dose com a associação.`; cheaper=true; diffVal=diff; }
                                 else if(diff<-0.001){ priceTxt = ` Custo/dose estimado: separados ${eur(sep)} vs associação ${eur(comboCost.cost)} → neste caso os fármacos separados são mais baratos (${eur(-diff)}/dose).`; cheaper=false; diffVal=-diff; }
@@ -6357,7 +6438,7 @@
                         const removeIds=monoIds.slice();
                         const title = cheaper===true ? 'Associação mais barata disponível' : (cheaper===false ? 'Associação mais cara (fármacos separados são mais baratos)' : 'Associação em dose fixa disponível');
                         items.push({cat:'combo',sev: (cheaper===true?'save':'info'), title,
-                            text:`A guia inclui separadamente ${joinPt(partsLabels)}, que existem numa associação fixa: \"${comboLabel}\". Pode simplificar o regime.${priceTxt}`,
+                            text:`A guia inclui separadamente ${joinPt(partsLabels)}, que existem numa associação fixa com as mesmas doses: \"${comboLabel}\". Pode simplificar o regime.${priceTxt}`,
                             combo:{parts, partsLabels, comboLabel, cheaper, diff:diffVal},
                             fix:{type:'swapCombo', removeIds, comboKey:ck, label:`Trocar para ${comboLabel}`}}); } });
                 // 4b. Reorganização global: qual é a forma mais barata de cobrir todas as
@@ -6368,36 +6449,25 @@
                     const allComps=[...compSet];
                     const repetida = allComps.some(c=>medications.filter(m=>((m.comp&&m.comp.length?m.comp:[m.key])).includes(c)).length>1);
                     let curTotal=0, curOk=true;
-                    medications.forEach(m=>{ const c=cheapestUnitCost(m.key); if(c) curTotal+=c.cost; else curOk=false; });
-                    const plan = (!repetida && curOk && medications.length) ? cheapestCoverage(allComps) : null;
+                    medications.forEach(m=>{ const c=custoIgual(m.key, prescritoGuia); if(c) curTotal+=c.cost; else curOk=false; });
+                    const plan = (!repetida && curOk && medications.length) ? cheapestCoverage(allComps, k=>custoIgual(k, prescritoGuia)) : null;
                     if(plan){
                         const atualKeys=medications.map(m=>m.key).sort();
                         const novoKeys=plan.parts.slice().sort();
                         const igual = atualKeys.length===novoKeys.length && atualKeys.every((k,i)=>k===novoKeys[i]);
                         const diff = curTotal - plan.total;
                         if(!igual && diff > 0.005){
-                            const propostaLabels = plan.parts.map(k=>suggestionLabel(k));
+                            const propostaLabels = plan.parts.map(k=>labelWithDose(k, custoIgual(k, prescritoGuia).apres[2]));
                             const atuaisLabels = medications.map(m=>medEntryLabel(m));
-                            // Segurança: assinalar as associações propostas que juntam fármacos hoje
-                            // prescritos em horários diferentes (passam obrigatoriamente a toma única).
-                            const avisos=[];
-                            plan.parts.forEach(k=>{
-                                const e=MEDS_BY_KEY.get(k); if(!e) return;
-                                const cc=(e.comp&&e.comp.length)?e.comp:[k];
-                                if(cc.length<2) return;
-                                const origens=medications.filter(m=>{ const mc=(m.comp&&m.comp.length)?m.comp:[m.key]; return mc.some(c=>cc.includes(c)); });
-                                const horarios=new Set(origens.map(m=>medTimeLabel(m)).filter(Boolean));
-                                if(horarios.size>1) avisos.push(`${suggestionLabel(k)} junta tomas hoje em horários diferentes (${[...horarios].join(' / ')})`);
-                            });
                             items.push({cat:'combo', sev:'save', title:'Reorganização mais económica da terapêutica',
-                                text:`As mesmas substâncias podem ser obtidas de forma mais barata noutra combinação de produtos: ${joinPt(propostaLabels)} (≈${eur(plan.total)}/dose, contra ${eur(curTotal)}/dose atuais) — poupança de ${eur(diff)}/dose. As doses das apresentações mudam e os horários de toma passam a ser partilhados dentro de cada associação: reveja antes de aplicar.`,
-                                plan:{ atuais:atuaisLabels, proposta:propostaLabels, curTotal, newTotal:plan.total, diff, avisos },
+                                text:`As mesmas substâncias podem ser obtidas de forma mais barata noutra combinação de produtos: ${joinPt(propostaLabels)} (≈${eur(plan.total)}/dose, contra ${eur(curTotal)}/dose atuais) — poupança de ${eur(diff)}/dose. As doses e os horários ficam iguais.`,
+                                plan:{ atuais:atuaisLabels, proposta:propostaLabels, curTotal, newTotal:plan.total, diff },
                                 fix:{type:'swapCombos', removeIds:medications.map(m=>m.id), addKeys:plan.parts, label:'Aplicar reorganização'}});
                         }
                     }
                 }
                 if(!items.some(i=>i.cat==='combo'))
-                    items.push({cat:'combo',sev:'ok',title:'Sem associações fixas aplicáveis',text:'Não existem associações em dose fixa comercializadas que combinem os fármacos separados desta guia.'});
+                    items.push({cat:'combo',sev:'ok',title:'Sem associações fixas aplicáveis',text:'Não há associações em dose fixa com as mesmas doses e os mesmos horários dos fármacos desta guia.'});
             }
 
             // 5. Equivalências de dose — apenas IECA, ARA e estatinas, a partir das
@@ -6647,12 +6717,9 @@
                         <td class="${tdCls}">${savePill(`≈ ${eur(p.newTotal)}/dose · poupa ${eur(p.diff)}`)}</td>
                     </tr>`;
                     const btn=`<button onclick='applySwapCombos(${JSON.stringify(it.fix.removeIds)},${JSON.stringify(it.fix.addKeys)})' class="${swapBtnCls} mt-2">Aplicar reorganização</button>`;
-                    const avisoHtml = (p.avisos && p.avisos.length)
-                        ? `<div class="mt-2 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded p-2"><span class="font-semibold">Atenção às tomas:</span> ${p.avisos.map(escapeHtml).join(' · ')}.</div>` : '';
                     wrap.innerHTML=`<div class="flex items-center gap-2"><span class="material-icons text-base">insights</span><span class="font-bold text-xs uppercase tracking-wide">${escapeHtml(it.title)}</span></div>`
                         +analysisTable('save', `<th class="${thCls}">Atualmente</th><th class="${thCls}">Proposta mais económica</th>`, rows)
-                        +avisoHtml
-                        +`<p class="text-[11px] text-gray-600 mt-2">As doses das apresentações mudam e os fármacos de cada associação passam a partilhar o mesmo horário de toma — reveja antes de aplicar.</p>`
+                        +`<p class="text-[11px] text-gray-600 mt-2">As doses e os horários ficam iguais aos de hoje.</p>`
                         +btn;
                     panel.appendChild(wrap);
                 });

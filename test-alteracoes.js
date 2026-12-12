@@ -575,6 +575,54 @@ secao('19b. Doses máximas diárias');
   SET('clinicalData', 'null');
 }
 
+secao('19c-2. Associações: só com as mesmas doses e os mesmos horários');
+{
+  SET('clinicalData', 'null'); SET('removedByAnalysis', 'new Set()');
+  const rc = doc.getElementById('resultsContent');
+  const opts = { dup: true, dose: false, inter: false, price: true, combo: true, stopp: false };
+  const add = (key, doseTxt, tomas) => {
+    const e = G('MEDS_BY_KEY').get(key);
+    const a = e.apres.find(x => x[2] === doseTxt);
+    G('medications').push(Object.assign({ id: 900 + G('medications').length, key, dci: e.dci, comp: e.comp,
+      nome: a ? a[0] : '', forma: a ? a[1] : '', doseTxt, put: a ? a[5] : null,
+      jejum: '', peqAlmoco: '', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', notes: '' }, tomas));
+  };
+  const analisar = () => { win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts)); win.runAnalysis(false, opts); return rc.textContent; };
+  const botoes = () => [...rc.querySelectorAll('button')].filter(b => /applySwapCombo/.test(b.getAttribute('onclick') || ''));
+  SET('medications', '[]'); add('ibuprofeno', '600 mg', { peqAlmoco: '1', almoco: '1', jantar: '1' }); add('paracetamol', '1000 mg', { sos: '1' });
+  analisar();
+  t('ibuprofeno 600 mg 3x/dia + paracetamol 1 g SOS: nenhuma troca proposta', botoes().length === 0);
+  win.applySwapCombo([900, 901], 'ibuprofeno + paracetamol');
+  t('nem chamando a troca diretamente a guia muda', G('medications').length === 2 && G('medications')[0].doseTxt === '600 mg');
+  SET('medications', '[]'); add('amlodipina', '5 mg', { peqAlmoco: '1' }); add('valsartan', '160 mg', { peqAlmoco: '1' });
+  analisar();
+  t('mesmas doses e horário: propõe a troca', botoes().length > 0);
+  win.applySwapCombo([900, 901], 'amlodipina + valsartan');
+  let m = G('medications');
+  t('a troca fica com as mesmas doses e a mesma toma', m.length === 1 && m[0].doseTxt === '5 mg + 160 mg' && m[0].peqAlmoco === '1' && !m[0].jantar);
+  SET('medications', '[]'); add('amlodipina', '10 mg', { peqAlmoco: '1' }); add('valsartan', '160 mg', { peqAlmoco: '1' });
+  analisar(); win.applySwapCombo([900, 901], 'amlodipina + valsartan'); m = G('medications');
+  t('com amlodipina 10 mg não aparece a de 5 mg', m.length === 2 || m[0].doseTxt === '10 mg + 160 mg');
+  SET('medications', '[]'); add('amlodipina', '5 mg', { peqAlmoco: '1' }); add('valsartan', '160 mg', { jantar: '1' });
+  t('mesmas doses, horários diferentes: explica e não troca', /horários são diferentes/i.test(analisar()) && botoes().length === 0);
+  SET('medications', '[]'); add('amlodipina', '5 mg', { peqAlmoco: '1' }); add('valsartan', '160 mg', { peqAlmoco: '1', freq: 'alternados' });
+  analisar(); t('frequências diferentes: não troca', botoes().length === 0);
+  // duplicação com doses diferentes: avisa, mas não troca por outra dose
+  SET('medications', '[]'); add('amlodipina + valsartan', '5 mg + 160 mg', { peqAlmoco: '1' }); add('amlodipina', '10 mg', { peqAlmoco: '1' });
+  t('duplicação com doses diferentes: avisa e não propõe troca', /Princípio ativo repetido/i.test(analisar()) && botoes().length === 0);
+  // todas as trocas propostas para muitos pares mantêm a dose (varre as associações da base)
+  const erradas = win.eval(`(()=>{ const maus=[]; let vistas=0;
+    COMBOS.forEach(([ck,info])=>{ const e=MEDS_BY_KEY.get(ck); if(!e||info.parts.length!==2) return;
+      const p=info.parts.map(k=>MEDS_BY_KEY.get(k)); if(p.some(x=>!x)) return;
+      p[0].apres.slice(0,4).forEach(a=>p[1].apres.slice(0,4).forEach(b=>{
+        const pr=prescritoPorSubstancia([{key:info.parts[0],comp:p[0].comp,doseTxt:a[2],peqAlmoco:'1'},{key:info.parts[1],comp:p[1].comp,doseTxt:b[2],peqAlmoco:'1'}]);
+        const i=apresentacaoIgual(ck,pr); if(!i) return; vistas++;
+        const d=i.apres[2].split(' + '); if(!mesmaDose(d[0],a[2])||!mesmaDose(d[1],b[2])) maus.push(ck); })); });
+    return vistas+'|'+maus.length; })()`);
+  t('em todas as associações da base, a dose proposta é a prescrita (' + erradas + ')', /^[1-9]\d*\|0$/.test(erradas));
+  SET('medications', '[]'); SET('removedByAnalysis', 'new Set()');
+}
+
 secao('19d. Fármacos semanais, mensais e anuais (campo «freq»)');
 {
   SET('clinicalData', 'null');
@@ -941,7 +989,21 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     $('fcPedBusca').value = 'ceti'; w.fcPedBuscaMudou();
     t('o medicamento escolhe-se a escrever o nome', meds[+$('fcPedMed').value].nome === 'Cetirizina');
     $('fcPedBusca').value = 'amoxicilina + ác'; w.fcPedBuscaMudou();
-    t('com vários começados assim, espera que se escolha', meds[+$('fcPedMed').value].nome === 'Cetirizina');
+    t('com vários começados assim, pede para escolher', $('fcPedMed').value === '' && /Escolha o medicamento:/.test($('fcPedResultado').textContent));
+    // nunca fica à vista a dose do medicamento anterior (sala de ensaio, 12/12/2026)
+    pede('Paracetamol', 'Febre', 0, 12, 2);
+    t('(antes) há uma dose de paracetamol', /mg por toma|mg por dia/.test($('fcPedResultado').textContent));
+    $('fcPedBusca').value = 'xptozol'; w.fcPedBuscaMudou();
+    t('nome que não conhece: diz que não conhece e apaga a dose', /Não conheço «xptozol»/.test($('fcPedResultado').textContent) && !/por toma|por dia/.test($('fcPedResultado').textContent) && !$('fcPedInd').options.length);
+    $('fcPedPeso').value = '14'; w.fcPedCalcular();
+    t('mudar o peso depois não traz a dose antiga de volta', /Não conheço/.test($('fcPedResultado').textContent));
+    $('fcPedBusca').value = 'brufen'; w.fcPedBuscaMudou();
+    t('marca: diz a substância e não mostra dose', /«brufen» é uma marca/.test($('fcPedResultado').textContent) && /Ibuprofeno/.test($('fcPedResultado').textContent) && !/por toma/.test($('fcPedResultado').textContent));
+    $('fcPedResultado').querySelector('button').click();
+    t('carregar na substância mostra a dose dela', meds[+$('fcPedMed').value].nome === 'Ibuprofeno' && $('fcPedBusca').value === 'Ibuprofeno' && /por toma/.test($('fcPedResultado').textContent));
+    $('fcPedBusca').value = ''; w.fcPedBuscaMudou();
+    t('sem nome escrito não há dose', /Escreva o nome/.test($('fcPedResultado').textContent));
+    $('fcPedPeso').value = '';
     t('o medicamento é o 1.º campo e o peso o 2.º', [...doc.querySelectorAll('#fcPedView .fc-form input')].map((i) => i.id).slice(0, 2).join() === 'fcPedBusca,fcPedPeso');
 
     // aviso igual em todas as ferramentas que calculam, na análise e na FAQ
