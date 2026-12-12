@@ -2423,7 +2423,14 @@
             populateDoseOptions(e, brandFilter);
             let idx=e.apres.findIndex(a=>a[0]===m.nome && a[1]===m.forma && a[2]===m.doseTxt);
             if(idx<0) idx=e.apres.findIndex(a=>a[2]===m.doseTxt);
-            if(idx>=0) document.getElementById('formDose').value=String(idx);
+            if(idx>=0){
+                // A lista traz uma só apresentação por dose (a mais barata); ao editar, a opção dessa
+                // dose passa a ser a que está na guia, senão a dose ficava vazia e a forma podia mudar.
+                const doseSel=document.getElementById('formDose');
+                const op=[...doseSel.options].find(o=>o.value!=='' && e.apres[+o.value][2]===e.apres[idx][2]);
+                if(op) op.value=String(idx);
+                doseSel.value=String(idx);
+            }
             document.getElementById('formApresentacaoInfo').innerText='';
             document.getElementById('doseJejum').value=m.jejum||'';
             document.getElementById('dosePeqAlmoco').value=m.peqAlmoco||'';

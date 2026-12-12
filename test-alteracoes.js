@@ -653,6 +653,26 @@ secao('19d. Fármacos semanais, mensais e anuais (campo «freq»)');
   } catch (e) { ok = false; console.log('    (erro no formulário: ' + e.message + ')'); }
   t('formulário: editar mostra «Mensal», guardar muda para anual, limpar volta a «Diária»', ok);
 
+  // editar e guardar não perde a dose nem troca a marca ou a forma, seja qual for a ordem do Infarmed
+  {
+    const e = G('MEDS_BY_KEY').get('paracetamol');
+    const mil = e.apres.filter(a => a[2] === '1000 mg');
+    const mal = mil.filter(a => {
+      SET('medications', '[]');
+      G('medications').push({ id: 1, key: 'paracetamol', dci: e.dci, comp: e.comp, nome: a[0], forma: a[1], doseTxt: a[2], put: a[5],
+        jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', notes: '' });
+      win.renderTable(); win.editMed(1);
+      const cheia = doc.getElementById('formDose').value !== '';
+      doc.getElementById('doseJantar').value = '1';
+      win.saveNewMedication();
+      const m = G('medications')[0];
+      const bem = cheia && m.jantar === '1' && m.nome === a[0] && m.forma === a[1] && m.doseTxt === a[2];
+      win.hideAddForm();
+      return !bem;
+    });
+    t('editar: mantém dose, marca e forma em todas as apresentações' + (mal.length ? ' — falha em ' + mal.map(a => a[0] + ' ' + a[1]).join('; ') : ''), mil.length > 5 && mal.length === 0);
+  }
+
   // doses máximas: o não diário não entra na soma do dia
   SET('medications', '[]'); add('paracetamol', '1000 mg', { peqAlmoco: '6', almoco: '6', jantar: '6', freq: 'semanal' });
   let txt = analisar();
