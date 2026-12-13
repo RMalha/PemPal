@@ -1254,6 +1254,55 @@
            vê as guias de quem o usou antes. É mais uma razão para o equipamento estar
            protegido por sessão do sistema operativo.
         ============================================================================== */
+        /* ===== Guias que vêm de fora ==================================================
+           Um ficheiro importado, a cópia da nuvem ou o que já estava neste navegador podem trazer qualquer coisa
+           nos campos. Aqui cada campo conhecido fica com o tipo certo (texto curto, número, sim/não). Os campos que
+           esta versão não conhece ficam como estão: não são usados, e apagá-los podia perder dados de outra versão.
+           Não muda nada numa guia feita pelo PEMPal. Devolve null se não for uma guia. */
+        const LIMPAR_TEXTO_MED = {key:300, dci:300, nome:300, forma:300, doseTxt:200, jejum:40, peqAlmoco:40, almoco:40,
+                                  lanche:40, jantar:40, deitar:40, sos:40, notes:1000, freq:20};
+        const LIMPAR_TEXTO_GUIA = {code:40, savedAt:60, notes:5000, nome:300, patientName:300, cedula:60};
+        const LIMPAR_NUM_CLINICO = ['idade','imc','qtc','tfg','tas','tad','fc','k','na','ca','fosforo','hb'];
+        const LIMPAR_SIM_CLINICO = ['fragilidade','fimVida','quedaPostural'];
+        function limparObjeto(o){ return !!o && typeof o==='object' && !Array.isArray(o); }
+        function limparTextos(o, limites){
+            for(const c in limites){
+                if(!Object.prototype.hasOwnProperty.call(o,c) || o[c]==null) continue;
+                o[c] = typeof o[c]==='object' ? '' : String(o[c]).slice(0, limites[c]);
+            }
+        }
+        function limparNumero(v){ if(v==null || v==='' || typeof v==='object') return null; const n=Number(v); return Number.isFinite(n) ? n : null; }
+        function limparMed(m){
+            if(!limparObjeto(m)) return null;
+            const r={...m};
+            limparTextos(r, LIMPAR_TEXTO_MED);
+            if('id' in r) delete r.id;                       // o número da linha é sempre dado por este PEMPal
+            if('comp' in r) r.comp=(Array.isArray(r.comp)?r.comp:[]).filter(c=>typeof c==='string').slice(0,20).map(c=>c.slice(0,300));
+            if('put' in r) r.put=limparNumero(r.put);
+            return r;
+        }
+        function limparClinicos(c){
+            if(!limparObjeto(c)) return null;
+            const r={...c};
+            LIMPAR_NUM_CLINICO.forEach(k=>{ if(k in r) r[k]=limparNumero(r[k]); });
+            LIMPAR_SIM_CLINICO.forEach(k=>{ if(k in r) r[k]=!!r[k]; });
+            limparTextos(r, {sexo:20, atualizadoEm:60});
+            if('dx' in r) r.dx=Object.fromEntries(Object.entries(limparObjeto(r.dx)?r.dx:{}).map(([k,v])=>[k,!!v]));
+            if('duracoes' in r) r.duracoes=Object.fromEntries(Object.entries(limparObjeto(r.duracoes)?r.duracoes:{})
+                .map(([k,v])=>[k,limparNumero(v)]).filter(([,v])=>v!=null));
+            return r;
+        }
+        function limparGuia(g){
+            if(!limparObjeto(g) || !(typeof g.id==='string' || typeof g.id==='number') || g.id==='' || String(g.id).length>100) return null;
+            const r={...g};
+            limparTextos(r, LIMPAR_TEXTO_GUIA);
+            ['createdAt','updatedAt'].forEach(k=>{ if(k in r) r[k]=limparNumero(r[k])||0; });
+            if('meds' in r) r.meds=(Array.isArray(r.meds)?r.meds:[]).slice(0,300).map(limparMed).filter(Boolean);
+            if('clinical' in r) r.clinical=limparClinicos(r.clinical);
+            return r;
+        }
+        function limparGuias(l){ return (Array.isArray(l)?l:[]).map(limparGuia).filter(Boolean); }
+
         const GuiaStore = (function(){
             const DB_NAME='pempal', STORE='guias', LS_KEY='pempal.guias';
             let db=null, modo='memoria', memoria=[];
@@ -1314,10 +1363,12 @@
                         todas=todas||[];
                     } else if(modo==='localstorage'){ todas=lsLer(); }
                     else { todas=memoria.slice(); }
-                    return todas.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+                    return limparGuias(todas).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
                 },
 
                 async guardar(rec){
+                    rec=limparGuia(rec);
+                    if(!rec) return false;
                     if(modo==='indexeddb'){ await idbTx('readwrite',st=>st.put(rec)); return true; }
                     if(modo==='localstorage'){
                         const arr=lsLer(), i=arr.findIndex(g=>g.id===rec.id);
@@ -1632,7 +1683,8 @@
                 return [...porId.values()];
             }
             // O ficheiro na nuvem era uma lista de guias; agora é { versao, guias, apagadas }.
-            const lerFicheiro = (d) => Array.isArray(d) ? {guias:d, apagadas:{}} : {guias:(d && d.guias)||[], apagadas:(d && d.apagadas)||{}};
+            const lerFicheiro = (d) => Array.isArray(d) ? {guias:limparGuias(d), apagadas:{}} : {guias:limparGuias(d && d.guias),
+                apagadas:Object.fromEntries(Object.entries(limparObjeto(d && d.apagadas)?d.apagadas:{}).filter(([,t])=>Number.isFinite(t)))};
 
             // Forma fixa do ficheiro (guias por ordem de id) para saber se mudou alguma coisa.
             const assinatura = (f) => JSON.stringify({guias:[...f.guias].sort((a,b)=>String(a.id).localeCompare(String(b.id))), apagadas:f.apagadas});
@@ -1785,7 +1837,11 @@
         /* ===== Utilidades ===== */
 
         function normalizePt(s){ return (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' '); }
-        function escapeHtml(str){ if(!str) return ''; const d=document.createElement('div'); d.textContent=str; return d.innerHTML; }
+        // Serve para texto entre etiquetas e para dentro de atributos: por isso troca também as aspas. Sem isso, uma
+        // ligação «#juntar=» com uma aspa conseguia juntar código à página (corrigido a 13/12/2026).
+        function escapeHtml(str){ return str ? String(str).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) : ''; }
+        // Um valor passado a uma função escrita num atributo (onclick='f(${atrJs(x)})').
+        function atrJs(v){ return escapeHtml(JSON.stringify(v===undefined?null:v)); }
         function eur(v){ return (v==null||isNaN(v)) ? '—' : v.toLocaleString('pt-PT',{style:'currency',currency:'EUR'}); }
         function unitsFromEmb(emb){ const m=(emb||'').match(/(\d+)/); return m ? parseInt(m[1],10) : null; }
         // custo por unidade (comprimido/dose) mais barato de uma substância (usa Preço Utente)
@@ -2528,11 +2584,11 @@
                 const freqTxt = medFreqTexto(med);
                 const freqHtml = freqTxt ? ` <span class="text-[10px] bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded">${freqTxt}</span>` : '';
                 tr.innerHTML=`<td class="py-3 px-2"><div class="font-medium">${escapeHtml(nome)} ${escapeHtml(med.doseTxt)}${freqHtml}</div>${notesHtml}</td>
-                    <td class="text-center py-3">${med.jejum||''}</td><td class="text-center py-3">${med.peqAlmoco||''}</td>
-                    <td class="text-center py-3">${med.almoco||''}</td><td class="text-center py-3">${med.lanche||''}</td>
-                    <td class="text-center py-3">${med.jantar||''}</td><td class="text-center py-3">${med.deitar||''}</td>
-                    <td class="text-center py-3 bg-orange-50/30 font-bold text-orange-900">${med.sos||''}</td>
-                    <td class="text-center py-3"><button onclick="editMed(${med.id})" title="Editar" class="text-gray-300 hover:text-orange-500 mr-1"><span class="material-icons text-sm">edit</span></button><button onclick="removeMed(${med.id})" title="Remover" class="text-gray-300 hover:text-red-500"><span class="material-icons text-sm">close</span></button></td>`;
+                    <td class="text-center py-3">${escapeHtml(med.jejum)}</td><td class="text-center py-3">${escapeHtml(med.peqAlmoco)}</td>
+                    <td class="text-center py-3">${escapeHtml(med.almoco)}</td><td class="text-center py-3">${escapeHtml(med.lanche)}</td>
+                    <td class="text-center py-3">${escapeHtml(med.jantar)}</td><td class="text-center py-3">${escapeHtml(med.deitar)}</td>
+                    <td class="text-center py-3 bg-orange-50/30 font-bold text-orange-900">${escapeHtml(med.sos)}</td>
+                    <td class="text-center py-3"><button onclick="editMed(${Number(med.id)})" title="Editar" class="text-gray-300 hover:text-orange-500 mr-1"><span class="material-icons text-sm">edit</span></button><button onclick="removeMed(${Number(med.id)})" title="Remover" class="text-gray-300 hover:text-red-500"><span class="material-icons text-sm">close</span></button></td>`;
                 tbody.appendChild(tr);
                 // Linha de impressão: nome do DCI + dose, com a marca comercial a negrito por baixo (à semelhança da guia em papel)
                 const grp=document.createElement('tbody');
@@ -2542,10 +2598,10 @@
                 const brandLine = (med.nome && !isGenericBrand(med.dci, med.nome)) ? `<div class="font-bold">${escapeHtml(med.nome)}</div>` : '';
                 const freqPrint = freqTxt ? `<div class="font-bold">${freqTxt}</div>` : '';
                 ptr.innerHTML=`<td class="border p-2 align-top"><div>${escapeHtml(med.dci||med.nome)} ${escapeHtml(med.doseTxt)}</div>${brandLine}${freqPrint}</td>
-                    <td class="border p-2 text-center align-top">${med.jejum||''}</td><td class="border p-2 text-center align-top">${med.peqAlmoco||''}</td>
-                    <td class="border p-2 text-center align-top">${med.almoco||''}</td><td class="border p-2 text-center align-top">${med.lanche||''}</td>
-                    <td class="border p-2 text-center align-top">${med.jantar||''}</td><td class="border p-2 text-center align-top">${med.deitar||''}</td>
-                    <td class="border p-2 text-center align-top font-bold">${med.sos||''}</td>`;
+                    <td class="border p-2 text-center align-top">${escapeHtml(med.jejum)}</td><td class="border p-2 text-center align-top">${escapeHtml(med.peqAlmoco)}</td>
+                    <td class="border p-2 text-center align-top">${escapeHtml(med.almoco)}</td><td class="border p-2 text-center align-top">${escapeHtml(med.lanche)}</td>
+                    <td class="border p-2 text-center align-top">${escapeHtml(med.jantar)}</td><td class="border p-2 text-center align-top">${escapeHtml(med.deitar)}</td>
+                    <td class="border p-2 text-center align-top font-bold">${escapeHtml(med.sos)}</td>`;
                 grp.appendChild(ptr);
                 if(med.notes){
                     const noteTr=document.createElement('tr');
@@ -2894,7 +2950,7 @@
         }
 
         function loadGuideIntoTable(g){
-            medications = (g.meds||[]).map(m=>({ id: nextMedId++, ...m }));
+            medications = (g.meds||[]).map(m=>({ ...m, id: nextMedId++ }));
             guideCode = g.code || null;
             guideSavedAt = g.savedAt || null;
             currentGuideListId = g.id || null;
@@ -2985,8 +3041,7 @@
             const existentes = await GuiaStore.listar();
             const porId = new Set(existentes.map(g=>g.id));
             let novas=0, repetidas=0;
-            for(const g of doc.guias){
-                if(!g || !g.id){ continue; }
+            for(const g of limparGuias(doc.guias)){
                 if(porId.has(g.id)){ repetidas++; continue; }
                 await GuiaStore.guardar({ ...g, updatedAt: g.updatedAt || g.createdAt || Date.now() });
                 novas++;
@@ -3299,7 +3354,7 @@
             p.name = w.replace(/[^a-z0-9+\-\s]/g,' ').split(/\s+/)
                        .filter((t,i,a)=>t && t!=='-' && !NOME_PALAVRAS_VAZIAS.has(t) && !((t==='e'||t==='ou') && !/^vit/.test(a[i-1]||'')))
                        .join(' ').replace(/^[\s+\-]+|[\s+\-]+$/g,'');
-            if(!p.name){ const b=p.raw.match(/\[([^\]]+)\]/); if(b) p.name=normalizePt(b[1]); }
+            if(!p.name){ const b=p.raw.match(/\[([^\]]+)\]/); if(b) p.name=normalizePt(normalizePt(b[1]).replace(/[^a-z0-9+\-\s]/g,' ')); }
             return p;
         }
 
@@ -4186,7 +4241,7 @@
                             .map(([v,t])=>`<option value="${v}" ${v===(p.periodo||'')?'selected':''}>${t}</option>`).join('')}</select>
                     </div>
                     <div class="mt-2 grid grid-cols-7 gap-1">
-                        ${SLOT_IDS.map(s=>`<input type="number" min="0.25" step="0.25" placeholder="${SLOT_SHORT[s]}" value="${p.slots[s]||''}"
+                        ${SLOT_IDS.map(s=>`<input type="number" min="0.25" step="0.25" placeholder="${SLOT_SHORT[s]}" value="${escapeHtml(p.slots[s])}"
                             onchange="listSetSlot(${i},'${s}',this.value)"
                             class="border text-center text-xs p-1 rounded ${s==='sos'?'border-orange-300 bg-orange-50':''}">`).join('')}
                     </div>
@@ -5139,7 +5194,7 @@
                     row.className='flex items-center justify-between gap-3';
                     row.innerHTML=`<span class="text-xs text-gray-700 flex-1">${escapeHtml(medEntryLabel(m))}</span>
                         <span class="flex items-center gap-1"><input type="number" min="0" step="1" data-dur="${escapeHtml(m.key)}"
-                            value="${dur[m.key]!=null?dur[m.key]:''}" placeholder="—"
+                            value="${dur[m.key]!=null?escapeHtml(String(dur[m.key])):''}" placeholder="—"
                             class="w-20 border-b border-gray-300 py-1 text-sm text-right outline-none focus:border-orange-500">
                         <span class="text-[10px] text-gray-400 uppercase">semanas</span></span>`;
                     dcont.appendChild(row);
@@ -6659,15 +6714,15 @@
                 const btnCls='mt-2 mr-2 text-[10px] font-bold uppercase px-2 py-1 rounded';
                 if(it.fix){
                     if(it.fix.type==='removeChoice' && it.fix.options && it.fix.options.length){
-                        fixHtml = it.fix.options.map(o=>`<button onclick="applyRemoveMed(${o.id})" class="${btnCls} bg-red-500 text-white hover:bg-red-600">${escapeHtml(o.label)}</button>`).join('');
+                        fixHtml = it.fix.options.map(o=>`<button onclick="applyRemoveMed(${Number(o.id)})" class="${btnCls} bg-red-500 text-white hover:bg-red-600">${escapeHtml(o.label)}</button>`).join('');
                     } else if(it.fix.type==='removeAll' && it.fix.ids && it.fix.ids.length){
-                        fixHtml = `<button onclick='applyRemoveMeds(${JSON.stringify(it.fix.ids)})' class="${btnCls} bg-red-500 text-white hover:bg-red-600">${escapeHtml(it.fix.label||'Remover')}</button>`;
+                        fixHtml = `<button onclick='applyRemoveMeds(${atrJs(it.fix.ids)})' class="${btnCls} bg-red-500 text-white hover:bg-red-600">${escapeHtml(it.fix.label||'Remover')}</button>`;
                     } else if(it.fix.type==='swapSubstance' && it.fix.medIds && it.fix.medIds.length){
-                        fixHtml = `<button onclick='applySwapSubstance(${JSON.stringify(it.fix.medIds)},${JSON.stringify(it.fix.toKey)})' class="${btnCls} bg-emerald-600 text-white hover:bg-emerald-700">${escapeHtml(it.fix.label||'Trocar agora')}</button>`;
+                        fixHtml = `<button onclick='applySwapSubstance(${atrJs(it.fix.medIds)},${atrJs(it.fix.toKey)})' class="${btnCls} bg-emerald-600 text-white hover:bg-emerald-700">${escapeHtml(it.fix.label||'Trocar agora')}</button>`;
                     } else if(it.fix.type==='swapCombo' && it.fix.removeIds && it.fix.removeIds.length){
-                        fixHtml = `<button onclick='applySwapCombo(${JSON.stringify(it.fix.removeIds)},${JSON.stringify(it.fix.comboKey)})' class="${btnCls} bg-emerald-600 text-white hover:bg-emerald-700">${escapeHtml(it.fix.label||'Trocar para associação')}</button>`;
+                        fixHtml = `<button onclick='applySwapCombo(${atrJs(it.fix.removeIds)},${atrJs(it.fix.comboKey)})' class="${btnCls} bg-emerald-600 text-white hover:bg-emerald-700">${escapeHtml(it.fix.label||'Trocar para associação')}</button>`;
                     } else if(it.fix.type==='swapCombos' && it.fix.removeIds && it.fix.removeIds.length && it.fix.addKeys && it.fix.addKeys.length){
-                        fixHtml = `<button onclick='applySwapCombos(${JSON.stringify(it.fix.removeIds)},${JSON.stringify(it.fix.addKeys)})' class="${btnCls} bg-emerald-600 text-white hover:bg-emerald-700">${escapeHtml(it.fix.label||'Aplicar combinação mais barata')}</button>`;
+                        fixHtml = `<button onclick='applySwapCombos(${atrJs(it.fix.removeIds)},${atrJs(it.fix.addKeys)})' class="${btnCls} bg-emerald-600 text-white hover:bg-emerald-700">${escapeHtml(it.fix.label||'Aplicar combinação mais barata')}</button>`;
                     }
                 }
                 d.innerHTML=`<div class="flex items-start gap-2"><span class="material-icons text-base mt-0.5">${icon}</span>
@@ -6695,7 +6750,7 @@
                 const diffLabel = cb.cheaper===true ? savePill(`Poupa ${eur(cb.diff)}/dose`)
                     : (cb.cheaper===false ? warnPill(`Mais cara ${eur(cb.diff)}/dose`) : '<span class="text-gray-400">—</span>');
                 const fixBtn = (it.fix && it.fix.type==='swapCombo')
-                    ? `<button onclick='applySwapCombo(${JSON.stringify(it.fix.removeIds)},${JSON.stringify(it.fix.comboKey)})' class="${swapBtnCls}">Trocar</button>` : '';
+                    ? `<button onclick='applySwapCombo(${atrJs(it.fix.removeIds)},${atrJs(it.fix.comboKey)})' class="${swapBtnCls}">Trocar</button>` : '';
                 let rows='';
                 cb.partsLabels.forEach((lbl,i)=>{ const sep=(ci>0 && i===0)?' !border-t-2 !border-gray-200':'';
                     rows += `<tr class="align-middle${sep}">
@@ -6753,7 +6808,7 @@
                         <td class="${tdCls} text-gray-600">Total ≈ ${escapeHtml(eur(p.curTotal))}/dose</td>
                         <td class="${tdCls}">${savePill(`≈ ${eur(p.newTotal)}/dose · poupa ${eur(p.diff)}`)}</td>
                     </tr>`;
-                    const btn=`<button onclick='applySwapCombos(${JSON.stringify(it.fix.removeIds)},${JSON.stringify(it.fix.addKeys)})' class="${swapBtnCls} mt-2">Aplicar reorganização</button>`;
+                    const btn=`<button onclick='applySwapCombos(${atrJs(it.fix.removeIds)},${atrJs(it.fix.addKeys)})' class="${swapBtnCls} mt-2">Aplicar reorganização</button>`;
                     wrap.innerHTML=`<div class="flex items-center gap-2"><span class="material-icons text-base">insights</span><span class="font-bold text-xs uppercase tracking-wide">${escapeHtml(it.title)}</span></div>`
                         +analysisTable('save', `<th class="${thCls}">Atualmente</th><th class="${thCls}">Proposta mais económica</th>`, rows)
                         +`<p class="text-[11px] text-gray-600 mt-2">As doses e os horários ficam iguais aos de hoje.</p>`
@@ -6815,7 +6870,7 @@
                         // associação fica na primeira coluna e pode não estar à vista em ecrãs
                         // estreitos, onde a tabela tem deslocamento horizontal.
                         const acao = r.fix
-                            ? `<button onclick='applySwapSubstanceDose(${JSON.stringify(r.fix.medIds)},${JSON.stringify(r.fix.toKey)},${JSON.stringify(r.fix.toDose)})' class="${swapBtnCls}">${r.fix.adiciona ? 'Trocar (+ '+escapeHtml(r.fix.adiciona)+')' : 'Trocar'}</button>`
+                            ? `<button onclick='applySwapSubstanceDose(${atrJs(r.fix.medIds)},${atrJs(r.fix.toKey)},${atrJs(r.fix.toDose)})' class="${swapBtnCls}">${r.fix.adiciona ? 'Trocar (+ '+escapeHtml(r.fix.adiciona)+')' : 'Trocar'}</button>`
                             : '';
                         const tag = r.assoc
                             ? `<span class="ml-1 text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded whitespace-nowrap">associação${r.extras?' + '+escapeHtml(r.extras):''}</span>`

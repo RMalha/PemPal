@@ -1289,7 +1289,69 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     w2.close();
     t('a FAQ explica o programa, a passagem para a PEM e o histórico', /Há um programa do PEMPal para o computador\?/.test(html) && /passar a guia do PEMPal para a Medicação Habitual da PEM\?/.test(html) && /ver todas as receitas que um utente já teve\?/.test(html));
   }
-})().catch((e) => { fail++; console.log('  ✗ secção 20 ou 21 deu erro: ' + e.message); }).then(() => {
+
+  secao('28. Texto de fora nunca corre como código (segurança, 13/12/2026)');
+  {
+    const abrirSeguro = (url, antes) => new Promise((res) => {
+      const d = new JSDOM(html, { url, runScripts: 'dangerously', pretendToBeVisual: true,
+        virtualConsole: new (require('jsdom').VirtualConsole)(),
+        beforeParse(w) { w.alert = () => {}; w.confirm = () => true; w.scrollTo = () => {}; if (antes) antes(w); } });
+      setTimeout(() => res(d.window), 900);
+    });
+    // Nenhum elemento pode ter um atributo on… que traga o nosso sinal, nem etiquetas vindas do texto.
+    const limpo = (w) => ![...w.document.querySelectorAll('*')].some((e) => [...e.attributes].some((a) => /^on/i.test(a.name) && /window\.mal/i.test(a.value)))
+      && !w.document.querySelector('[data-mal], img[src="x"]') && w.MAL === undefined && w.mal === undefined;
+    for (const mau of ['[" autofocus onfocus="window.MAL=1]', "[' onfocus='window.MAL=1]", 'zz" onfocus="window.MAL=1', '[&quot; onfocus=&quot;window.MAL=1]',
+      'ramipril 5 mg jantar (nota" data-mal="1)', '[<img src=x onerror=window.MAL=1>]']) {
+      const w = await abrirSeguro('https://pempal.mgfmais.pt/pempal#juntar=' + encodeURIComponent(mau));
+      w.document.querySelectorAll('#listReviewBody input').forEach((i) => i.focus());
+      t('ligação #juntar= com ' + mau.slice(0, 24) + '…: não corre nada', limpo(w) && w.document.querySelectorAll('#listReviewBody input').length > 0);
+      w.close();
+    }
+    const A = '"><img src=x onerror="window.MAL=1">';
+    const med = { key: 'ramipril' + A, dci: 'Ramipril' + A, comp: ['ramipril', A, 5], nome: 'R' + A, forma: A, doseTxt: '5 mg' + A, put: A, jejum: A, peqAlmoco: A, almoco: A,
+      lanche: A, jantar: A, deitar: A, sos: A, notes: A, freq: A, id: '1);window.MAL=1;(0' };
+    const ma = { id: 'g-ma', code: A, nome: A, savedAt: A, notes: A, createdAt: 1, updatedAt: 1, meds: [med, null, 'x', { ...med, key: 'ramipril', comp: ['ramipril'] }, { ...med, key: 'sinvastatina', comp: ['sinvastatina'], doseTxt: '20 mg' + A }],
+      clinical: { idade: A, sexo: A, tfg: A, tas: A, tad: A, k: A, na: A, dx: { [A]: A }, duracoes: { ['ramipril' + A]: A } } };
+    const boa = { id: 'g-boa', createdAt: 5, updatedAt: 6, nome: 'D. Inventada & filha', code: 'ABC234', savedAt: '13/12/2026 10:00', notes: 'ver "TA"',
+      clinical: { idade: 80, sexo: 'F', imc: null, tfg: 42.5, fragilidade: true, dx: { hta: true }, duracoes: { omeprazol: 12 }, atualizadoEm: '2026-12-13T10:00:00.000Z' },
+      meds: [{ key: 'ramipril', dci: 'Ramipril', comp: ['ramipril'], nome: 'Ramipril', forma: 'Comprimido', doseTxt: '5 mg', put: 0.12, jejum: '', peqAlmoco: '1/2', almoco: '', lanche: '', jantar: '1', deitar: '', sos: '', notes: '' }], campoNovo: { x: 1 } };
+    const verTudo = async (w, id) => {
+      w.eval(`window.__g=null; GuiaStore.listar().then(l=>{window.__g=l.find(x=>x.id===${JSON.stringify(id)})})`);
+      await new Promise((r) => setTimeout(r, 60));
+      w.eval('openGuidesList()'); await new Promise((r) => setTimeout(r, 60));
+      w.eval('loadGuideIntoTable(window.__g)');
+      w.eval('openClinicalModal()');
+      try { w.eval("pendingAnalysisOptions={dup:true,dose:true,inter:true,price:true,combo:true,stopp:true}; runAnalysis(true, pendingAnalysisOptions)"); } catch (e) { w.__erro = e.message; }
+      w.document.querySelectorAll('#medsTableBody button').forEach((b) => { try { w.eval(b.getAttribute('onclick').replace('removeMed', 'void ').replace('editMed', 'void ')); } catch (e) {} });
+    };
+    {
+      const w = await abrirSeguro('https://pempal.mgfmais.pt/pempal');
+      await w.importGuides({ files: [{ text: async () => JSON.stringify({ formato: 'pempal-guias', versao: 1, guias: [ma, boa, null, 'x', { id: { a: 1 } }] }) }] });
+      await verTudo(w, 'g-ma');
+      t('guia importada: abre-se, mostra-se e analisa-se sem correr nada', limpo(w) && w.document.querySelectorAll('#medsTableBody tr').length === 3);
+      t('guia importada: a análise não dá erro', !w.__erro);
+      t('guia importada: o número da linha é o do PEMPal', w.eval('typeof medications[0].id') === 'number');
+      const guardadas = await w.eval('GuiaStore.listar()');
+      t('importa só as guias que o são', guardadas.length === 2);
+      t('uma guia boa fica igual, letra por letra', JSON.stringify(guardadas.find((g) => g.id === 'g-boa')) === JSON.stringify(boa));
+      w.close();
+    }
+    {
+      const w = await abrirSeguro('https://pempal.mgfmais.pt/pempal', (j) => j.localStorage.setItem('pempal.guias', JSON.stringify([ma])));
+      await verTudo(w, 'g-ma');
+      t('guia má que já estava guardada: também não corre nada', limpo(w) && w.document.querySelectorAll('#medsTableBody tr').length === 3);
+      const nuvem = w.eval(`CloudSync._lerFicheiro(${JSON.stringify({ versao: 2, guias: [ma, boa, 7], apagadas: { a: 5, b: 'x' } })})`);
+      t('o que vem da nuvem é limpo da mesma maneira', nuvem.guias.length === 2 && nuvem.guias[0].clinical.tfg === null && nuvem.guias[0].meds.length === 3 && JSON.stringify(nuvem.apagadas) === '{"a":5}');
+      t('a nuvem não muda uma guia boa', JSON.stringify(nuvem.guias[1]) === JSON.stringify(boa));
+      t('aspas protegidas em escapeHtml e em atrJs', w.eval(`escapeHtml('<"&\\'>')`) === '&lt;&quot;&amp;&#39;&gt;' && !/["'<>]/.test(w.eval(`atrJs(['a"b',"c'd"])`)));
+      w.close();
+    }
+    const codigo = html.slice(html.indexOf('function renderTable'));
+    t('nenhum campo de um medicamento vai para a página sem proteção', !/>\$\{med\.[a-zA-Z]+/.test(codigo));
+    t('nenhum botão leva valores por JSON.stringify sem proteção', !/onclick='[^`]*\$\{JSON\.stringify/.test(html));
+  }
+})().catch((e) => { fail++; console.log('  ✗ secção 20, 21 ou 28 deu erro: ' + e.message); }).then(() => {
   console.log(`\n${'='.repeat(46)}\n${ok} verificações passaram, ${fail} falharam\n${'='.repeat(46)}`);
   process.exit(fail ? 1 : 0);
 });
