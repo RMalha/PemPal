@@ -930,7 +930,6 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     t('o «Sobre» e o menu «Entrar» ligam à política de privacidade', (html.match(/href="privacidade\.html"/g) || []).length === 2);
     t('OneDrive: ID preenchido e aceita contas pessoais e institucionais', /const MICROSOFT_CLIENT_ID = '[0-9a-f-]{36}'/.test(html) && /login\.microsoftonline\.com\/common'/.test(html));
     t('sincroniza sozinho: de 30 em 30 s e ao voltar à página', /setInterval\(sincronizarSeVisivel, 30000\)/.test(html) && /addEventListener\('visibilitychange', sincronizarSeVisivel\)/.test(html));
-    t('só escreve na nuvem quando há mudanças', /if\(lido\[f\]===novo\) continue;/.test(html));
     t('a biblioteca da Microsoft vem da pasta vendor/ do próprio site', /MSAL_URL = VENDOR_BASE \+ 'msal-browser-3\.\d+\.\d+\//.test(html) && !/alcdn\.msauth\.net/.test(html));
     // «Apagar tudo deste computador»: pergunta antes, apaga guias e chaves (menos o aspeto), sai da nuvem só aqui
     {
@@ -1351,7 +1350,242 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     t('nenhum campo de um medicamento vai para a página sem proteção', !/>\$\{med\.[a-zA-Z]+/.test(codigo));
     t('nenhum botão leva valores por JSON.stringify sem proteção', !/onclick='[^`]*\$\{JSON\.stringify/.test(html));
   }
-})().catch((e) => { fail++; console.log('  ✗ secção 20, 21 ou 28 deu erro: ' + e.message); }).then(() => {
+  secao('29. Guias, contas e computadores partilhados (segurança, 13/12/2026)');
+  {
+    const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+    // Um navegador com a Google e a Microsoft a fingir. nuvens: { 'a@x.pt': ficheiro }; contas: quem escolhe a conta na janela de entrada.
+    const navegador = async (op = {}) => {
+      const s = { nuvens: {}, quem: { google: 'a@x.pt', microsoft: 'a@ms.pt' }, perguntas: [], avisos: [], scripts: [], pedidos: [], escritas: 0, copia: 1, resposta: () => true, ...op };
+      const d = new JSDOM(html, { url: 'https://pempal.mgfmais.pt/pempal', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: new (require('jsdom').VirtualConsole)(),
+        beforeParse(w) {
+          w.alert = (m) => s.avisos.push(String(m)); w.scrollTo = () => {};
+          w.confirm = (m) => { s.perguntas.push(String(m)); return s.resposta(String(m)); };
+          if (s.antes) s.antes(w);
+          w.google = { accounts: { oauth2: { hasGrantedAllScopes: () => true, revoke() {},
+            initTokenClient: (o) => ({ requestAccessToken(p) { s.pedidos.push(p); setTimeout(() => o.callback({ access_token: 'g:' + s.quem.google, expires_in: 3600 }), 1); } }) } } };
+          const cache = [];
+          w.msal = { PublicClientApplication: function () {
+            const resp = (c) => ({ accessToken: 'm:' + c.username, account: c, expiresOn: new Date(Date.now() + 3.6e6) });
+            Object.assign(this, { initialize: async () => {}, getAllAccounts: () => cache, clearCache: ({ account }) => { cache.splice(cache.indexOf(account), 1); },
+              acquireTokenSilent: async ({ account }) => resp(account),
+              loginPopup: async (p) => { s.pedidos.push(p); const c = { username: s.quem.microsoft }; cache.push(c); return resp(c); } });
+          } };
+          const junta = w.Node.prototype.appendChild;
+          w.Node.prototype.appendChild = function (n) {
+            if (n.tagName === 'SCRIPT' && n.src) { s.scripts.push(n.src); setTimeout(() => n.onload && n.onload(), 1); return n; }
+            return junta.call(this, n);
+          };
+          w.fetch = async (u, o = {}) => {
+            const conta = o.headers.Authorization.slice(9), r = (x, status = 200) => ({ ok: status < 400, status, json: async () => JSON.parse(JSON.stringify(x)) });
+            const grava = (t) => { s.escritas++; s.nuvens[conta] = JSON.parse(t); };
+            if (s.semRede) throw new Error('sem rede');
+            if (/userinfo/.test(u)) return s.semEmail ? r({}) : r({ email: conta });
+            if (/graph\.microsoft/.test(u)) { if (o.method === 'PUT') { grava(o.body); return r({}); } return s.nuvens[conta] ? r(s.nuvens[conta]) : r({}, 404); }
+            if (/spaces=appDataFolder/.test(u)) return r({ files: s.nuvens[conta] ? [{ id: 'f' + s.copia + '-' + conta }] : [] });
+            if (/uploadType=multipart/.test(u)) { grava(o.body.split('\r\n\r\n')[2].split('\r\n--')[0]); return r({ id: 'f' + s.copia + '-' + conta }); }
+            if (!u.includes('f' + s.copia + '-' + conta)) return r({}, 404);
+            if (o.method === 'PATCH') { grava(o.body); return r({}); }
+            return r(s.nuvens[conta]);
+          };
+        } });
+      await espera(300);
+      const w = d.window;
+      Object.assign(s, { w,
+        guia: (id, nome, t = 1) => w.eval(`GuiaStore.guardar({id:'${id}', code:'', nome:'${nome}', createdAt:${t}, updatedAt:${t}, meds:[]})`),
+        aqui: async () => (await w.eval('GuiaStore.listar()')).map((g) => g.id).sort().join(),
+        la: (c) => ((s.nuvens[c] || {}).guias || []).map((g) => g.id).sort().join(),
+        sinc: async () => { w.eval('CloudSync.syncNow()'); await espera(60); },
+        faz: async (f) => { await w.eval('CloudSync.' + f + '()'); await espera(30); },
+        saoSuas: () => s.perguntas.filter((p) => /na sua conta: /.test(p)) });
+      return s;
+    };
+    const g = (id, t = 1) => ({ id, code: '', nome: 'guia ' + id, createdAt: t, updatedAt: t, meds: [] });
+
+    // --- 3. guias de um colega
+    {
+      const s = await navegador({ resposta: (m) => !/na sua conta: /.test(m) });
+      await s.guia('A1', 'do colega'); await s.guia('A2', 'outra do colega');
+      await s.faz('conectarGoogle');
+      t('ao entrar, diz quantas guias não são da conta e pergunta se são suas', s.saoSuas().length === 1 && /Há 2 guias neste computador que não estão na sua conta/.test(s.saoSuas()[0]) && /«do colega»/.test(s.saoSuas()[0]));
+      t('as guias do colega não vão para a minha conta', !/A1|A2/.test(JSON.stringify(s.nuvens)));
+      t('e continuam no computador', await s.aqui() === 'A1,A2');
+      await s.sinc(); await s.sinc();
+      t('não volta a perguntar pelas mesmas', s.saoSuas().length === 1);
+      s.w.eval("medications.push({id:1,key:'ramipril',dci:'Ramipril',nome:'',doseTxt:'5 mg',jantar:'1'})"); await s.w.saveGuideToList(true); await espera(80);
+      t('uma guia nova, com a conta ligada, vai para a conta sem perguntar', s.nuvens['a@x.pt'].guias.length === 1 && s.saoSuas().length === 1);
+      t('o e-mail não fica às claras junto das guias', /"g":/.test(s.w.localStorage.getItem('pempal.contas')) && !/a@x/i.test(s.w.localStorage.getItem('pempal.contas')));
+      // abrir a do colega e guardá-la: só vai se eu disser que sim
+      await s.w.eval("GuiaStore.listar().then(l=>loadGuideIntoTable(l.find(x=>x.id==='A1')))"); s.resposta = () => false; await s.w.updateGuideInList(); await espera(60);
+      t('guardar a guia de um colega não a leva para a minha conta sem perguntar', /não está na sua conta\. Guardá-la também lá\?/.test(s.perguntas.at(-1)) && !/A1/.test(s.la('a@x.pt')));
+      s.resposta = () => true; await s.w.updateGuideInList(); await espera(60);
+      t('dizendo que sim, vai', /A1/.test(s.la('a@x.pt')) && !/A2/.test(s.la('a@x.pt')));
+      s.w.close();
+    }
+    {
+      const s = await navegador();
+      await s.guia('A1', 'minha');
+      await s.faz('conectarGoogle');
+      t('se disser que são suas, vão para a conta', s.saoSuas().length === 1 && /Há 1 guia neste computador/.test(s.saoSuas()[0]) && s.la('a@x.pt') === 'A1');
+      s.resposta = (m) => !/Apagar deste computador/.test(m);
+      await s.faz('desligarGoogle');
+      t('ao sair, pergunta se apaga as desta conta; «Cancelar» sai e deixa-as', /Apagar deste computador a guia da conta Google\?/.test(s.perguntas.at(-1)) && await s.aqui() === 'A1' && s.w.eval('CloudSync.ligado') === false);
+      s.resposta = () => true; s.quem.google = 'b@x.pt';
+      const antes = s.saoSuas().length; s.resposta = (m) => !/na sua conta: /.test(m);
+      await s.faz('conectarGoogle');
+      t('o colega que entra a seguir é perguntado e não fica com elas', s.saoSuas().length === antes + 1 && s.la('b@x.pt') === '' && await s.aqui() === 'A1');
+      await s.guia('B1', 'do b'); s.w.eval("CloudSync.marcarMinha?.('B1')"); await s.sinc(); s.resposta = () => true;
+      await s.faz('desligarGoogle');
+      t('ao sair, «OK» apaga só as desta conta; as do colega e as da nuvem ficam', await s.aqui() === 'A1' && s.la('b@x.pt') === 'B1' && s.la('a@x.pt') === 'A1');
+      s.quem.google = 'a@x.pt'; const n = s.saoSuas().length;
+      await s.faz('conectarGoogle');
+      t('quem volta a entrar não é perguntado outra vez', s.saoSuas().length === n && s.la('a@x.pt') === 'A1');
+      s.semRede = true; await s.faz('desligarGoogle');
+      t('sem conseguir confirmar que estão na nuvem, sair não apaga nada', await s.aqui() === 'A1' && /ficam neste computador/.test(s.avisos.at(-1)) && s.w.eval('CloudSync.ligado') === false);
+      s.w.close();
+    }
+    { // quem já usava a nuvem, com as guias sem marca
+      const s = await navegador({ nuvens: { 'a@x.pt': { versao: 2, guias: [g('V1'), g('V2', 5)], apagadas: { V3: 9 } } } });
+      for (const x of [g('V1'), g('V2', 7), g('V3', 2)]) await s.guia(x.id, x.nome, x.updatedAt);
+      s.w.localStorage.setItem('pempal.cloud.apagadas', '{"V3":9}');
+      await s.faz('conectarGoogle');
+      t('quem já usava a nuvem não é perguntado e não perde nada', s.saoSuas().length === 0 && s.la('a@x.pt') === 'V1,V2' && s.nuvens['a@x.pt'].guias.find((x) => x.id === 'V2').updatedAt === 7);
+      t('uma guia apagada noutro dispositivo sai também daqui', await s.aqui() === 'V1,V2');
+      const e = s.escritas; await s.sinc();
+      t('só escreve na nuvem quando há mudanças', s.escritas === e);
+      s.w.close();
+    }
+    { // a mesma guia em duas contas: apagar numa não a tira da outra
+      const s = await navegador({ nuvens: { 'a@x.pt': { versao: 2, guias: [g('P')], apagadas: {} }, 'b@x.pt': { versao: 2, guias: [g('P')], apagadas: {} } } });
+      s.resposta = (m) => !/Apagar deste computador/.test(m);
+      await s.faz('conectarGoogle'); await s.faz('desligarGoogle'); s.quem.google = 'b@x.pt'; await s.faz('conectarGoogle');
+      await s.w.deleteGuide({ id: 'P' }); await espera(60);
+      t('eliminar com a conta ligada tira a guia dessa conta', s.la('b@x.pt') === '');
+      await s.faz('desligarGoogle'); s.quem.google = 'a@x.pt'; await s.faz('conectarGoogle');
+      t('mas não da conta do colega', s.la('a@x.pt') === 'P' && await s.aqui() === 'P');
+      s.w.close();
+    }
+    { // duas contas da mesma pessoa ao mesmo tempo
+      const s = await navegador();
+      await s.faz('conectarGoogle'); await s.faz('conectarMicrosoft');
+      const duas = () => s.perguntas.filter((p) => /também é sua\?/.test(p)).length;
+      t('com duas contas, pergunta se são da mesma pessoa', duas() === 1);
+      await s.guia('D1', 'nova'); s.w.eval("CloudSync.marcarMinha?.('D1')"); await s.sinc();
+      t('com a Google e a Microsoft ligadas, a guia vai para as duas', s.la('a@x.pt') === 'D1' && s.la('a@ms.pt') === 'D1');
+      s.nuvens['a@x.pt'].guias.push(g('TEL')); await s.sinc();
+      t('uma guia feita no telemóvel com uma das contas chega à outra, sem perguntar', /TEL/.test(s.la('a@ms.pt')) && s.saoSuas().length === 0);
+      const apagar = () => s.perguntas.filter((p) => /Apagar deste computador/.test(p)).length;
+      await s.faz('desligarGoogle');
+      t('sair de uma com a outra ligada não apaga nada daqui', apagar() === 0 && await s.aqui() === 'D1,TEL' && s.w.eval('CloudSync.microsoft.conectado'));
+      await s.faz('conectarGoogle');
+      t('não volta a perguntar se as duas são da mesma pessoa', duas() === 1 && s.saoSuas().length === 0);
+      s.nuvens['a@x.pt'].apagadas.TEL = 99; s.nuvens['a@x.pt'].guias = s.nuvens['a@x.pt'].guias.filter((x) => x.id !== 'TEL'); await s.sinc();
+      t('apagada no telemóvel numa das contas, sai da outra e daqui', s.la('a@ms.pt') === 'D1' && await s.aqui() === 'D1');
+      await s.faz('desligarGoogle'); await s.faz('desligarMicrosoft');
+      t('ao sair da última, pode apagar as guias daqui', apagar() === 1 && await s.aqui() === '' && s.la('a@ms.pt') === 'D1');
+      s.w.close();
+    }
+    { // a segunda conta é de um colega
+      const s = await navegador({ nuvens: { 'a@x.pt': { versao: 2, guias: [g('A1')], apagadas: {} }, 'a@ms.pt': { versao: 2, guias: [g('M1')], apagadas: {} } } });
+      await s.faz('conectarGoogle'); s.resposta = (m) => !/também é sua\?/.test(m); await s.faz('conectarMicrosoft'); await s.sinc();
+      t('se a segunda conta for de outra pessoa, não se liga e nada se mistura', !s.w.eval('CloudSync.microsoft.conectado') && s.la('a@x.pt') === 'A1' && s.la('a@ms.pt') === 'M1' && /saia primeiro da outra/.test(s.avisos.at(-1)));
+      s.w.close();
+    }
+    { // entrar com outra conta Google sem ter saído: as guias que ela já tinha na nuvem não se perdem
+      const s = await navegador({ nuvens: { 'a@x.pt': { versao: 2, guias: [g('A1')], apagadas: {} }, 'b@x.pt': { versao: 2, guias: [g('B1')], apagadas: {} } } });
+      await s.faz('conectarGoogle'); s.quem.google = 'b@x.pt'; s.resposta = (m) => !/na sua conta: /.test(m);
+      await s.faz('conectarGoogle');
+      t('trocar de conta Google não apaga as guias que a outra tinha na nuvem', s.la('b@x.pt') === 'B1' && s.la('a@x.pt') === 'A1');
+      s.w.close();
+      const y = await navegador(); await y.guia('L0', 'l'); await y.faz('conectarGoogle'); y.nuvens['a@x.pt'] = { versao: 2, guias: [g('N1')], apagadas: {} }; y.copia = 2; await y.guia('L1', 'l'); y.w.eval("CloudSync.marcarMinha?.('L1')"); await y.sinc();
+      t('se o ficheiro da nuvem foi refeito noutro dispositivo, junta-se e não se escreve por cima', y.la('a@x.pt') === 'L0,L1,N1');
+      y.w.close();
+      const x = await navegador({ semEmail: true }); await x.guia('A1', 'x'); await x.faz('conectarGoogle');
+      t('sem saber que conta é, não envia nada', !x.w.eval('CloudSync.ligado') && Object.keys(x.nuvens).length === 0 && /com que conta entrou/.test(x.avisos.at(-1)));
+      x.w.close();
+    }
+    // --- 4. eliminar sem sessão
+    {
+      const s = await navegador({ nuvens: { 'a@x.pt': { versao: 2, guias: [g('E1'), g('E2')], apagadas: {} } } });
+      s.resposta = (m) => !/Apagar deste computador/.test(m);
+      await s.faz('conectarGoogle'); await s.faz('desligarGoogle');
+      await s.w.deleteGuide({ id: 'E1' }); await espera(40);
+      t('eliminar sem sessão diz que a guia continua na conta e volta ao entrar', /só deste dispositivo/.test(s.perguntas.at(-1)) && /volta a aparecer aqui quando entrar/.test(s.perguntas.at(-1)) && await s.aqui() === 'E2');
+      await s.faz('conectarGoogle');
+      t('e é isso que acontece: fica na nuvem e volta', s.la('a@x.pt') === 'E1,E2' && await s.aqui() === 'E1,E2');
+      await s.w.deleteGuide({ id: 'E1' }); await espera(60);
+      t('eliminar com sessão diz «e da sua conta» e tira-a de lá', /deste dispositivo e da sua conta\?/.test(s.perguntas.at(-1)) && s.la('a@x.pt') === 'E2' && s.nuvens['a@x.pt'].apagadas.E1 > 0);
+      await s.sinc();
+      t('e não volta', await s.aqui() === 'E2');
+      s.semRede = true; await s.w.deleteGuide({ id: 'E2' }); await espera(60); s.semRede = false; await s.sinc();
+      t('eliminada com a conta ligada mas sem rede: sai da nuvem quando a rede voltar', s.la('a@x.pt') === '' && await s.aqui() === '');
+      const antes = s.saoSuas().length;
+      await s.w.importGuides({ files: [{ text: async () => JSON.stringify({ formato: 'pempal-guias', versao: 1, guias: [g('I1')] }) }] }); await espera(60);
+      t('uma guia importada com a conta ligada vai para a conta sem perguntar', s.la('a@x.pt') === 'I1' && s.saoSuas().length === antes);
+      s.w.close();
+    }
+    {
+      const s = await navegador(); s.resposta = (m) => !/Apagar deste computador/.test(m);
+      await s.faz('conectarGoogle'); s.semRede = true;
+      s.w.eval("medications.push({id:1,key:'ramipril',dci:'Ramipril',nome:'',doseTxt:'5 mg',jantar:'1'})"); await s.w.saveGuideToList(true); await espera(60);
+      await s.faz('desligarGoogle'); s.semRede = false;
+      const so = (await s.w.eval('GuiaStore.listar()'))[0]; s.resposta = () => false; await s.w.deleteGuide(so);
+      t('não diz que a guia está na conta se ela nunca lá chegou', /Não se pode desfazer/.test(s.perguntas.at(-1)) && !/Continua guardada/.test(s.perguntas.at(-1)));
+      s.w.close();
+    }
+    // --- 5 e 9. escolher a conta; só ir à Google no menu «Entrar»
+    {
+      const s = await navegador({ resposta: (m) => !/Apagar deste computador/.test(m) });
+      await s.w.openGuidesList(); await espera(30);
+      t('abrir a Lista de Guias não vai buscar nada à Google nem à Microsoft', s.scripts.length === 0);
+      const lista = s.w.document.getElementById('cloudSyncBox'), menu = s.w.document.getElementById('cloudMenu');
+      const entrar = [...lista.querySelectorAll('button')].find((b) => b.textContent === 'Entrar');
+      entrar.dispatchEvent(new s.w.MouseEvent('click', { bubbles: true })); await espera(30);
+      t('«Entrar» na Lista de Guias abre o menu do topo e só aí carrega o que é preciso', !menu.classList.contains('hidden') && s.scripts.some((x) => /accounts\.google\.com/.test(x)) && s.pedidos.length === 0);
+      [...menu.querySelectorAll('button')].find((b) => b.textContent === 'Entrar').dispatchEvent(new s.w.MouseEvent('click', { bubbles: true })); await espera(80);
+      t('no menu, «Entrar» abre logo a janela da Google, a pedir para escolher a conta', s.pedidos.length === 1 && s.pedidos[0].prompt === 'select_account' && s.w.eval('CloudSync.google.conectado'));
+      await s.faz('conectarGoogle');
+      t('quem volta à mesma conta não tem de a escolher outra vez', s.pedidos[1].prompt === '');
+      await s.faz('desligarGoogle'); await s.faz('conectarMicrosoft');
+      t('na Microsoft também se escolhe a conta da primeira vez', s.pedidos.at(-1).prompt === 'select_account');
+      s.w.close();
+    }
+    // --- 7 e 8. regras da página (CSP)
+    {
+      const ler = (x) => Object.fromEntries(x.split(';').map((p) => p.trim().split(/\s+/)).map(([n, ...v]) => [n, v]));
+      const doSite = ler(/Content-Security-Policy: (.*)/.exec(fs.readFileSync(path.resolve(__dirname, '_headers'), 'utf8'))[1]);
+      const m = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html), daPagina = m ? ler(m[1]) : {};
+      t('as imagens só podem vir do próprio PEMPal', (doSite['img-src'] || []).join(' ') === "'self' data: blob:");
+      const extra = 'https://pempal.pages.dev/vendor/';
+      t('a página leva as mesmas regras do site, para a cópia aberta do disco', Object.keys(doSite).filter((k) => k !== 'frame-ancestors').every((k) =>
+        JSON.stringify((daPagina[k] || []).filter((x) => x !== extra)) === JSON.stringify(doSite[k])) && Object.keys(daPagina).length === Object.keys(doSite).length - 1);
+      t('a cópia do disco pode ir buscar a pasta vendor/ ao pempal.pages.dev', (daPagina['script-src'] || []).includes(extra) && html.includes("'https://pempal.pages.dev/vendor/'"));
+      t('as regras vêm antes de qualquer código da página', !!m && m.index < html.indexOf('<script'));
+    }
+    // --- 6. tarefa diária e dados embutidos
+    {
+      const yml = fs.readFileSync(path.join(__dirname, '.github/workflows/atualizar-base.yml'), 'utf8');
+      const [ler, gravar] = (yml.split(/^  gravar:\r?$/m).length === 2) ? yml.split(/^  gravar:\r?$/m) : [yml, ''];
+      const usos = yml.match(/uses: .*/g);
+      t('as ações estão fixas pelo código do commit', usos.length >= 4 && usos.every((u) => /@[0-9a-f]{40}\b/.test(u)));
+      t('o trabalho que instala e testa não pode escrever', /^permissions: \{\}/m.test(yml) && /contents: read/.test(ler) && !/contents: write/.test(ler) && /npm ci --ignore-scripts/.test(ler) && /persist-credentials: false/.test(ler));
+      t('o trabalho que grava não instala nada e confere o que recebeu', /contents: write/.test(gravar) && !/npm (ci|install|test)/.test(gravar) && /node tools\/conferir-base\.js/.test(gravar));
+      const { jsonParaScript } = require('./tools/json-para-script.js');
+      const mau = [['x</script><script>1</script>', '<!--', 'a\u2028b']];
+      t('«<» nos dados nunca fecha o script', !/[<\u2028]/.test(jsonParaScript(mau)) && JSON.stringify(JSON.parse(jsonParaScript(mau))) === JSON.stringify(mau) && JSON.stringify(eval(jsonParaScript(mau))) === JSON.stringify(mau));
+      t('os dois programas que embutem dados usam-no', ['update-infarmed.js', 'embutir-ferramentas.js'].every((f) => { const c = fs.readFileSync(path.join(__dirname, 'tools', f), 'utf8'); return /jsonParaScript\(/.test(c) && !/= \$\{JSON\.stringify|replaceConstLine\(html, '\w+', JSON\.stringify/.test(c); }));
+      t('os dados que estão na página também não têm «<»', html.split('\n').filter((l) => /^\s*const (MEDS|PRETTY|COMBOS|FC_ATB|FC_PEDIATRIA|FC_ESTATINAS) = /.test(l)).every((l) => !l.includes('<')));
+      const { conferir } = require('./tools/conferir-base.js');
+      const reg = fs.readFileSync(path.join(__dirname, 'tools/registo-infarmed.txt'), 'utf8'), linha = '2026-12-14 | 1062 substâncias, 8760 apresentações | preço diferente: 6 | saíram: 1 | entraram: 0\n';
+      const data = html.replace(/let MEDS_UPDATED_AT = \d+;/, 'let MEDS_UPDATED_AT = 1797200000000;');
+      const falha = (f) => { try { f(); return false; } catch (e) { return true; } };
+      t('conferir: aceita só dados novos', !falha(() => conferir(html, data, reg, reg + linha)));
+      t('conferir: recusa código mudado, código nos dados e registo mexido', falha(() => conferir(html, data.replace('function renderTable', 'function  renderTable'), reg, reg + linha))
+        && falha(() => conferir(html, data.replace('const PRETTY = {', 'const PRETTY = {"a":alert(1),'), reg, reg + linha))
+        && falha(() => conferir(html, data.replace('const PRETTY = {', 'const PRETTY = {"a":"</script>",'), reg, reg + linha))
+        && falha(() => conferir(html, data + '\n<script></script>', reg, reg + linha)) && falha(() => conferir(html, data, reg, 'x' + reg + linha)) && falha(() => conferir(html, data, reg, reg + 'x\n')));
+    }
+  }
+})().catch((e) => { fail++; console.log('  ✗ secção 20, 21, 28 ou 29 deu erro: ' + e.message); }).then(() => {
   console.log(`\n${'='.repeat(46)}\n${ok} verificações passaram, ${fail} falharam\n${'='.repeat(46)}`);
   process.exit(fail ? 1 : 0);
 });

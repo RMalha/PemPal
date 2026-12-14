@@ -10,6 +10,12 @@
 # Cada alteração fica numa linha de tools/registo-infarmed.txt. Quando esse registo
 # mostrar o ritmo a que o Infarmed muda os dados, pode trocar-se a linha "cron"
 # abaixo (por exemplo '30 5 * * 1' = só às segundas-feiras).
+#
+# São dois trabalhos, por segurança. O primeiro instala pacotes de outras pessoas, por
+# isso só pode ler. O segundo é o único que escreve: não instala nada e, antes de
+# gravar, confere que no pempal.html só mudaram os dados (tools/conferir-base.js).
+# As ações estão fixas pelo código do commit, e não pela versão, que pode ser mudada
+# por quem as faz. Para as atualizar, ver o código na página «Releases» de cada uma.
 
 name: Atualizar a base do Infarmed
 
@@ -18,26 +24,30 @@ on:
     - cron: '30 5 * * *'   # todos os dias às 05:30 UTC
   workflow_dispatch:        # também se pode correr à mão, no separador Actions
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: atualizar-base
   cancel-in-progress: false
 
 jobs:
-  atualizar:
+  ler:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      mudou: ${{ steps.ver.outputs.mudou }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020   # v4.4.0
         with:
           node-version: 22
-          cache: npm
 
-      - run: npm ci
+      - run: npm ci --ignore-scripts
 
       - name: Descarregar do Infarmed e atualizar o pempal.html
         run: node tools/update-infarmed.js
@@ -45,12 +55,45 @@ jobs:
       - name: Correr os testes
         run: npm test
 
-      - name: Gravar no repositório, se houve alterações
+      - name: Ver se houve alterações
+        id: ver
         run: |
           if git diff --quiet -- pempal.html tools/registo-infarmed.txt; then
             echo "Sem alterações na base."
             exit 0
           fi
+          mkdir base-nova
+          cp pempal.html tools/registo-infarmed.txt base-nova/
+          echo "mudou=sim" >> "$GITHUB_OUTPUT"
+
+      - if: steps.ver.outputs.mudou == 'sim'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        with:
+          name: base-nova
+          path: base-nova/
+          if-no-files-found: error
+          retention-days: 3
+
+  gravar:
+    needs: ler
+    if: needs.ler.outputs.mudou == 'sim'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+        with:
+          name: base-nova
+          path: ${{ runner.temp }}/base-nova
+
+      - name: Conferir que só mudaram os dados
+        run: node tools/conferir-base.js "$RUNNER_TEMP/base-nova"
+
+      - name: Gravar no repositório
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add pempal.html tools/registo-infarmed.txt

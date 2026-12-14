@@ -29,6 +29,7 @@
 const fs = require('fs');
 const path = require('path');
 const XLSX = require('xlsx');
+const { jsonParaScript } = require('./json-para-script.js');
 
 const ROOT = path.join(__dirname, '..');
 const HTML_FILE = path.join(ROOT, 'pempal.html');
@@ -406,9 +407,9 @@ async function main() {
   }
 
   const agora = new Date();
-  html = replaceConstLine(html, 'MEDS', JSON.stringify(MEDS));
-  html = replaceConstLine(html, 'PRETTY', JSON.stringify(PRETTY));
-  html = replaceConstLine(html, 'COMBOS', JSON.stringify(COMBOS));
+  html = replaceConstLine(html, 'MEDS', jsonParaScript(MEDS));
+  html = replaceConstLine(html, 'PRETTY', jsonParaScript(PRETTY));
+  html = replaceConstLine(html, 'COMBOS', jsonParaScript(COMBOS));
   html = replaceConstLine(html, 'MEDS_UPDATED_AT', String(agora.getTime()), 'let');
   fs.writeFileSync(HTML_FILE, html);
   console.log(`\nAtualizado ${HTML_FILE}`);

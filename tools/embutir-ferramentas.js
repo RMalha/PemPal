@@ -8,6 +8,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const { jsonParaScript } = require('./json-para-script.js');
 
 const PEMPAL = path.resolve(__dirname, '..', 'pempal.html');
 const PASTA = path.join(__dirname, 'ferramentas');
@@ -25,8 +26,7 @@ for (const [nome, ficheiro] of Object.entries(FICHEIROS)) {
   const caminho = path.join(PASTA, ficheiro);
   let dados = null;
   if (fs.existsSync(caminho)) dados = JSON.parse(fs.readFileSync(caminho, 'utf8'));
-  // «</» dentro de um <script> fecharia o script: escreve-se como «<\/»
-  linhas.push(`        const ${nome} = ${JSON.stringify(dados).replace(/<\//g, '<\\/')};`);
+  linhas.push(`        const ${nome} = ${jsonParaScript(dados)};`);
   console.log(`${nome}: ${dados ? Math.round(JSON.stringify(dados).length / 1024) + ' KB' : 'sem dados'}`);
 }
 const novo = html.slice(0, a + INICIO.length) + nl + linhas.join(nl) + nl + '        ' + html.slice(b);

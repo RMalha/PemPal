@@ -14,13 +14,23 @@ abrir. Não há registo nem sessões: todas as análises estão acessíveis a to
 
 ## Sincronização opcional na nuvem
 
-O botão **Entrar**, ao lado do menu, e a caixa da Lista de Guias ligam a sincronização
-com o Google Drive ou o OneDrive. Continua a não haver servidor: a autenticação e a
+O botão **Entrar**, ao lado do menu, liga a sincronização com o Google Drive ou o OneDrive. Continua a não haver servidor: a autenticação e a
 leitura/escrita fazem-se diretamente entre o navegador e a conta do médico, num único
 ficheiro (`pempal-guias.json`) numa pasta privada da conta, a que só o PEMPal acede.
 
+- Só sobem as guias da própria conta. De que conta é cada guia fica só no navegador
+  (`pempal.contas`, com um resumo da conta em vez do e-mail); não vai no ficheiro da nuvem.
+  As guias que já estão na nuvem são da conta; as outras, pergunta-se uma vez. As dos
+  colegas ficam no computador e não seguem.
+- Duas contas ligadas ao mesmo tempo (Google e Microsoft) ficam com as mesmas guias. Por
+  isso pergunta-se, uma vez, se são da mesma pessoa; se não forem, a segunda não se liga.
+- Ao sair, pode apagar-se do computador as guias dessa conta: só as que se confirmou
+  estarem na nuvem.
 - Cada guia fica na versão mais recente; uma guia apagada não volta a aparecer vinda
   de outro dispositivo (a marca de «apagada» também vai para a nuvem).
+- Eliminar sem ter entrado tira a guia só do computador: volta quando se entrar.
+- A Google só é contactada ao abrir o menu «Entrar»: o programa dela carrega-se aí, para o
+  navegador não bloquear a janela de entrada. Na primeira vez escolhe-se sempre a conta.
 - Só se escreve na nuvem depois de a ler, para nunca apagar guias que este dispositivo
   ainda não tinha recebido.
 - O acesso dura cerca de uma hora. O OneDrive renova-o sozinho; no Google, quando
@@ -75,13 +85,39 @@ conta Azure gratuita, que pode pedir um cartão para confirmar a identidade.
 ## Onde ficam as guias
 
 No dispositivo de quem as grava — IndexedDB do navegador, ou `localStorage` quando o
-ficheiro é aberto directamente (`file://`). **Nunca são enviadas para lado nenhum.**
+ficheiro é aberto directamente (`file://`). Só saem dele se o médico carregar em **Entrar**:
+aí vão também para a conta Google ou Microsoft dele.
 
 Cada guia é identificada por um nome à escolha (*"IC + FA, idoso"*, *"esquema
 pós-alta"*): não se pede nome nem nº de utente de ninguém.
 
-Como não há cópia em servidor, `Exportar` na Lista de Guias é a única cópia de
+Sem **Entrar**, `Exportar` na Lista de Guias é a única cópia de
 segurança — e a forma de levar as guias para outro computador, com `Importar`.
+
+## Segurança
+
+As regras do navegador (CSP e outras) estão no `_headers`. A CSP está também num `<meta>`
+do `pempal.html`, para a cópia que a barra do MGF+ abre do disco, que não recebe o
+`_headers`. Ao mudar uma, mudar a outra: os testes conferem.
+
+O que falta, e porquê:
+
+- **`connect-src`** (limitar com quem a página fala). Tem de ser ensaiado com contas
+  verdadeiras, pessoais e institucionais: o OneDrive entrega o ficheiro a partir de outros
+  endereços, e basta faltar um para a sincronização parar. Lista para começar, primeiro em
+  `Content-Security-Policy-Report-Only`: `'self' data: blob: https://www.googleapis.com
+  https://oauth2.googleapis.com https://accounts.google.com https://graph.microsoft.com
+  https://login.microsoftonline.com https://*.1drv.com https://*.livefilestore.com
+  https://*.sharepoint.com https://*.microsoftpersonalcontent.com`. Na cópia do disco,
+  juntar `https://pempal.pages.dev/vendor/`.
+- **Tirar o `'unsafe-inline'`**: o código está todo dentro da página, com mais de cem
+  botões com `onclick`. É uma mudança grande.
+
+O navegador confere a impressão digital do MSAL e do `tesseract.min.js`. O resto da pasta
+`vendor/` e o programa de entrada da Google (que a Google muda quando quer) não são conferidos.
+
+O site está no Cloudflare Pages, que **não usa o `.assetsignore`** (é dos Workers): o
+`README.md`, os testes e a pasta `tools/` também se abrem no site. Não têm segredos.
 
 ## Publicar no GitHub Pages
 
@@ -133,8 +169,9 @@ as colunas dos preços, pára sem escrever. Cada alteração fica numa linha de
 `tools/registo-infarmed.txt`.
 
 No GitHub, `.github/workflows/atualizar-base.yml` faz isto sozinho todos os dias:
-descarrega, compara, corre os testes e só então grava o `pempal.html` novo, que o
-Pages publica. Se falhar, nada é publicado e o GitHub avisa por e-mail.
+descarrega, compara, corre os testes e só então grava o `pempal.html` novo, que a
+Cloudflare publica. São dois trabalhos: o primeiro instala pacotes e só pode ler; o segundo
+grava, depois de `tools/conferir-base.js` ver que só mudaram os dados. Se falhar, nada é publicado e o GitHub avisa por e-mail.
 
 ## Interações medicamentosas
 
@@ -258,7 +295,7 @@ O original do Excel, anterior à revisão, está guardado fora desta pasta, em
 
 ```
 npm install     # jsdom (testes) e xlsx (ler o ficheiro do Infarmed)
-npm test        # 135 verificações
+npm test
 ```
 
 ## Fontes e licenças
