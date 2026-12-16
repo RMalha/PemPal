@@ -1257,7 +1257,7 @@
         const usedGuideCodes = new Set();
         // Guias guardadas em memória quando não há backend ativo (por cédula).
         /* ===== ARMAZENAMENTO DAS GUIAS — SÓ NO DISPOSITIVO ==========================
-           As guias contêm medicação e dados clínicos: categoria especial de dados
+           As guias contêm medicação (os dados clínicos não se guardam, desde 16/12/2026): categoria especial de dados
            (art. 9.º RGPD). Não há campos para nº SNS (o nome do utente só vai para a folha impressa, nunca para a guia), mas o nome da guia e as
            notas são texto livre, e guias antigas podem ter patientName: podem identificar. Por decisão de arquitetura, por omissão nunca são enviadas para
            o servidor — ficam no dispositivo do médico, como o processo clínico.
@@ -1281,8 +1281,6 @@
         const LIMPAR_TEXTO_MED = {key:300, dci:300, nome:300, forma:300, doseTxt:200, jejum:40, peqAlmoco:40, almoco:40,
                                   lanche:40, jantar:40, deitar:40, sos:40, notes:1000, freq:20};
         const LIMPAR_TEXTO_GUIA = {code:40, savedAt:60, notes:5000, nome:300, patientName:300, cedula:60};
-        const LIMPAR_NUM_CLINICO = ['idade','imc','qtc','tfg','tas','tad','fc','k','na','ca','fosforo','hb'];
-        const LIMPAR_SIM_CLINICO = ['fragilidade','fimVida','quedaPostural'];
         function limparObjeto(o){ return !!o && typeof o==='object' && !Array.isArray(o); }
         function limparTextos(o, limites){
             for(const c in limites){
@@ -1300,24 +1298,13 @@
             if('put' in r) r.put=limparNumero(r.put);
             return r;
         }
-        function limparClinicos(c){
-            if(!limparObjeto(c)) return null;
-            const r={...c};
-            LIMPAR_NUM_CLINICO.forEach(k=>{ if(k in r) r[k]=limparNumero(r[k]); });
-            LIMPAR_SIM_CLINICO.forEach(k=>{ if(k in r) r[k]=!!r[k]; });
-            limparTextos(r, {sexo:20, atualizadoEm:60});
-            if('dx' in r) r.dx=Object.fromEntries(Object.entries(limparObjeto(r.dx)?r.dx:{}).map(([k,v])=>[k,!!v]));
-            if('duracoes' in r) r.duracoes=Object.fromEntries(Object.entries(limparObjeto(r.duracoes)?r.duracoes:{})
-                .map(([k,v])=>[k,limparNumero(v)]).filter(([,v])=>v!=null));
-            return r;
-        }
         function limparGuia(g){
             if(!limparObjeto(g) || !(typeof g.id==='string' || typeof g.id==='number') || g.id==='' || String(g.id).length>100) return null;
             const r={...g};
             limparTextos(r, LIMPAR_TEXTO_GUIA);
             ['createdAt','updatedAt'].forEach(k=>{ if(k in r) r[k]=limparNumero(r[k])||0; });
             if('meds' in r) r.meds=(Array.isArray(r.meds)?r.meds:[]).slice(0,300).map(limparMed).filter(Boolean);
-            if('clinical' in r) r.clinical=limparClinicos(r.clinical);
+            delete r.clinical;   // os dados clínicos só servem para a análise: nunca se guardam com a guia (16/12/2026)
             return r;
         }
         function limparGuias(l){ return (Array.isArray(l)?l:[]).map(limparGuia).filter(Boolean); }
@@ -1372,6 +1359,23 @@
                     if(db){ modo='indexeddb'; }
                     else if(lsDisponivel()){ modo='localstorage'; }
                     else { modo='memoria'; }
+                    // Guias de antes de 16/12/2026 levavam os dados clínicos: tira-se só isso, a cada uma, também às que
+                    // nunca se mostram (id estranho). No IndexedDB numa única escrita, para não passar por cima de uma
+                    // versão mais nova que a sincronização grave ao mesmo tempo; a lista antiga do localStorage também.
+                    const temClinicos = g => limparObjeto(g) && Object.prototype.hasOwnProperty.call(g,'clinical');
+                    try{
+                        if(db) await idbTx('readwrite',st=>{
+                            const cur=st.openCursor();
+                            cur.onsuccess=()=>{ const c=cur.result; if(!c) return;
+                                if(temClinicos(c.value)){ const v={...c.value}; delete v.clinical; c.update(v); }
+                                c.continue(); };
+                        });
+                    }catch(e){}
+                    try{
+                        const lista=lsLer();
+                        if(Array.isArray(lista) && lista.some(temClinicos))
+                            lsEscrever(lista.map(g=>{ if(!temClinicos(g)) return g; const v={...g}; delete v.clinical; return v; }));
+                    }catch(e){}
                     return modo;
                 },
 
@@ -1787,8 +1791,11 @@
                 return [...porId.values()];
             }
             // O ficheiro na nuvem era uma lista de guias; agora é { versao, guias, apagadas }.
-            const lerFicheiro = (d) => Array.isArray(d) ? {guias:limparGuias(d), apagadas:{}} : {guias:limparGuias(d && d.guias),
-                apagadas:Object.fromEntries(Object.entries(limparObjeto(d && d.apagadas)?d.apagadas:{}).filter(([,t])=>Number.isFinite(t)))};
+            const lerFicheiro = (d) => ({...(Array.isArray(d) ? {guias:limparGuias(d), apagadas:{}} : {guias:limparGuias(d && d.guias),
+                apagadas:Object.fromEntries(Object.entries(limparObjeto(d && d.apagadas)?d.apagadas:{}).filter(([,t])=>Number.isFinite(t)))}),
+                comClinicos:tinhaClinicos(Array.isArray(d) ? d : d && d.guias)});
+            // guias de antes de 16/12/2026 levavam os dados clínicos: o ficheiro tem de se reescrever sem eles
+            const tinhaClinicos = (l) => Array.isArray(l) && l.some(g=>limparObjeto(g) && Object.prototype.hasOwnProperty.call(g,'clinical'));
 
             // Forma fixa do ficheiro (guias por ordem de id) para saber se mudou alguma coisa.
             const assinatura = (f) => JSON.stringify({guias:[...f.guias].sort((a,b)=>String(a.id).localeCompare(String(b.id))), apagadas:f.apagadas});
@@ -1881,7 +1888,7 @@
                         const l=lidos.find(x=>x.f===f);
                         if(!l || !estado[f].conectado) continue;
                         // na nuvem já está igual: não se escreve
-                        try{ if(assinatura(l.d)!==novo) await push(ficheiro); }catch(e){ falhou(f,nome,e); continue; }
+                        try{ if(l.d.comClinicos || assinatura(l.d)!==novo) await push(ficheiro); }catch(e){ falhou(f,nome,e); continue; }
                         if(parou() || !estado[f].email) return;
                         confirmadas[f]=versoes;
                         const o=lerContas(), c=daConta(o, chaveDe(o,f,estado[f].email));
@@ -2403,7 +2410,7 @@
                  '<li><strong>De onde vêm os valores:</strong> da secção 4.2 do RCM europeu de cada substância (Infarmed, EMA e fichas técnicas harmonizadas na UE), conferidos um a um. São valores para adultos por via oral. Quando o máximo muda com a indicação, usa-se o mais alto, para não dar alarmes falsos: por exemplo, losartan 150 mg (insuficiência cardíaca), etoricoxib 120 mg (gota aguda) e rivaroxabano 30 mg (primeiras 3 semanas da trombose venosa).</li>'+
                  '<li><strong>Por semana:</strong> o metotrexato em comprimidos (25 mg), o ácido alendrónico (70 mg) e o risedronato (35 mg) têm também um máximo semanal, que soma todas as linhas pela frequência de cada uma (diária conta 7 dias, dias alternados 4, 2x por semana 2). O metotrexato marcado como diário dá sempre alerta: toma-se uma vez por semana.</li>'+
                   '<li><strong>Idade:</strong> a partir dos 65 anos usam-se os máximos mais baixos do RCM para o citalopram (20 mg), escitalopram (10 mg), paroxetina (40 mg) e hidroxizina (50 mg). Com 80 anos ou mais, o dabigatrano passa a 220 mg, mas só quando a idade está nos dados clínicos da guia.</li>'+
-                 '<li><strong>Função renal:</strong> o máximo da metformina passa a 2000 mg por dia com TFGe entre 45 e 59, e a 1000 mg por dia entre 30 e 44, também dentro de associações. Só conta quando a TFGe está nos dados clínicos da guia. Abaixo de 30, avisa que a metformina está contraindicada, em qualquer dose.</li>'+
+                 '<li><strong>Função renal:</strong> o máximo da metformina passa a 2000 mg por dia com TFGe entre 45 e 59, e a 1000 mg por dia entre 30 e 44, também dentro de associações. Só conta quando a TFGe está nos dados clínicos. Abaixo de 30, avisa que a metformina está contraindicada, em qualquer dose.</li>'+
                  '<li><strong>O que não é avaliado:</strong> os outros ajustes à função renal, os da função hepática, do peso e das interações. Também ficam de fora os fármacos cujo máximo depende da indicação ou da formulação, como a varfarina, a furosemida, a gliclazida, os corticoides e as benzodiazepinas. A verificação abrange cerca de 70 fármacos de uso comum nos cuidados de saúde primários: não ter alerta não garante que a dose esteja adequada ao doente.</li></ul>' },
               /* mantido para consistência de índice; ver nota abaixo sobre o botão "Trocar" */
             { aud:'medico', q:'O que significam os botões "Trocar" e "Remover" nos resultados da análise?',
@@ -2415,7 +2422,7 @@
             { aud:'geral', q:'Posso usar o PEMPal no telemóvel como se fosse uma aplicação?',
               a:'Sim. No menu (☰), escolha «Instalar App» e siga os passos para o seu telemóvel (Android, no Chrome, ou iPhone, no Safari). Fica um atalho no ecrã principal que abre o PEMPal em ecrã inteiro, como uma aplicação.' },
             { aud:'medico', q:'Para que servem os "Dados clínicos do utente"?',
-              a:'A maior parte dos critérios STOPP/START v.3 não se avalia só com a lista de fármacos: depende da função renal, da tensão arterial, do ionograma, dos diagnósticos e de há quanto tempo cada fármaco é tomado. O botão <strong>Dados clínicos</strong>, ao lado de «Analisar Guia», abre um formulário com esses campos. <strong>Um campo em branco só faz com que os critérios que dependem dele não sejam avaliados</strong>: nunca se assume que não há doença, por isso não haver alerta não quer dizer que não haja problema. O PEMPal cobre os 189 critérios da versão 3. Três deles (STOPP A1, A2 e START A1) dependem da indicação de cada prescrição e aparecem como pergunta de revisão, não como alerta automático. A lista completa está no artigo original, com a referência em <em>Sobre</em>. Os dados ficam guardados com a guia, neste dispositivo, e pode mudá-los quando quiser.' },
+              a:'A maior parte dos critérios STOPP/START v.3 não se avalia só com a lista de fármacos: depende da função renal, da tensão arterial, do ionograma, dos diagnósticos e de há quanto tempo cada fármaco é tomado. O botão <strong>Dados clínicos</strong>, ao lado de «Analisar Guia», abre um formulário com esses campos. <strong>Um campo em branco só faz com que os critérios que dependem dele não sejam avaliados</strong>: nunca se assume que não há doença, por isso não haver alerta não quer dizer que não haja problema. O PEMPal cobre os 189 critérios da versão 3. Três deles (STOPP A1, A2 e START A1) dependem da indicação de cada prescrição e aparecem como pergunta de revisão, não como alerta automático. A lista completa está no artigo original, com a referência em <em>Sobre</em>. Os dados só servem para a análise da guia que está aberta: não se gravam com a guia. Ao abrir a guia outra vez, põem-se de novo (ou colam-se do DocPilot).' },
             { aud:'medico', q:'Porque é que algumas interações aparecem como "gravidade não classificada"?',
               a:'Porque as interações vêm de duas fontes: uma descreve a interação, a outra dá-lhe a gravidade (Major, Moderada ou Minor), e nem sempre têm os mesmos pares de fármacos. Quando um par só está na primeira, a interação aparece com a descrição e a gravidade fica <strong>por classificar</strong>: é melhor assinalá-lo do que inventar um nível que a fonte não dá. Estas interações aparecem em separado, com cor própria, e devem ser avaliadas caso a caso.' },
             { aud:'geral', q:'Os dados ficam guardados se eu fechar o navegador sem guardar a guia?',
@@ -2966,7 +2973,6 @@
                 code: guideCode,
                 savedAt: guideSavedAt,
                 notes: document.getElementById('notesArea').value || '',
-                clinical: clinicalData,
                 meds: medications.map(m => ({
                     key:m.key, dci:m.dci, comp:m.comp, nome:m.nome, forma:m.forma, doseTxt:m.doseTxt, put:m.put,
                     jejum:m.jejum, peqAlmoco:m.peqAlmoco, almoco:m.almoco, lanche:m.lanche, jantar:m.jantar,
@@ -3139,7 +3145,7 @@
             document.getElementById('notesArea').value = g.notes || '';
             esquecerNomeParaImprimir();
             refreshNoteCounters();
-            clinicalData = g.clinical || null;
+            clinicalData = null;   // não vêm com a guia: põem-se outra vez (ou colam-se do DocPilot)
             if(guideCode) usedGuideCodes.add(guideCode);
             updateGuideHeaderUI();
             renderTable();
@@ -3162,7 +3168,7 @@
             CloudSync.syncNow();
         }
 
-        // «Apagar tudo deste computador»: guias, dados clínicos, a sessão de «Entrar» e tudo o que o
+        // «Apagar tudo deste computador»: guias, a sessão de «Entrar» e tudo o que o
         // PEMPal guardou neste navegador (só fica a escolha do aspeto, «pempal.tema»). A cópia na
         // nuvem não se toca: sai-se das contas só aqui.
         async function apagarTudoDesteComputador(){
@@ -5612,7 +5618,7 @@
                 const idoso = clinicalData.idade!=null ? clinicalData.idade>=65 : st.isElderly;
                 runAnalysis(idoso, st.opts);
             } else {
-                alert('Dados clínicos guardados. Serão usados na próxima análise da guia.');
+                alert('Pronto. Os dados clínicos vão ser usados na próxima análise. Não ficam gravados com a guia.');
             }
         }
 

@@ -1406,16 +1406,23 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
       t('guia importada: o número da linha é o do PEMPal', w.eval('typeof medications[0].id') === 'number');
       const guardadas = await w.eval('GuiaStore.listar()');
       t('importa só as guias que o são', guardadas.length === 2);
-      t('uma guia boa fica igual, letra por letra', JSON.stringify(guardadas.find((g) => g.id === 'g-boa')) === JSON.stringify(boa));
+      const semClin = (g) => { const r = { ...g }; delete r.clinical; return r; };
+      t('uma guia boa fica igual, letra por letra, menos os dados clínicos', JSON.stringify(guardadas.find((g) => g.id === 'g-boa')) === JSON.stringify(semClin(boa)));
+      t('nenhuma guia guardada leva dados clínicos', guardadas.every((g) => !('clinical' in g)));
       w.close();
     }
     {
-      const w = await abrirSeguro('https://pempal.mgfmais.pt/pempal', (j) => j.localStorage.setItem('pempal.guias', JSON.stringify([ma])));
+      const w = await abrirSeguro('https://pempal.mgfmais.pt/pempal', (j) => j.localStorage.setItem('pempal.guias', JSON.stringify([ma, { id: { a: 1 }, clinical: { tfg: 30 } }])));
       await verTudo(w, 'g-ma');
       t('guia má que já estava guardada: também não corre nada', limpo(w) && w.document.querySelectorAll('#medsTableBody tr').length === 3);
+      t('guia antiga com dados clínicos: regravada sem eles ao abrir o PEMPal', !/clinical/.test(w.localStorage.getItem('pempal.guias') || 'clinical'));
+      t('ao abrir uma guia, os dados clínicos começam vazios', w.eval('clinicalData') === null);
+      w.eval("clinicalData={idade:80, tfg:40, dx:{hta:true}}");
+      t('ao guardar, os dados clínicos não vão com a guia', !('clinical' in w.eval('serializeCurrentGuide()')));
       const nuvem = w.eval(`CloudSync._lerFicheiro(${JSON.stringify({ versao: 2, guias: [ma, boa, 7], apagadas: { a: 5, b: 'x' } })})`);
-      t('o que vem da nuvem é limpo da mesma maneira', nuvem.guias.length === 2 && nuvem.guias[0].clinical.tfg === null && nuvem.guias[0].meds.length === 3 && JSON.stringify(nuvem.apagadas) === '{"a":5}');
-      t('a nuvem não muda uma guia boa', JSON.stringify(nuvem.guias[1]) === JSON.stringify(boa));
+      t('o que vem da nuvem é limpo da mesma maneira', nuvem.guias.length === 2 && !('clinical' in nuvem.guias[0]) && nuvem.comClinicos === true && nuvem.guias[0].meds.length === 3 && JSON.stringify(nuvem.apagadas) === '{"a":5}');
+      t('a nuvem não muda uma guia boa (tira só os dados clínicos)', JSON.stringify(nuvem.guias[1]) === JSON.stringify({ ...boa, clinical: undefined }));
+      t('um ficheiro da nuvem sem dados clínicos não se reescreve por isso', w.eval(`CloudSync._lerFicheiro({versao:2, guias:[], apagadas:{}}).comClinicos`) === false);
       t('aspas protegidas em escapeHtml e em atrJs', w.eval(`escapeHtml('<"&\\'>')`) === '&lt;&quot;&amp;&#39;&gt;' && !/["'<>]/.test(w.eval(`atrJs(['a"b',"c'd"])`)));
       w.close();
     }
