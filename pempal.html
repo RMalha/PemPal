@@ -855,6 +855,14 @@
             </div>
             <p class="text-xs text-gray-500 mb-2">Muitos critérios STOPP/START v.3 não se avaliam só com a lista de fármacos. Preencha o que souber: um campo em branco só faz com que os critérios que dependem dele não sejam avaliados. Os dados ficam guardados com a guia e pode mudá-los quando quiser.</p>
             <p class="text-[11px] mb-4 flex items-start gap-2"><span class="material-icons text-gray-400" style="font-size:14px;line-height:1.3">info</span><span class="text-gray-600">Os campos <strong>desativados</strong> não contam para os fármacos desta guia: preenchê-los não mudaria a análise. Voltam a ficar disponíveis se acrescentar fármacos.</span></p>
+            <!-- Do DocPilot (MGF+): no Resumo do utente, «Copiar para o PEMPal»; aqui, «Colar do DocPilot». -->
+            <div class="flex flex-wrap items-center gap-2 mb-3">
+                <button type="button" onclick="colarDoDocPilot()" class="flex items-center gap-2 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 px-3 py-1 rounded text-xs font-bold tracking-wider" title="No DocPilot, no Resumo do utente, carregue primeiro em «Copiar para o PEMPal»">
+                    <span class="material-icons text-base">content_paste</span> COLAR DO DOCPILOT
+                </button>
+                <span class="text-[11px] text-gray-500">Para quem usa o DocPilot do MGF+: valores e diagnósticos do utente.</span>
+            </div>
+            <div id="clDocPilotNota" class="hidden text-[11px] text-orange-800 bg-orange-50 border border-orange-200 rounded p-2 mb-4 space-y-1"></div>
 
             <div class="space-y-5 text-sm">
                 <div>
@@ -5380,7 +5388,111 @@
             }
             document.getElementById('clinicalModal').classList.remove('hidden');
         }
-        function closeClinicalModal(){ document.getElementById('clinicalModal').classList.add('hidden'); }
+        function closeClinicalModal(){
+            document.getElementById('clinicalModal').classList.add('hidden');
+            limparMarcasDocPilot();
+        }
+
+        /* ===== Colar do DocPilot (MGF+) ===================================================
+           No DocPilot, no Resumo do utente, «Copiar para o PEMPal» põe na área de transferência a
+           marca «DocPilot>PEMPal 1» e, a seguir, os valores (com a data) e os diagnósticos já com os
+           ids desta janela. Não vem o nome, o n.º do utente, os nomes dos problemas nem as notas.
+           Aqui só se preenchem os campos vazios e só se marcam diagnósticos (nunca se desmarca nada);
+           os «por confirmar» (ICPC que só às vezes é o mesmo, ex.: P76 e «Depressão major») ficam na
+           nota, por marcar. Nada fica guardado sem «Guardar e reanalisar». */
+        const DOCPILOT_MARCA='DocPilot>PEMPal 1';
+        const DOCPILOT_CAMPOS={   // campo: [id do campo, nome, mínimo, máximo] (fora disto, o valor não entra)
+            tfg:['clTfg','TFGe',2,200], tas:['clTas','TA sistólica',60,260], tad:['clTad','TA diastólica',30,160],
+            fc:['clFc','FC',25,220], k:['clK','K⁺',2,8], na:['clNa','Na⁺',110,170], hb:['clHb','Hb',4,22],
+            imc:['clImc','IMC',10,80]
+        };
+        function lerDoDocPilot(texto){
+            const i=(texto||'').indexOf(DOCPILOT_MARCA);
+            if(i<0) return null;
+            const resto=texto.slice(i+DOCPILOT_MARCA.length);
+            const a=resto.indexOf('{'), b=resto.lastIndexOf('}');
+            if(a<0 || b<a || b-a>20000) return null;
+            let d; try{ d=JSON.parse(resto.slice(a,b+1)); }catch(e){ return null; }
+            if(!d || typeof d!=='object') return null;
+            const valores={}, dx=[], sugeridos=[];
+            const hoje=new Date().toISOString().slice(0,10);
+            Object.entries(d.valores||{}).forEach(([campo,x])=>{
+                const def=DOCPILOT_CAMPOS[campo];
+                if(!def || !x || typeof x.v!=='number' || !isFinite(x.v) || x.v<def[2] || x.v>def[3]) return;
+                const data=String(x.data||'');
+                if(!/^\d{4}-\d{2}-\d{2}$/.test(data) || data>hoje) return;
+                valores[campo]={v:x.v, data};
+            });
+            (Array.isArray(d.dx)?d.dx:[]).forEach(id=>{ if(typeof id==='string' && DX_LABEL[id] && !DX_PARENT[id] && !dx.includes(id)) dx.push(id); });
+            (Array.isArray(d.sugeridos)?d.sugeridos:[]).forEach(s=>{
+                if(s && typeof s.id==='string' && DX_LABEL[s.id] && !DX_PARENT[s.id] && !dx.includes(s.id)
+                   && /^[A-Z]\d{2}$/.test(String(s.codigo||'')) && !sugeridos.some(o=>o.id===s.id))
+                    sugeridos.push({id:s.id, codigo:s.codigo});
+            });
+            return {valores, dx, sugeridos};
+        }
+        function mesAno(iso){ const [a,m]=iso.split('-'); return `${m}/${a}`; }
+        function numeroPt(v){ return String(Math.round(v*100)/100).replace('.',','); }
+        function limparMarcasDocPilot(){
+            document.querySelectorAll('#clinicalModal [data-docpilot]').forEach(el=>{
+                el.style.backgroundColor=''; el.removeAttribute('data-docpilot');
+            });
+            const nota=document.getElementById('clDocPilotNota');
+            if(nota){ nota.classList.add('hidden'); nota.textContent=''; }
+        }
+        function aplicarDoDocPilot(dados){
+            limparMarcasDocPilot();
+            const postos=[], diferentes=[], marcados=[];
+            Object.entries(dados.valores).forEach(([campo,x])=>{
+                const [id,nome]=DOCPILOT_CAMPOS[campo];
+                const el=document.getElementById(id); if(!el) return;
+                const atual=String(el.value||'').trim();
+                const texto=`${nome} ${numeroPt(x.v)} (${mesAno(x.data)})`;
+                if(atual===''){
+                    el.value=String(x.v);
+                    el.style.backgroundColor='#fff7ed'; el.setAttribute('data-docpilot','1');
+                    postos.push(texto);
+                } else if(Number(atual.replace(',','.'))!==x.v){
+                    diferentes.push(`${texto}; aqui está ${atual}`);
+                }
+            });
+            dados.dx.forEach(id=>{
+                const inp=dxParentInput(id); if(!inp) return;
+                if(!inp.checked){
+                    inp.checked=true;    // sem abrir o pop-up das qualificações: pode abri-lo no ícone ao lado
+                    atualizarResumoDx(id);
+                    const rot=inp.closest('label'); if(rot){ rot.style.backgroundColor='#fff7ed'; rot.setAttribute('data-docpilot','1'); }
+                    marcados.push(DX_LABEL[id]);
+                }
+            });
+            const sugeridos=dados.sugeridos.filter(s=>{ const inp=dxParentInput(s.id); return inp && !inp.checked; });
+            const nota=document.getElementById('clDocPilotNota');
+            const linha=(forte,resto)=>{ const p=document.createElement('p'); const b=document.createElement('strong');
+                b.textContent=forte; p.appendChild(b); p.appendChild(document.createTextNode(' '+resto)); nota.appendChild(p); };
+            nota.textContent='';
+            if(!postos.length && !marcados.length && !sugeridos.length && !diferentes.length){
+                linha('Do DocPilot:','nada de novo — o que veio já estava preenchido.');
+            } else {
+                if(postos.length) linha('Preenchido do DocPilot:', postos.join(' · ')+'.');
+                if(marcados.length) linha('Diagnósticos marcados:', marcados.join(' · ')+'. Detalhe-os no ícone ao lado, se souber.');
+                if(sugeridos.length) linha('Por confirmar (não marcados):', sugeridos.map(s=>`${DX_LABEL[s.id]} (${s.codigo})`).join(' · ')+'. Marque se se aplicar.');
+                if(diferentes.length) linha('Não mudei (já estava preenchido):', diferentes.join(' · ')+'.');
+                linha('Confira:','os campos a laranja vieram do DocPilot. Só fica guardado com «Guardar e reanalisar».');
+            }
+            nota.classList.remove('hidden');
+        }
+        async function colarDoDocPilot(){
+            let texto='';
+            try{ if(navigator.clipboard && navigator.clipboard.readText) texto=await navigator.clipboard.readText(); }catch(e){ texto=''; }
+            if(!texto || texto.indexOf(DOCPILOT_MARCA)<0){
+                // o navegador pode não deixar ler a área de transferência: cola-se à mão
+                texto=prompt('Cole aqui (Ctrl+V) o que o DocPilot copiou com «Copiar para o PEMPal»:','')||'';
+                if(!texto) return;
+            }
+            const dados=lerDoDocPilot(texto);
+            if(!dados){ alert('Isto não veio do DocPilot.\n\nNo DocPilot, no Resumo do utente, carregue em «Copiar para o PEMPal» e volte a tentar.'); return; }
+            aplicarDoDocPilot(dados);
+        }
 
         /* ===== Diagnósticos com subopções ================================================
            O formulário mostra só o diagnóstico geral; as qualificações que dele dependem

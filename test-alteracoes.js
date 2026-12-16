@@ -238,6 +238,37 @@ secao('14. Diagnósticos agrupados');
   t('subopção órfã continua marcada', cont3.querySelector('[data-dx-subs="dpoc"] input[data-dx="dpocExacerbacoes"]').checked);
 }
 
+secao('14b. Colar do DocPilot nos dados clínicos');
+{
+  SET('clinicalData', JSON.stringify({ tfg: 50, dx: {}, duracoes: {} }));
+  win.openClinicalModal();
+  const M = 'DocPilot>PEMPal 1\n';
+  const dados = { valores: { tfg: { v: 44, data: '2026-09-01' }, tas: { v: 142, data: '2026-11-20' }, k: { v: 99, data: '2026-11-20' },
+                             hb: { v: 12, data: '2999-01-01' }, nada: { v: 1, data: '2026-01-01' } },
+                  dx: ['hta', 'icFer', 'naoExiste', 'hta'], sugeridos: [{ id: 'depressao', codigo: 'P76' }, { id: 'hta', codigo: 'K86' }, { id: 'ansiedade', codigo: 'xx' }] };
+  const lido = win.lerDoDocPilot('lixo antes ' + M + JSON.stringify(dados));
+  t('lê o que vem depois da marca', lido !== null);
+  t('valores fora dos limites, no futuro ou de campos que não há ficam de fora',
+    JSON.stringify(lido.valores) === JSON.stringify({ tfg: { v: 44, data: '2026-09-01' }, tas: { v: 142, data: '2026-11-20' } }));
+  t('diagnósticos: só os principais que existem, sem repetir', JSON.stringify(lido.dx) === '["hta"]');
+  t('sugeridos: sem os já marcados nem códigos estranhos', JSON.stringify(lido.sugeridos) === '[{"id":"depressao","codigo":"P76"}]');
+  t('sem a marca não se lê nada', win.lerDoDocPilot(JSON.stringify(dados)) === null && win.lerDoDocPilot(M + 'não é json') === null);
+  win.aplicarDoDocPilot(lido);
+  t('campo vazio fica preenchido', doc.getElementById('clTas').value === '142');
+  t('campo já preenchido não muda', doc.getElementById('clTfg').value === '50');
+  t('o diagnóstico vem marcado', doc.querySelector('#clDxContainer input[data-dx="hta"]').checked);
+  t('o por confirmar fica por marcar', !doc.querySelector('#clDxContainer input[data-dx="depressao"]').checked);
+  const nota = doc.getElementById('clDocPilotNota');
+  t('a nota diz o que entrou, o que ficou por confirmar e o que não mudou', !nota.classList.contains('hidden')
+    && /TA sistólica 142 \(11\/2026\)/.test(nota.textContent) && /Depressão major \(P76\)/.test(nota.textContent)
+    && /TFGe 44 .*aqui está 50/.test(nota.textContent));
+  t('a nota não usa innerHTML (só texto)', !nota.querySelector('script,img,a'));
+  win.saveClinicalData();
+  t('guarda com «Guardar e reanalisar»', G('clinicalData').tas === 142 && G('clinicalData').tfg === 50 && G('clinicalData').dx.hta === true);
+  t('a nota some ao fechar', nota.classList.contains('hidden') && !doc.querySelector('#clinicalModal [data-docpilot]'));
+  SET('clinicalData', 'null');
+}
+
 secao('15. Análise: STOPP/START e equivalências');
 {
   SET('clinicalData', 'null');
