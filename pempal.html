@@ -5406,30 +5406,46 @@
             fc:['clFc','FC',25,220], k:['clK','K⁺',2,8], na:['clNa','Na⁺',110,170], hb:['clHb','Hb',4,22],
             imc:['clImc','IMC',10,80]
         };
-        function lerDoDocPilot(texto){
-            const i=(texto||'').indexOf(DOCPILOT_MARCA);
-            if(i<0) return null;
-            const resto=texto.slice(i+DOCPILOT_MARCA.length);
+        /* Revisão de segurança (16/12/2026): o texto copiado não diz de que utente é. Para não se colarem
+           os dados de um utente na guia de outro, o DocPilot põe a hora («copiado») e aqui só se aceita o
+           copiado há menos de DOCPILOT_MINUTOS; depois de colar, a área de transferência fica vazia. */
+        const DOCPILOT_MINUTOS=10;
+        function lerDoDocPilot(texto, agora){
+            texto=String(texto||'').trim();
+            if(!texto.startsWith(DOCPILOT_MARCA)) return null;
+            const resto=texto.slice(DOCPILOT_MARCA.length);
             const a=resto.indexOf('{'), b=resto.lastIndexOf('}');
             if(a<0 || b<a || b-a>20000) return null;
             let d; try{ d=JSON.parse(resto.slice(a,b+1)); }catch(e){ return null; }
             if(!d || typeof d!=='object') return null;
+            const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(String(d.copiado||''));
+            if(!m) return null;
+            const copiado=new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5]);   // hora deste computador, como no DocPilot
+            agora=agora||new Date();
+            const minutos=(agora-copiado)/60000;
+            const hora=`${m[4]}:${m[5]}`;
+            if(!(minutos<=DOCPILOT_MINUTOS && minutos>=-2)) return {antigo:true, hora};
             const valores={}, dx=[], sugeridos=[];
-            const hoje=new Date().toISOString().slice(0,10);
-            Object.entries(d.valores||{}).forEach(([campo,x])=>{
-                const def=DOCPILOT_CAMPOS[campo];
-                if(!def || !x || typeof x.v!=='number' || !isFinite(x.v) || x.v<def[2] || x.v>def[3]) return;
+            const dia=dt=>`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+            const hoje=dia(agora), haUmAno=dia(new Date(agora.getFullYear()-1, agora.getMonth(), agora.getDate()));
+            const valoresRecebidos=(d.valores && typeof d.valores==='object') ? d.valores : {};
+            Object.keys(valoresRecebidos).forEach(campo=>{
+                if(!Object.prototype.hasOwnProperty.call(DOCPILOT_CAMPOS,campo)) return;   // «toString», «constructor»…
+                const def=DOCPILOT_CAMPOS[campo], x=valoresRecebidos[campo];
+                if(!x || typeof x.v!=='number' || !isFinite(x.v) || x.v<def[2] || x.v>def[3]) return;
                 const data=String(x.data||'');
-                if(!/^\d{4}-\d{2}-\d{2}$/.test(data) || data>hoje) return;
+                if(!/^\d{4}-\d{2}-\d{2}$/.test(data) || data>hoje || data<haUmAno) return;   // só o último ano
                 valores[campo]={v:x.v, data};
             });
-            (Array.isArray(d.dx)?d.dx:[]).forEach(id=>{ if(typeof id==='string' && DX_LABEL[id] && !DX_PARENT[id] && !dx.includes(id)) dx.push(id); });
+            const principal=id=>typeof id==='string' && Object.prototype.hasOwnProperty.call(DX_LABEL,id)
+                                 && !Object.prototype.hasOwnProperty.call(DX_PARENT,id);
+            (Array.isArray(d.dx)?d.dx:[]).forEach(id=>{ if(principal(id) && !dx.includes(id)) dx.push(id); });
             (Array.isArray(d.sugeridos)?d.sugeridos:[]).forEach(s=>{
-                if(s && typeof s.id==='string' && DX_LABEL[s.id] && !DX_PARENT[s.id] && !dx.includes(s.id)
+                if(s && principal(s.id) && !dx.includes(s.id)
                    && /^[A-Z]\d{2}$/.test(String(s.codigo||'')) && !sugeridos.some(o=>o.id===s.id))
                     sugeridos.push({id:s.id, codigo:s.codigo});
             });
-            return {valores, dx, sugeridos};
+            return {valores, dx, sugeridos, hora};
         }
         function mesAno(iso){ const [a,m]=iso.split('-'); return `${m}/${a}`; }
         function numeroPt(v){ return String(Math.round(v*100)/100).replace('.',','); }
@@ -5473,6 +5489,7 @@
             if(!postos.length && !marcados.length && !sugeridos.length && !diferentes.length){
                 linha('Do DocPilot:','nada de novo — o que veio já estava preenchido.');
             } else {
+                linha('Do DocPilot, copiado às '+dados.hora+'.', 'Confirme que é deste utente.');
                 if(postos.length) linha('Preenchido do DocPilot:', postos.join(' · ')+'.');
                 if(marcados.length) linha('Diagnósticos marcados:', marcados.join(' · ')+'. Detalhe-os no ícone ao lado, se souber.');
                 if(sugeridos.length) linha('Por confirmar (não marcados):', sugeridos.map(s=>`${DX_LABEL[s.id]} (${s.codigo})`).join(' · ')+'. Marque se se aplicar.');
@@ -5491,6 +5508,9 @@
             }
             const dados=lerDoDocPilot(texto);
             if(!dados){ alert('Isto não veio do DocPilot.\n\nNo DocPilot, no Resumo do utente, carregue em «Copiar para o PEMPal» e volte a tentar.'); return; }
+            // o que se copiou fica fora da área de transferência: não se cola, mais tarde, na guia de outro utente
+            try{ if(navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(''); }catch(e){}
+            if(dados.antigo){ alert(`Isto foi copiado do DocPilot às ${dados.hora}, há mais de ${DOCPILOT_MINUTOS} minutos, e pode ser de outro utente.\n\nNo DocPilot, com este utente aberto, carregue outra vez em «Copiar para o PEMPal».`); return; }
             aplicarDoDocPilot(dados);
         }
 

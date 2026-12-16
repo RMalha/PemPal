@@ -243,16 +243,26 @@ secao('14b. Colar do DocPilot nos dados clínicos');
   SET('clinicalData', JSON.stringify({ tfg: 50, dx: {}, duracoes: {} }));
   win.openClinicalModal();
   const M = 'DocPilot>PEMPal 1\n';
-  const dados = { valores: { tfg: { v: 44, data: '2026-09-01' }, tas: { v: 142, data: '2026-11-20' }, k: { v: 99, data: '2026-11-20' },
+  const AGORA = new win.Date(2026, 11, 16, 17, 30);
+  const dados = { copiado: '2026-12-16T17:25', valores: { tfg: { v: 44, data: '2026-09-01' }, tas: { v: 142, data: '2026-11-20' }, k: { v: 99, data: '2026-11-20' },
                              hb: { v: 12, data: '2999-01-01' }, nada: { v: 1, data: '2026-01-01' } },
                   dx: ['hta', 'icFer', 'naoExiste', 'hta'], sugeridos: [{ id: 'depressao', codigo: 'P76' }, { id: 'hta', codigo: 'K86' }, { id: 'ansiedade', codigo: 'xx' }] };
-  const lido = win.lerDoDocPilot('lixo antes ' + M + JSON.stringify(dados));
-  t('lê o que vem depois da marca', lido !== null);
+  const lido = win.lerDoDocPilot('  ' + M + JSON.stringify(dados) + '\n', AGORA);
+  t('lê o que vem depois da marca', lido !== null && !lido.antigo && lido.hora === '17:25');
+  t('a marca tem de estar no início', win.lerDoDocPilot('lixo antes ' + M + JSON.stringify(dados), AGORA) === null);
+  t('sem a hora de cópia não se lê', win.lerDoDocPilot(M + JSON.stringify({ ...dados, copiado: undefined }), AGORA) === null);
+  const velho = win.lerDoDocPilot(M + JSON.stringify({ ...dados, copiado: '2026-12-16T17:05' }), AGORA);
+  t('copiado há mais de 10 minutos: recusado (pode ser de outro utente)', velho && velho.antigo === true && velho.hora === '17:05');
+  const estranho = win.lerDoDocPilot(M + JSON.stringify({ copiado: '2026-12-16T17:25',
+    valores: { toString: { v: 50, data: '2026-12-01' }, constructor: { v: 50, data: '2026-12-01' }, tfg: { v: 40, data: '2025-11-01' } },
+    dx: ['toString', 'constructor'], sugeridos: [{ id: 'toString', codigo: 'K86' }] }), AGORA);
+  t('nomes como «toString» não passam e valores com mais de um ano ficam de fora',
+    estranho && JSON.stringify(estranho.valores) === '{}' && estranho.dx.length === 0 && estranho.sugeridos.length === 0);
   t('valores fora dos limites, no futuro ou de campos que não há ficam de fora',
     JSON.stringify(lido.valores) === JSON.stringify({ tfg: { v: 44, data: '2026-09-01' }, tas: { v: 142, data: '2026-11-20' } }));
   t('diagnósticos: só os principais que existem, sem repetir', JSON.stringify(lido.dx) === '["hta"]');
   t('sugeridos: sem os já marcados nem códigos estranhos', JSON.stringify(lido.sugeridos) === '[{"id":"depressao","codigo":"P76"}]');
-  t('sem a marca não se lê nada', win.lerDoDocPilot(JSON.stringify(dados)) === null && win.lerDoDocPilot(M + 'não é json') === null);
+  t('sem a marca não se lê nada', win.lerDoDocPilot(JSON.stringify(dados), AGORA) === null && win.lerDoDocPilot(M + 'não é json', AGORA) === null);
   win.aplicarDoDocPilot(lido);
   t('campo vazio fica preenchido', doc.getElementById('clTas').value === '142');
   t('campo já preenchido não muda', doc.getElementById('clTfg').value === '50');
@@ -261,7 +271,7 @@ secao('14b. Colar do DocPilot nos dados clínicos');
   const nota = doc.getElementById('clDocPilotNota');
   t('a nota diz o que entrou, o que ficou por confirmar e o que não mudou', !nota.classList.contains('hidden')
     && /TA sistólica 142 \(11\/2026\)/.test(nota.textContent) && /Depressão major \(P76\)/.test(nota.textContent)
-    && /TFGe 44 .*aqui está 50/.test(nota.textContent));
+    && /TFGe 44 .*aqui está 50/.test(nota.textContent) && /copiado às 17:25/.test(nota.textContent));
   t('a nota não usa innerHTML (só texto)', !nota.querySelector('script,img,a'));
   win.saveClinicalData();
   t('guarda com «Guardar e reanalisar»', G('clinicalData').tas === 142 && G('clinicalData').tfg === 50 && G('clinicalData').dx.hta === true);
