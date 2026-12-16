@@ -1289,6 +1289,38 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     t('a FAQ explica o programa, a passagem para a PEM e o histórico', /Há um programa do PEMPal para o computador\?/.test(html) && /passar a guia do PEMPal para a Medicação Habitual da PEM\?/.test(html) && /ver todas as receitas que um utente já teve\?/.test(html));
   }
 
+  secao('27b. Nome do utente só na folha impressa (16/12/2026)');
+  {
+    const d = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://pempal.mgfmais.pt/pempal' });
+    await new Promise((r) => setTimeout(r, 600));
+    const w = d.window;
+    const campo = w.document.getElementById('nomeParaImprimir');
+    t('há a caixa do nome, sem preenchimento automático do navegador', !!campo && campo.getAttribute('autocomplete') === 'off' && /não fica guardado/.test(campo.placeholder));
+    let noPapel = null, titulo = null;
+    w.print = () => { noPapel = w.document.getElementById('printNome').textContent; titulo = w.document.title; };
+    campo.value = '  Maria   Inventada ';
+    w.printGuide();
+    t('o nome vai para a folha impressa', noPapel === 'Maria Inventada');
+    t('o nome não vai para o nome do PDF', titulo !== null && !/Maria/.test(titulo));
+    t('depois de imprimir, o nome é esquecido', campo.value === '' && !/Maria/.test(w.document.getElementById('printNome').textContent));
+    campo.value = 'Outro Utente';
+    w.startNewGuide();
+    t('guia nova: a caixa do nome fica vazia', campo.value === '');
+    campo.value = '';
+    w.printGuide();
+    t('sem nome: fica a linha em branco para escrever à mão', noPapel === ' ');
+    const usos = html.match(/getElementById\('nomeParaImprimir'\)/g) || [];
+    t('o nome só é lido para imprimir e para o esquecer (nunca ao guardar)', usos.length === 2);
+    w.alert = () => {};
+    campo.value = 'Outro Utente';
+    w.loadGuideIntoTable({ code: 'ABC123', meds: [], notes: '' });
+    t('abrir outra guia: a caixa do nome fica vazia', campo.value === '');
+    campo.value = 'Outro Utente';
+    w.dispatchEvent(new w.Event('pagehide'));
+    t('ao sair da página: a caixa do nome fica vazia', campo.value === '');
+    w.close();
+  }
+
   secao('28. Texto de fora nunca corre como código (segurança, 13/12/2026)');
   {
     const abrirSeguro = (url, antes) => new Promise((res) => {

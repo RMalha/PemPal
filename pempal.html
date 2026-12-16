@@ -414,6 +414,11 @@
                 </div>
 
                 <div class="mt-8">
+                    <!-- Nome do utente só para a folha impressa (pedido de um colega, aceite pelo médico a 16/12/2026):
+                         não entra na guia guardada, nem na nuvem, nem no nome do PDF; apaga-se depois de imprimir. -->
+                    <input id="nomeParaImprimir" type="text" maxlength="80" autocomplete="off" spellcheck="false"
+                           placeholder="Nome do utente (só para imprimir; não fica guardado)"
+                           class="w-full border p-3 rounded text-sm outline-none focus:border-orange-500 mb-3">
                     <textarea id="notesArea" maxlength="260" data-nota-max="260" placeholder="Notas gerais sobre a terapêutica..." class="w-full border p-3 rounded text-sm h-20 outline-none focus:border-orange-500"></textarea>
                     <div class="text-[10px] text-gray-400 text-right mt-0.5" data-nota-contador="notesArea">0/260</div>
                 </div>
@@ -600,8 +605,9 @@
                         <div class="hidden px-4 py-3 border-t border-gray-200">
                         <p class="text-xs">O PEMPal não tem contas, não usa cookies e não recolhe dados. As guias
                            que guarda ficam só neste dispositivo, no navegador, a não ser que carregue em «Entrar».
-                           Não se pede o nome nem o número de utente de ninguém: cada guia tem o nome que lhe
-                           quiser dar.</p>
+                           Não se pede o número de utente de ninguém: cada guia tem o nome que lhe quiser dar. O
+                           nome do utente pode escrever-se só para imprimir: vai para o papel e o PEMPal não o guarda
+                           (se imprimir para PDF, fica nesse ficheiro).</p>
                         <p class="text-xs mt-2">Se carregar em «Entrar» (é <strong>opcional</strong>), as guias ficam
                            também guardadas na sua conta Google (Google Drive) ou Microsoft (OneDrive), numa pasta
                            privada que só o PEMPal vê. Vão diretamente do seu navegador para a Google ou a Microsoft,
@@ -1054,7 +1060,7 @@
             <p class="text-sm font-bold text-right" id="printDate">—</p>
         </div>
         <div class="mb-4 mt-1 text-sm flex items-end gap-2">
-            <span class="font-bold">Nome:</span><span class="flex-1 border-b border-gray-800">&nbsp;</span>
+            <span class="font-bold">Nome:</span><span id="printNome" class="flex-1 border-b border-gray-800">&nbsp;</span>
         </div>
         <table id="printTable" class="w-full border-collapse border border-gray-800 text-xs">
             <thead><tr class="bg-gray-100">
@@ -1244,7 +1250,7 @@
         // Guias guardadas em memória quando não há backend ativo (por cédula).
         /* ===== ARMAZENAMENTO DAS GUIAS — SÓ NO DISPOSITIVO ==========================
            As guias contêm medicação e dados clínicos: categoria especial de dados
-           (art. 9.º RGPD). Não há campos para nome nem nº SNS, mas o nome da guia e as
+           (art. 9.º RGPD). Não há campos para nº SNS (o nome do utente só vai para a folha impressa, nunca para a guia), mas o nome da guia e as
            notas são texto livre, e guias antigas podem ter patientName: podem identificar. Por decisão de arquitetura, por omissão nunca são enviadas para
            o servidor — ficam no dispositivo do médico, como o processo clínico.
 
@@ -2354,7 +2360,7 @@
             { aud:'geral', q:'De onde vêm os dados dos medicamentos e dos preços?',
               a:'Os medicamentos, as apresentações e os preços (PVP, PUT e preço de referência) vêm dos dados públicos do INFARMED. As interações vêm do DrugBank (descrições) e do DDInter (gravidade); as referências completas estão na página «Sobre». Os preços são uma estimativa e podem estar desatualizados: confirme sempre na farmácia.' },
             { aud:'geral', q:'O PEMPal guarda dados sobre mim ou sobre os meus utentes?',
-              a:'O PEMPal não recolhe dados nenhuns. As guias que guarda ficam <strong>só no seu dispositivo</strong>, no navegador. Também não se pede o nome nem o número de utente de ninguém: cada guia tem o nome que lhe quiser dar. Quem abrir o seu computador vê as guias: proteja-o com palavra-passe. Se carregar em <em>Entrar</em>, no topo da página, as guias ficam também na sua conta Google (Google Drive) ou Microsoft (OneDrive). Vão diretamente do seu navegador para lá, sem passar pelo PEMPal, e ficam sujeitas às condições dessas empresas. Se não entrar, use <em>Exportar</em> na Lista de Guias para ter uma cópia de segurança. Para apagar tudo deste computador de uma vez, use <em>Apagar tudo deste computador</em>, no fim da Lista de Guias (a cópia na nuvem fica: veja a <a href="privacidade.html#apagar" target="_blank" rel="noopener" class="underline">política de privacidade</a>).' },
+              a:'O PEMPal não recolhe dados nenhuns. As guias que guarda ficam <strong>só no seu dispositivo</strong>, no navegador. Também não se pede o número de utente de ninguém: cada guia tem o nome que lhe quiser dar. O nome do utente pode escrever-se só para imprimir: vai para o papel e o PEMPal não o guarda (se imprimir para PDF, fica nesse ficheiro). Quem abrir o seu computador vê as guias: proteja-o com palavra-passe. Se carregar em <em>Entrar</em>, no topo da página, as guias ficam também na sua conta Google (Google Drive) ou Microsoft (OneDrive). Vão diretamente do seu navegador para lá, sem passar pelo PEMPal, e ficam sujeitas às condições dessas empresas. Se não entrar, use <em>Exportar</em> na Lista de Guias para ter uma cópia de segurança. Para apagar tudo deste computador de uma vez, use <em>Apagar tudo deste computador</em>, no fim da Lista de Guias (a cópia na nuvem fica: veja a <a href="privacidade.html#apagar" target="_blank" rel="noopener" class="underline">política de privacidade</a>).' },
             { aud:'geral', q:'Guardar também na sua conta Google ou Microsoft custa alguma coisa?',
               a:'Não. As guias vão diretamente do seu navegador para a sua conta, sem passar pelo PEMPal. Ficam numa pasta privada que só o PEMPal vê: não aparece entre os seus ficheiros. Pode sair quando quiser; as guias já guardadas no dispositivo não desaparecem.' },
             { aud:'geral', q:'Preciso de criar conta?',
@@ -2819,8 +2825,24 @@
             // segue o título do documento; ajusta-se temporariamente para "PEMPal - Guia Terapêutica – [CÓDIGO]".
             const originalTitle = document.title;
             document.title = `PEMPal - Guia Terapêutica – ${guideCode || 'sem-codigo'}`;
-            window.print();
-            document.title = originalTitle;
+            // O nome do utente vai só para o papel: nunca para o título (nome do PDF) nem para a guia guardada.
+            const campoNome = document.getElementById('nomeParaImprimir');
+            const nomeImpresso = document.getElementById('printNome');
+            const nome = (campoNome.value || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+            nomeImpresso.textContent = nome || '\u00a0';
+            try { window.print(); }
+            finally {
+                document.title = originalTitle;
+                esquecerNomeParaImprimir();
+            }
+        }
+        // Também ao sair da página (computadores partilhados: o colega seguinte não o vê ao voltar atrás).
+        window.addEventListener('pagehide', () => esquecerNomeParaImprimir());
+        function esquecerNomeParaImprimir(){
+            const campo = document.getElementById('nomeParaImprimir');
+            if(campo) campo.value = '';
+            const impresso = document.getElementById('printNome');
+            if(impresso) impresso.textContent = '\u00a0';
         }
         // Antes de «Guardar», para «Não, obrigado» poder desfazer (a guia não fica em lado nenhum).
         let antesDeGuardar = null;
@@ -2916,6 +2938,7 @@
             lastAnalysisState=null; lastAnalysisItems=null; activeAnalysisCat=null; removedByAnalysis=new Set();
             document.getElementById('guideIdDisplay').innerText='—';
             document.getElementById('notesArea').value='';
+            esquecerNomeParaImprimir();
             refreshNoteCounters();
             updateGuideHeaderUI();
             renderTable();
@@ -3106,6 +3129,7 @@
             currentGuideListId = g.id || null;
             document.getElementById('guideIdDisplay').innerText = guideCode || '—';
             document.getElementById('notesArea').value = g.notes || '';
+            esquecerNomeParaImprimir();
             refreshNoteCounters();
             clinicalData = g.clinical || null;
             if(guideCode) usedGuideCodes.add(guideCode);
