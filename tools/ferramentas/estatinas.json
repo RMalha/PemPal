@@ -66,18 +66,18 @@
       "doses": [
         [
           1,
-          31
+          33
         ],
         [
           2,
-          39
+          38
         ],
         [
           4,
-          44
+          47
         ]
       ],
-      "fonte_doses": "Rótulo do Livalo (FDA), ensaios 301, 302 e 306, 12 semanas: redução média do LDL face ao início."
+      "fonte_doses": "RCM europeu do Livazo, secção 5.1, tabela 1 (ficha técnica da AEMPS, revisão de janeiro de 2025): estudo de dose-resposta de 12 semanas, descida média do LDL face ao início de 33,3% (1 mg), 38,2% (2 mg) e 46,5% (4 mg), arredondada às unidades."
     },
     {
       "nome": "Pravastatina",
@@ -178,7 +178,7 @@
     "Law MR, Wald NJ, Rudnicka AR. Quantifying effect of statins on low density lipoprotein cholesterol, ischaemic heart disease, and stroke: systematic review and meta-analysis. BMJ. 2003;326:1423. doi:10.1136/bmj.326.7404.1423",
     "Mach F, Baigent C, Catapano AL, et al. 2019 ESC/EAS Guidelines for the management of dyslipidaemias. Eur Heart J. 2020;41(1):111-188. doi:10.1093/eurheartj/ehz455",
     "Mach F, Koskinas KC, Roeters van Lennep JE, et al. 2025 Focused Update of the 2019 ESC/EAS Guidelines for the management of dyslipidaemias. Eur Heart J. 2025. doi:10.1093/eurheartj/ehaf190",
-    "LIVALO (pitavastatina): Resumo das características aprovado pela FDA, secção 14 (ensaios 301, 302 e 306). DailyMed, setid 44dcbf97-99ec-427c-ba50-207e0069d6d2."
+    "Livazo (pitavastatina), Kowa Pharmaceutical Europe: Resumo das Características do Medicamento (ficha técnica da AEMPS, CIMA), secção 5.1, tabela 1; texto revisto em janeiro de 2025. https://cima.aemps.es/cima/dochtml/ft/73039/FT_73039.html (consultado a 17/12/2026)."
   ],
   "friedewald": "Fórmula de Friedewald: LDL = colesterol total − HDL − triglicerídeos/5 (em mg/dL). Não serve com triglicerídeos acima de 400 mg/dL (4,5 mmol/L).",
   "vendidas": "Só aparecem as dosagens à venda em Portugal, conferidas na lista do Infarmed a 08/12/2026. Os preços vêm da lista mais recente do Infarmed, que o PEMPal atualiza todos os dias."
