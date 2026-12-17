@@ -1,6 +1,6 @@
 {
   "atualizado": "2026-12-08",
-  "nota": "Redução média esperada do colesterol LDL em relação ao valor sem tratamento. Valores das meta-análises citadas; cada pessoa responde de forma diferente. Só aparecem as dosagens à venda em Portugal segundo a lista do Infarmed (verificado a 08/12/2026).",
+  "nota": "Redução média esperada do colesterol LDL em relação ao valor sem tratamento. Valores das meta-análises citadas; cada pessoa responde de forma diferente. Só aparecem as dosagens à venda em Portugal, conferidas na lista do Infarmed a 08/12/2026. Os preços vêm da lista mais recente do Infarmed, que o PEMPal atualiza todos os dias.",
   "estatinas": [
     {
       "nome": "Rosuvastatina",
@@ -181,5 +181,5 @@
     "LIVALO (pitavastatina): Resumo das características aprovado pela FDA, secção 14 (ensaios 301, 302 e 306). DailyMed, setid 44dcbf97-99ec-427c-ba50-207e0069d6d2."
   ],
   "friedewald": "Fórmula de Friedewald: LDL = colesterol total − HDL − triglicerídeos/5 (em mg/dL). Não serve com triglicerídeos acima de 400 mg/dL (4,5 mmol/L).",
-  "vendidas": "Só aparecem as dosagens à venda em Portugal segundo a lista do Infarmed (verificado a 08/12/2026)."
+  "vendidas": "Só aparecem as dosagens à venda em Portugal, conferidas na lista do Infarmed a 08/12/2026. Os preços vêm da lista mais recente do Infarmed, que o PEMPal atualiza todos os dias."
 }

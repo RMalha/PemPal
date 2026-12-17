@@ -686,7 +686,7 @@
           "microrganismos": "Escherichia coli Klebsiella pneumoniae Proteus mirabilis Enterococcus spp. Pseudomonas aeruginosa Staphylococcus saprophyticus",
           "grupos": [
             {
-              "grupo": "Mulher (1)",
+              "grupo": "Mulher (1)(3)",
               "primeira_linha": [
                 "Nitrofurantoína 100mg, oral, 6/6h, 5 dias",
                 "Fosfomicina 3000mg, oral, toma única",
@@ -699,7 +699,7 @@
               ]
             },
             {
-              "grupo": "Grávida (2)",
+              "grupo": "Grávida",
               "primeira_linha": [
                 "Fosfomicina 3000mg, oral, toma única"
               ],
@@ -708,7 +708,7 @@
               ]
             },
             {
-              "grupo": "Homem (3)",
+              "grupo": "Homem (2)(3)",
               "primeira_linha": [
                 "Sulfametoxazol + Trimetoprim 800mg+160 mg, oral, 12/12h, 7 dias"
               ],
@@ -722,7 +722,8 @@
             "(1) Se boa evolução clínica, não efetuar Urocultura, nem antes, nem depois do tratamento.",
             "(2) Efetuar Urocultura prévia: ✓ Na suspeita clínica de prostatite aguda, tratar como indicado no Quadro da Prostatite, ✓ A urocultura deve ser acompanhada da análise do sedimento urinário, no qual deve constar a presença de esterase leucocitária e/ou nitritos.",
             "(3) As bacteriúrias assintomáticas não devem ser medicadas, excetuando-se a gravidez e procedimentos urológicos invasivos.",
-            "(4) Recomendações de tratamento baseadas nos dados preliminares do “Projeto de Investigação. Carta Microbiológica do Ambulatório, para a Região de Lisboa e Vale do Tejo” realizado pelo Centro de Medicina Laboratorial Germano de Sousa, que analisou o perfil microbiológico das Urocultura da comunidade."
+            "(4) Recomendações de tratamento baseadas nos dados preliminares do “Projeto de Investigação. Carta Microbiológica do Ambulatório, para a Região de Lisboa e Vale do Tejo” realizado pelo Centro de Medicina Laboratorial Germano de Sousa, que analisou o perfil microbiológico das Urocultura da comunidade.",
+            "Numeração das notas corrigida pelo PEMPal: no guia (ed. 1.3, p. 26), a nota (2) aparece na grávida e a (3) no homem."
           ],
           "outros": [],
           "bibliografia": []

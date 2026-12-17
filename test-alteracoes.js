@@ -876,6 +876,54 @@ secao('19c. Pesquisa: a substância isolada vem primeiro');
   inp.value = ''; win.onSubstanciaInput();
 }
 
+secao('19e. Ensaio da médica de família (17/12/2026)');
+{
+  const w = win, $ = (id) => doc.getElementById(id);
+  // «Adicionar lista»: intervalos em horas
+  const um = (txt) => w.eval(`splitMedList(${JSON.stringify(txt)}).flatMap(buildPendingItems)`)[0];
+  const tomas = (p) => Object.keys(p.slots).sort().join(',');
+  let p = um('paracetamol 1 g 4/4h');
+  t('lista: «4/4h» → 6 tomas, sugeridas', p.key === 'paracetamol' && p.freq === 6 && p.suggested && tomas(p) === 'almoco,deitar,jantar,jejum,lanche,peqAlmoco');
+  p = um('paracetamol 1 g de 4 em 4 horas');
+  t('lista: «de 4 em 4 horas» → 6 tomas', p.freq === 6 && Object.keys(p.slots).length === 6);
+  p = um('paracetamol 1 g 4/4h SOS');
+  t('lista: «4/4h SOS» fica só em SOS', tomas(p) === 'sos');
+  p = um('paracetamol 1 g 6/6h');
+  t('lista: «6/6h» → 4 tomas', p.freq === 4 && Object.keys(p.slots).length === 4 && p.suggested);
+  p = um('ibuprofeno 400 mg 8/8h');
+  t('lista: «8/8h» → 3 tomas', p.freq === 3 && tomas(p) === 'almoco,jantar,peqAlmoco');
+  p = um('amoxicilina 500 mg 12/12h');
+  t('lista: «12/12h» → 2 tomas', p.freq === 2 && tomas(p) === 'jantar,peqAlmoco');
+  p = um('morfina 10 mg 2/2h');
+  t('lista: «2/2h» não adivinha as tomas e fica na nota', tomas(p) === '' && p.notes === 'de 2 em 2 horas');
+  p = um('fentanilo 25 mcg/h 72/72h');
+  t('lista: «72/72h» fica na nota', p.notes === 'de 72 em 72 horas' && p.suggested);
+  p = um('alendronato 70 mg 48/48h');
+  t('lista: «48/48h» → dias alternados', p.periodo === 'alternados');
+  // a frequência não diária vê-se como a dose
+  t('guia: «1x por semana» a negrito, sem letra pequena cinzenta', /const freqHtml = freqTxt \? ` <span class="font-bold text-orange-800/.test(html));
+  // nome da guia
+  t('nome da guia: exemplo sem nome do doente', /Não use o nome do doente/.test($('patientModal').textContent) && /metotrexato/.test($('guideNameInput').placeholder));
+  t('nome da guia: «Maria Silva AR» parece nome de pessoa', w.pareceNomeDePessoa('Maria Silva AR') && w.pareceNomeDePessoa('Ana de Sousa'));
+  t('nome da guia: «AR + metotrexato» e «IC + FA, idoso» não', !w.pareceNomeDePessoa('AR + metotrexato') && !w.pareceNomeDePessoa('IC + FA, idoso') && !w.pareceNomeDePessoa('Insuficiência cardíaca + FA'));
+  $('guideNameInput').value = 'Maria Silva AR'; w.avisarNomeDePessoa();
+  const avisou = !$('guideNameAviso').classList.contains('hidden');
+  $('guideNameInput').value = 'AR + metotrexato'; w.avisarNomeDePessoa();
+  t('nome da guia: avisa só quando parece um nome', avisou && $('guideNameAviso').classList.contains('hidden'));
+  // ferramentas à vista no ecrã principal
+  const nav = $('guideContentView').querySelector('nav[aria-label="Ferramentas"]');
+  t('ferramentas à vista no ecrã principal', !!nav && ['fcAtbView', 'fcPedView', 'fcEstView'].every((v) => nav.innerHTML.includes(`showView('${v}')`)));
+  // pormenores
+  t('«Fechar» da janela «PEMPal para Windows» bem à vista', /border-gray-300 text-gray-700[^"]*">Fechar</.test($('windowsModal').innerHTML));
+  t('etiqueta «sugerido» explicada', /sugerido\$\{[^}]*\}: confirme/.test(html) && /O PEMPal propôs uma: confirme ou mude/.test(html));
+  const apr = (f, mg, ml) => w.fcPedApresTexto({ forma: f, mg, ml });
+  t('doses pediátricas: «250 mg/5 ml» não se repete', apr('Pó para suspensão oral 250 mg/5 ml', 250, 5) === 'Pó para suspensão oral 250 mg/5 ml' && apr('Supositório 75 mg', 75, null) === 'Supositório 75 mg');
+  t('doses pediátricas: «2,5 mg» com vírgula', apr('Solução oral 0,5 mg/ml', 2.5, 5) === 'Solução oral 0,5 mg/ml · 2,5 mg/5 ml' && apr('Comprimido 25 mg', 5, null) === 'Comprimido 25 mg · 5 mg');
+  t('estatinas: uma só data da lista do Infarmed explicada', !/verificado a/.test(JSON.stringify(G('FC_ESTATINAS'))) && /Os preços vêm da lista mais recente/.test(G('FC_ESTATINAS').nota));
+  const cist = G('FC_ATB').capitulos[3].temas[0];
+  t('cistite: notas renumeradas e explicadas', cist.grupos.map((g) => g.grupo).join('|') === 'Mulher (1)(3)|Grávida|Homem (2)(3)' && /Numeração das notas corrigida pelo PEMPal/.test(cist.observacoes.join(' ')));
+}
+
 secao('20. Endereço da página e link da guia');
 // Abre a página num endereço e devolve, ao fim de um instante, os avisos (alert) e o campo de pesquisa.
 const abrirEm = (url) => new Promise((resolve) => {
@@ -1215,6 +1263,16 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
   {
     const w = win, $ = (id) => doc.getElementById(id);
     w.fcEstAbrir();
+    {
+      const L = G('FC_ATB_LISTA');
+      const comVisto = L.filter((x) => { w.fcAtbMostrar(x.id); const c = $('fcAtbConteudo').cloneNode(true); c.querySelectorAll('.fc-g1').forEach((e) => e.remove()); return c.textContent.includes('✓'); });
+      t('antibioterapia: sem «✓» soltos da cópia do PDF', comVisto.length === 0);
+      w.fcAtbMostrar(L.find((x) => /✓ pneumoniae/.test(x.t.microrganismos || '')).id);
+      t('antibioterapia: espécies entre parênteses', /Streptococcus \(pneumoniae, pyogenes\)/.test($('fcAtbConteudo').textContent));
+      $('fcEstLdl').value = '160'; $('fcEstTodas').checked = true; w.fcEstCalcular();
+      t('estatinas: o ⚠ da lovastatina 40 mg diz porquê, por escrito', /Lovastatina 40 mg.*⚠ À venda só há comprimidos de 20 mg/.test($('fcEstResultado').textContent));
+      $('fcEstTodas').checked = false; $('fcEstLdl').value = '';
+    }
     const opcoes = [...$('fcEstAtual').options].map((o) => o.textContent);
     t('pitavastatina e lovastatina na lista', opcoes.includes('Pitavastatina 2 mg') && opcoes.includes('Lovastatina 40 mg'));
     $('fcEstUnidade').value = 'mg'; $('fcEstCT').value = '220'; $('fcEstHDL').value = '50'; $('fcEstTG').value = '150';
@@ -1344,6 +1402,7 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     t('o nome vai para a folha impressa', noPapel === 'Maria Inventada');
     t('o nome não vai para o nome do PDF', titulo !== null && !/Maria/.test(titulo));
     t('depois de imprimir, o nome é esquecido', campo.value === '' && !/Maria/.test(w.document.getElementById('printNome').textContent));
+    t('depois de imprimir, diz que o nome já se apagou', !w.document.getElementById('nomeApagadoAviso').classList.contains('hidden'));
     campo.value = 'Outro Utente';
     w.startNewGuide();
     t('guia nova: a caixa do nome fica vazia', campo.value === '');
