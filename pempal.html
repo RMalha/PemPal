@@ -307,7 +307,7 @@
                             <a href="javascript:void(0)" id="menuGuidesList" onclick="openGuidesList()" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-orange-primary transition border-t">Lista de Guias</a>
                             <div class="px-4 pt-2 pb-1 text-[10px] font-bold uppercase text-gray-400 border-t">Ferramentas</div>
                             <a href="javascript:void(0)" onclick="showView('fcAtbView')" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-orange-primary transition">Antibioterapia</a>
-                            <a href="javascript:void(0)" onclick="showView('fcPedView')" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-orange-primary transition">Doses pediátricas</a>
+                            <a href="javascript:void(0)" onclick="showView('fcPedView')" data-fc-ped-rotulo class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-orange-primary transition">Doses pediátricas</a>
                             <a href="javascript:void(0)" onclick="showView('fcEstView')" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-orange-primary transition">Estatinas</a>
                             <div class="border-t"></div>
                             <a href="javascript:void(0)" onclick="showInstallInstructions()" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-orange-primary transition">Instalar App</a>
@@ -337,7 +337,7 @@
                     <nav aria-label="Ferramentas" class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
                         <span class="text-xs font-bold text-gray-400 uppercase tracking-widest">Ferramentas:</span>
                         <button type="button" onclick="showView('fcAtbView')" class="text-xs font-semibold text-orange-primary hover:underline">Antibioterapia</button>
-                        <button type="button" onclick="showView('fcPedView')" class="text-xs font-semibold text-orange-primary hover:underline">Doses pediátricas</button>
+                        <button type="button" onclick="showView('fcPedView')" data-fc-ped-rotulo class="text-xs font-semibold text-orange-primary hover:underline">Doses pediátricas</button>
                         <button type="button" onclick="showView('fcEstView')" class="text-xs font-semibold text-orange-primary hover:underline">Estatinas</button>
                     </nav>
                 </div>
@@ -694,10 +694,15 @@
                 <div class="mb-6 border-b pb-4 flex items-center justify-between">
                     <div>
                         <h2 class="text-2xl font-bold text-orange-primary">Doses pediátricas</h2>
-                        <p class="text-xs text-gray-500 mt-2 italic">A dose por toma, a partir do peso ou da idade, segundo os RCM, as normas da DGS e o Formulário de Pediatria do Hospital de Dona Estefânia (3.ª ed.).</p>
+                        <p id="fcPedSub" class="text-xs text-gray-500 mt-2 italic">A dose por toma, a partir do peso ou da idade, segundo os RCM, as normas da DGS e o Formulário de Pediatria do Hospital de Dona Estefânia (3.ª ed.).</p>
                     </div>
                     <button onclick="showView('guideContentView')" class="text-xs font-bold text-gray-400 uppercase hover:text-gray-600">Voltar</button>
                 </div>
+                <div id="fcPedSuspensa" class="hidden fc-aviso" role="status">
+                    <p class="font-bold">Doses pediátricas: suspensas</p>
+                    <p class="mt-1">Esta calculadora está suspensa enquanto aguardamos a resposta do INFARMED a um pedido de esclarecimento sobre ela. Volta quando houver resposta.</p>
+                </div>
+                <div id="fcPedCalc">
                 <div class="fc-form">
                     <label><span class="fc-etiqueta">Medicamento</span><input id="fcPedBusca" type="search" list="fcPedNomes" class="fc-campo w-full" placeholder="Escreva o nome" autocomplete="off" oninput="fcPedBuscaMudou()" onfocus="this.select()"><datalist id="fcPedNomes"></datalist><select id="fcPedMed" class="hidden" aria-hidden="true" tabindex="-1" onchange="fcPedMedMudou()"></select></label>
                     <label><span class="fc-etiqueta">Peso (kg)</span><input id="fcPedPeso" class="fc-campo w-full" inputmode="decimal" oninput="fcPedCalcular()"></label>
@@ -709,6 +714,7 @@
                 <div id="fcPedResultado" aria-live="polite"></div>
                 <p class="fc-apoio">Apoio à decisão: não substitui o julgamento clínico. Verifique sempre os cálculos e confirme na fonte.</p>
                 <p class="fc-fonte">Doses do Formulário de Pediatria do Hospital de Dona Estefânia (3.ª ed.), do Resumo das Características do Medicamento (RCM, secção 4.2) e das normas da DGS; a fonte de cada valor está por baixo do resultado. Veja também as contraindicações e a função renal e hepática.</p>
+                </div>
             </div>
 
             <div id="fcEstView" class="hidden p-6 sm:p-8 max-w-4xl mx-auto">
@@ -1102,6 +1108,10 @@
     </div>
 
     <script>
+        /* Doses pediátricas suspensas (18/12/2026) enquanto se espera a resposta do INFARMED a um pedido de
+           esclarecimento. Os dados (FC_PEDIATRIA) e o código ficam no sítio: para voltar a ligar, pôr false. */
+        var DOSES_PED_SUSPENSAS = true;
+
         /* ===== Instalação como app (PWA) ===== */
         // Gera o manifest.json e o ícone de atalho dinamicamente, reaproveitando o logótipo já embutido
         // na página (evita duplicar a imagem em base64 no código-fonte).
@@ -2440,7 +2450,9 @@
             { aud:'geral', q:'Os dados ficam guardados se eu fechar o navegador sem guardar a guia?',
               a:'Não. A guia só fica guardada neste dispositivo (e na sua conta, se usar <em>Entrar</em>) depois de carregar em «GUARDAR» e de lhe dar um nome. Sem isso, perde-se ao fechar a página.' },
             { aud:'medico', q:'O que são a Antibioterapia, as Doses pediátricas e as Estatinas?',
-              a:'São ferramentas de consulta rápida. Estão por cima da guia, em <em>Ferramentas</em>, e também no menu (☰). <strong>Antibioterapia</strong>: as recomendações do Guia de Bolso de Antibioterapia em Ambulatório da ex-ARS Lisboa e Vale do Tejo, por infeção ou por antibiótico. <strong>Doses pediátricas</strong>: a dose por toma a partir do peso ou da idade, com a fonte de cada valor; <strong>Estatinas</strong>: que estatina e que dose levam o LDL ao alvo, segundo as recomendações ESC/EAS, com o preço. Também se abrem diretamente pelos endereços pempal.mgfmais.pt/#antibioterapia, #doses-pediatricas e #estatinas, que se podem guardar nos favoritos. Apoio à decisão: não substitui o julgamento clínico. Verifique sempre os cálculos e confirme na fonte.' },
+              a:'São ferramentas de consulta rápida. Estão por cima da guia, em <em>Ferramentas</em>, e também no menu (☰). <strong>Antibioterapia</strong>: as recomendações do Guia de Bolso de Antibioterapia em Ambulatório da ex-ARS Lisboa e Vale do Tejo, por infeção ou por antibiótico. '+(DOSES_PED_SUSPENSAS
+                ? '<strong>Doses pediátricas</strong>: suspensas enquanto aguardamos a resposta do INFARMED a um pedido de esclarecimento sobre elas; voltam quando houver resposta. <strong>Estatinas</strong>: que estatina e que dose levam o LDL ao alvo, segundo as recomendações ESC/EAS, com o preço. Também se abrem diretamente pelos endereços pempal.mgfmais.pt/#antibioterapia e #estatinas, que se podem guardar nos favoritos.'
+                : '<strong>Doses pediátricas</strong>: a dose por toma a partir do peso ou da idade, com a fonte de cada valor; <strong>Estatinas</strong>: que estatina e que dose levam o LDL ao alvo, segundo as recomendações ESC/EAS, com o preço. Também se abrem diretamente pelos endereços pempal.mgfmais.pt/#antibioterapia, #doses-pediatricas e #estatinas, que se podem guardar nos favoritos.')+' Apoio à decisão: não substitui o julgamento clínico. Verifique sempre os cálculos e confirme na fonte.' },
         ];
         // Tudo está disponível para toda a gente; a divisão é só por tema, para que quem
         // apenas quer imprimir uma guia não tenha de atravessar as perguntas clínicas.
@@ -4699,6 +4711,10 @@
 
         /* --- Doses pediátricas (dados de cada RCM, secção 4.2) --- */
         function fcPedAbrir(){
+            // Suspensas: só o aviso, sem formulário nem resultado (ver DOSES_PED_SUSPENSAS no início do script)
+            ['fcPedSub','fcPedCalc'].forEach(id=>document.getElementById(id).classList.toggle('hidden', DOSES_PED_SUSPENSAS));
+            document.getElementById('fcPedSuspensa').classList.toggle('hidden', !DOSES_PED_SUSPENSAS);
+            if(DOSES_PED_SUSPENSAS){ document.getElementById('fcPedResultado').innerHTML=''; return; }
             if(!FC_PEDIATRIA || !(FC_PEDIATRIA.medicamentos||[]).length){ fcSemDados('fcPedResultado', 'O cálculo de doses pediátricas'); return; }
             const s = document.getElementById('fcPedMed');
             if(!s.options.length){
@@ -4775,6 +4791,7 @@
         }
         function fcPedCalcular(){
             const out = document.getElementById('fcPedResultado');
+            if(DOSES_PED_SUSPENSAS){ out.innerHTML = ''; return; }
             if(!FC_PEDIATRIA || !(FC_PEDIATRIA.medicamentos||[]).length) return;
             if(document.getElementById('fcPedMed').value===''){ out.innerHTML = fcPedSemMedicamento(); return; }
             const m = FC_PEDIATRIA.medicamentos[+document.getElementById('fcPedMed').value];
@@ -5076,6 +5093,7 @@
                 const gs=document.getElementById('guideSearch');
                 if(gs){ gs.value=codigoPedido; searchGuideByCode(); }
             }
+            if(DOSES_PED_SUSPENSAS) document.querySelectorAll('[data-fc-ped-rotulo]').forEach(el=>{ el.textContent='Doses pediátricas (suspensas)'; });
             // A barra do MGF+ abre cada ferramenta diretamente: pempal.html#antibioterapia, #doses-pediatricas, #estatinas
             const ferramentaPedida={'#antibioterapia':'fcAtbView','#doses-pediatricas':'fcPedView','#estatinas':'fcEstView'}[(location.hash||'').toLowerCase()];
             if(ferramentaPedida && !listaRecebida && !codigoPedido) showView(ferramentaPedida);

@@ -1086,6 +1086,25 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
   {
     const w = win, d = doc, $ = (id) => d.getElementById(id);
     const meds = G('FC_PEDIATRIA').medicamentos;
+    // Suspensas a 18/12/2026, à espera da resposta do INFARMED: só o aviso, sem cálculo; dados e código ficam
+    {
+      t('doses pediátricas suspensas (DOSES_PED_SUSPENSAS = true)', G('DOSES_PED_SUSPENSAS') === true);
+      w.showView('fcPedView');
+      const aviso = $('fcPedSuspensa');
+      t('suspensas: ao abrir vê-se só o aviso', !aviso.classList.contains('hidden') && $('fcPedCalc').classList.contains('hidden') && $('fcPedSub').classList.contains('hidden') && $('fcPedResultado').innerHTML === '');
+      t('suspensas: o aviso fala de um pedido de esclarecimento ao INFARMED, não de autorização',
+        /suspensa/.test(aviso.textContent) && /INFARMED/.test(aviso.textContent) && /pedido de esclarecimento/.test(aviso.textContent) && !/autoriza|dispositivo/i.test(aviso.textContent));
+      $('fcPedMed').innerHTML = '<option value="0">x</option>'; $('fcPedMed').value = '0'; $('fcPedPeso').value = '12'; w.fcPedCalcular();
+      t('suspensas: mesmo a calcular à força não sai dose', $('fcPedResultado').innerHTML === '');
+      $('fcPedMed').innerHTML = ''; $('fcPedPeso').value = '';
+      t('suspensas: o menu e os botões dizem «(suspensas)»', [...d.querySelectorAll('[data-fc-ped-rotulo]')].length === 2 && [...d.querySelectorAll('[data-fc-ped-rotulo]')].every((el) => /\(suspensas\)/.test(el.textContent)));
+      const faqPed = G('FAQ_DATA').find((f) => /Doses pediátricas/.test(f.q));
+      t('suspensas: a FAQ diz que estão suspensas e já não oferece #doses-pediatricas', !!faqPed && /suspensas/.test(faqPed.a) && !/#doses-pediatricas/.test(faqPed.a));
+      t('suspensas: os dados ficam no sítio', meds.length >= 30);
+      w.showView('guideContentView');
+    }
+    // O cálculo continua ensaiado, para quando voltar a ser ligado
+    w.DOSES_PED_SUSPENSAS = false;
     const pede = (nome, indicacao, apr, peso, anos) => {
       w.fcPedAbrir();
       $('fcPedMed').value = String(meds.findIndex((m) => m.nome.startsWith(nome))); w.fcPedMedMudou();
@@ -1210,6 +1229,7 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     $('fcEstTodas').checked = true; w.fcEstCalcular();
     t('«Mostrar todas» mostra também as que não chegam', linhasEst().length > quantas && linhasEst().some((tr) => !tr.querySelector('.fc-ok')));
     $('fcEstTodas').checked = false;
+    w.DOSES_PED_SUSPENSAS = true;
   }
   secao('23. Ferramentas: guia de antibioterapia');
   {
@@ -1296,6 +1316,7 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     for (const [hash, vista] of [['#antibioterapia', 'fcAtbView'], ['#doses-pediatricas', 'fcPedView'], ['#estatinas', 'fcEstView']]) {
       const w2 = await abrir('https://pempal.mgfmais.pt/pempal.html' + hash);
       t(`${hash} abre a ferramenta`, !w2.document.getElementById(vista).classList.contains('hidden') && w2.document.getElementById('guideContentView').classList.contains('hidden'));
+      if (vista === 'fcPedView') t('#doses-pediatricas (suspensas): só o aviso', !w2.document.getElementById('fcPedSuspensa').classList.contains('hidden') && w2.document.getElementById('fcPedCalc').classList.contains('hidden'));
       w2.close();
     }
     const w3 = await abrir('https://pempal.mgfmais.pt/pempal.html#outra-coisa');
