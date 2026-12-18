@@ -419,6 +419,285 @@ secao('16b2. Lista escrita à mão ou colada: vírgulas da PEM, doses sem unidad
   t('fármacos separados por vírgula e ponto e vírgula', r.length === 3 && r.every((x) => x.entry && x.apresIdx != null));
   r = ler('xpto 10 mg ao jantar, sinvastatina 20');
   t('o que não é reconhecido continua a aparecer para corrigir', r.length === 2 && !r[0].entry && r[1].key === 'sinvastatina');
+  // marcas: nunca outro fármaco em silêncio (18/12/2026)
+  const chave = (txt) => um(txt).key;
+  t('«rennie» é o carbonato de cálcio, não o Renidur', chave('rennie') === 'carbonato de calcio + carbonato de magnesio' && um('rennie').brandFilter === 'rennie');
+  t('«Levodopa 250 mg» não abre a Levodonna', chave('Levodopa 250 mg') === null);
+  t('nome só parecido (marca fora da base) fica «sugerido»', um('Lisopress').suggested === true && um('irbersatan 150mg ao jantar').suggested === true);
+  t('nome certo, dose e hora certas não ficam «sugerido»', !um('irbesartan 150 mg ao jantar').suggested && !um('Aspirina 100 mg ao jantar').suggested);
+  t('marca que serve vários: o produto com esse nome', chave('Aero-OM') === 'simeticone' && chave('Canesten') === 'clotrimazol' && chave('Neo-Sinefrina') === 'fenilefrina' && chave('Cetix') === 'cetirizina' && chave('Dolostop') === 'paracetamol' && chave('Humalog') === 'insulina lispro (soluvel)');
+  t('marca que serve vários: vale a palavra a seguir', chave('Humalog Mix 25') === 'insulina lispro (soluvel + protamina)' && chave('Aero-OM Laxante') === 'bisacodilo' && chave('Telfast spray') === 'triamcinolona');
+  t('marca que serve vários: vale a dose, para confirmar', chave('Neo-Sinefrina 50 µg/dose') === 'beclometasona' && um('Neo-Sinefrina 50 µg/dose').suggested && chave('Metamizol 575 mg') === 'metamizol magnesico' && chave('Telfast 120mg') === 'fexofenadina');
+  t('marca que serve vários, sem mais nada: não reconhecido', ['Vicks', 'Humulin', 'Mebocaína', 'Telfast'].every((x) => chave(x) === null));
+  t('marca igual com e sem hidroclorotiazida: a simples, para confirmar', chave('Blopress') === 'candesartan' && um('Blopress ao jantar').suggested && chave('Blopress 16 mg + 12,5 mg') === 'candesartan + hidroclorotiazida');
+  {
+    const foto = (txt) => win.eval(`scanTextForMeds(${JSON.stringify(txt)})`).map((x) => x.key).join('|');
+    t('foto: a substância escrita na caixa desfaz a dúvida da marca', foto('Canesten\nClotrimazol\n10 mg/g') === 'clotrimazol' && foto('Neo-Sinefrina\nBeclometasona') === 'beclometasona' && foto('Aero-OM\nSimeticone 105 mg/ml') === 'simeticone');
+    t('foto: marca que serve vários, sem mais nada, não escolhe', foto('Vicks') === '');
+  }
+  // na dúvida, nunca calado (18/12/2026): «fármaco | dose | ?» com «?» quando é «sugerido»; «-» sem dose; «NR» não reconhecido
+  {
+    const mostra = `(p)=>p.entry ? p.key+' | '+(p.apresIdx!=null ? p.entry.apres[p.apresIdx][2] : '-')+(p.suggested?' | ?':'') : 'NR'`;
+    const lista = (txt) => win.eval(`splitMedList(${JSON.stringify(txt)}).flatMap(buildPendingItems).map(${mostra}).join(' ## ')`);
+    const foto = (txt) => win.eval(`scanTextForMeds(${JSON.stringify(txt)}).map(${mostra}).join(' ## ')`);
+    const confere = (ler, casos) => casos.forEach(([txt, certo]) => { const r = ler(txt); t(`«${txt.replace(/\n/g, ' / ')}» → ${certo}` + (r === certo ? '' : `  (deu: ${r})`), r === certo); });
+    const HCT = 'losartan + hidroclorotiazida | 50 mg + 12.5 mg | ?', BLO = 'candesartan + hidroclorotiazida | 16 mg + 12.5 mg | ?';
+    const MIX = 'insulina lispro (soluvel + protamina) | - | ?', BEC = 'beclometasona | 50 µg/dose | ?', BUD = 'budesonida | 64 µg/dose | ?';
+    confere(lista, [
+      // duas doses e um fármaco de uma só substância
+      ['Losartan 50 mg/12,5 mg', HCT], ['Losartan 50/12,5', HCT], ['Losartan HCTZ 50/12,5', HCT],
+      ['Enalapril 20 + 12,5', 'enalapril + hidroclorotiazida | 20 mg + 12.5 mg | ?'],
+      ['Perindopril 5 mg/1,25 mg', 'perindopril + indapamida | 5 mg + 1.25 mg | ?'],
+      ['Metformina 1000 mg/50 mg', 'metformina | - | ?'], ['Vareniclina 0,5/1', 'vareniclina | - | ?'],
+      ['Blopress 16 + 12,5', BLO], ['Blopress 16 12,5', 'candesartan | - | ?'], ['Blopress 16/12,5', BLO], ['Blopress comp 16', 'candesartan | - | ?'],
+      // não são duas doses
+      ['Fluticasona 50 µg/dose', 'fluticasona | 50 µg/dose'], ['Timolol 5 mg/ml', 'timolol | 5 mg/ml'], ['Blopress 16 mg', 'candesartan | 16 mg'],
+      ['Furosemida 40 mg 1/2 ao almoço', 'furosemida | 40 mg'], ['Prednisolona 20 mg 5 dias', 'prednisolona | 20 mg'], ['Aspegic 100 100 mg', 'acetilsalicilato de lisina | - | ?'],
+      ['Cosyrel 5/5', 'bisoprolol + perindopril | 5 mg + 5 mg'], ['Travoprost 40 mcg/ml', 'travoprost | 0.04 mg/ml'],
+      // dose que não existe
+      ['Olmetec 20 mg', 'olmesartan medoxomilo | - | ?'], ['Fentanilo 200 µg/h', 'fentanilo | - | ?'], ['Estradiol 1 mg', 'estradiol | - | ?'],
+      // «plus», «R», outro fármaco a seguir
+      ['Micardis Plus 80 mg + 12,5 mg', 'telmisartan + hidroclorotiazida | 80 mg + 12.5 mg'], ['Diplexil R 500', 'valproato semisodico | 500 mg'],
+      ['Losartan plus 50 mg', 'losartan | - | ?'], ['Losartan HCTZ 50 mg', 'losartan | - | ?'], ['Concor Plus', 'bisoprolol + hidroclorotiazida | 10 mg + 25 mg | ?'], ['Concor 10 mg', 'bisoprolol | 10 mg'],
+      ['Depo-Medrol lidocaína', 'metilprednisolona + lidocaina | 40 mg/ml + 10 mg/ml | ?'],
+      // «A + B»: nenhuma parte desaparece
+      ['Paracetamol 1 g + Telfast', 'paracetamol | 1000 mg | ? ## NR'], ['Sinvastatina 20 mg + Metamizol', 'sinvastatina | 20 mg | ? ## NR'],
+      ['Losartan 50 + xptol', 'losartan | 50 mg | ? ## NR'], ['Telfast 120mg + paracetamol 1g', 'fexofenadina | 120 mg | ? ## paracetamol | 1000 mg'],
+      ['Amoxicilina + clavulânico 875/125', 'amoxicilina + acido clavulanico | 875 mg + 125 mg'],
+      ['Insulina humana (solúvel + isofânica) 100 U.I./ml (30% + 70%)', 'insulina humana (soluvel + isofanica) | 100 U.I./ml (30% + 70%)'],
+      // Humalog: Mix, 25 ou 50 em qualquer sítio
+      ['Humalog KwikPen Mix 25', MIX], ['Humalog 25', MIX], ['Humalog 50 KwikPen', MIX], ['Humalog 100 U/ml', 'insulina lispro (soluvel) | 100 U/ml'],
+      // marca com palavras no meio, sem hífen ou sem «/dose»
+      ['Neo-Sinefrina 50 mcg', BEC], ['Neo-Sinefrina spray nasal 50 µg/dose', BEC], ['Cetix 64 mcg', BUD], ['Cetix nasal', BUD], ['Aero OM', 'simeticone | -'],
+      // começo de nome
+      ['Vitamina B1 300 mg', 'NR'], ['Vitamina B1', 'NR'], ['Sulfadiazina', 'sulfadiazina prata | 10 mg/g | ?'], ['vista', 'toxina botulinica a | - | ?'],
+      ['Calcium D Sandoz', 'carbonato de calcio + colecalciferol | 1500 mg + 400 U.I. | ?'],
+      // olmesartan: só com uma dose certa e mais nada
+      ['Olmesartan 20 mg', 'olmesartan medoxomilo | 20 mg'], ['Olmesartan', 'NR'], ['Olmesartan 15 mg', 'NR'], ['Olmesartan Plus 20 mg', 'NR'], ['Olmesartan amlodipina 20 mg', 'NR'],
+      ['Olmesartan HCT 20 mg', 'olmesartan medoxomilo + hidroclorotiazida | - | ?'], ['Olmesartan 20 + 12,5', 'olmesartan medoxomilo + hidroclorotiazida | 20 mg + 12.5 mg | ?'],
+    ]);
+    t('«7 dias» vai para as notas e não é a quantidade', um('Amoxicilina 1 g 12/12h 7 dias').notes === '7 dias' && tomas(um('Amoxicilina 1 g 12/12h 7 dias')) === 'jantar:1 peqAlmoco:1');
+    // insulinas: as unidades são o que se toma (tomas e notas), nunca a concentração
+    const ins = (txt) => ler(txt).map((x) => `${x.key} | ${dose(x) || '-'} | ${tomas(x) || '-'} | ${x.notes || '-'}${x.suggested ? ' | ?' : ''}`).join(' ## ');
+    const GLA = 'insulina glargina | 100 U/ml', ASP = 'insulina aspartico (soluvel) | 100 U/ml';
+    confere(ins, [
+      ['Lantus 20 UI ao deitar', GLA + ' | deitar:20 | 20 UI ao deitar | ?'], ['Lantus 20 unidades ao deitar', GLA + ' | deitar:20 | 20 UI ao deitar | ?'],
+      ['Lantus ao deitar 20 U.I.', GLA + ' | deitar:20 | 20 UI ao deitar | ?'], ['Lantus 20 UI', GLA + ' | - | 20 UI | ?'],
+      ['Toujeo 20 UI ao deitar', 'insulina glargina | 300 U/ml | deitar:20 | 20 UI ao deitar | ?'],
+      ['NovoMix 30 20 UI ao jantar', 'insulina aspartico (soluvel + protamina) | 100 U/ml (30% + 70%) | jantar:20 | 20 UI ao jantar | ?'],
+      // mais do que uma concentração: vazia
+      ['Insulina glargina 20 UI ao deitar', 'insulina glargina | - | deitar:20 | 20 UI ao deitar | ?'],
+      ['Humalog 25 UI ao almoço', 'insulina lispro (soluvel) | - | almoco:25 | 25 UI ao almoço | ?'],
+      ['Humalog Mix 25 10 UI ao jantar', 'insulina lispro (soluvel + protamina) | - | jantar:10 | 10 UI ao jantar | ?'],
+      ['Tresiba 10 UI ao deitar', 'insulina degludec | - | deitar:10 | 10 UI ao deitar | ?'], ['Insulina degludec 10 UI ao deitar', 'insulina degludec | - | deitar:10 | 10 UI ao deitar | ?'],
+      // pode ser a concentração; concentração escrita; colecalciferol não é insulina
+      ['Lantus 100 UI ao deitar', 'insulina glargina | - | - | 100 UI ao deitar | ?'], ['Humalog 200 U/ml 10 UI ao jantar', 'insulina lispro (soluvel) | 200 U/ml | jantar:10 | 10 UI ao jantar'],
+      ['Colecalciferol 22400 UI ao almoço', 'colecalciferol | 22400 U.I. | almoco:1 | -'],
+      // mais do que uma quantidade: as tomas ficam por preencher; as unidades de uma não passam para a outra
+      ['Levemir 20 UI de manhã e 10 UI ao deitar', 'insulina detemir | 100 U/ml | - | 20 UI de manhã e 10 UI ao deitar | ?'],
+      ['Lantus 20 UI + Novorapid 8 UI ao almoço', GLA + ' | - | 20 UI | ? ## ' + ASP + ' | almoco:8 | 8 UI ao almoço | ?'],
+    ]);
+    // tomas e frequências: cada linha dá «fármaco | dose | tomas | frequência | nota | ?» (revisões de 18/12/2026)
+    const tudo = (txt) => ler(txt).map((x) => `${x.key || 'NR'} | ${dose(x) || '-'} | ${tomas(x) || '-'} | ${x.periodo || 'diaria'} | ${x.notes || '-'}${x.suggested ? ' | ?' : ''}`).join(' ## ');
+    confere(tudo, [
+      ["Metotrexato 2,5 mg 4 cp 1x semana ao almoço", "metotrexato | 2.5 mg | almoco:4 | semanal | -"],
+      ["Metotrexato 2,5 mg 4 cp 1x/sem ao almoço", "metotrexato | 2.5 mg | almoco:4 | semanal | -"],
+      ["Metotrexato 2,5 mg 4 cp 1 vez na semana ao almoço", "metotrexato | 2.5 mg | almoco:4 | semanal | -"],
+      ["Metotrexato 2,5 mg 4 cp semana ao almoço", "metotrexato | 2.5 mg | almoco:4 | semanal | -"],
+      ["Metotrexato 2,5 mg 4 cp ao domingo", "metotrexato | 2.5 mg | peqAlmoco:4 | semanal | ao domingo | ?"],
+      ["Metotrexato 2,5 mg 4 cp à segunda-feira ao almoço", "metotrexato | 2.5 mg | almoco:4 | semanal | à segunda-feira | ?"],
+      ["Metotrexato 2,5 mg 4 cp sábados ao almoço", "metotrexato | 2.5 mg | almoco:4 | semanal | ao sábado | ?"],
+      ["Metotrexato 2,5 mg 4 cp ao almoço 7/7 dias", "metotrexato | 2.5 mg | almoco:4 | semanal | - | ?"],
+      ["Metotrexato 2,5 mg 4 cp ao almoço de 7 em 7 dias", "metotrexato | 2.5 mg | almoco:4 | semanal | - | ?"],
+      ["Ácido alendrónico 70 mg 1x semana jejum", "acido alendronico | 70 mg | jejum:1 | semanal | -"],
+      ["Ácido alendrónico 70 mg ao domingo", "acido alendronico | 70 mg | jejum:1 | semanal | ao domingo | ?"],
+      ["Risedronato 35 1x semana jejum", "risedronato de sodio | 35 mg | jejum:1 | semanal | -"],
+      ["Ibandronato 150 1x mês jejum", "acido ibandronico | 150 mg | jejum:1 | mensal | -"],
+      ["Ibandronato 150 30/30 d jejum", "acido ibandronico | 150 mg | jejum:1 | mensal | - | ?"],
+      ["Buprenorfina 35 mcg/h 2x semana de manhã", "buprenorfina | 35 µg/h | peqAlmoco:1 | bissemanal | -"],
+      ["Ácido fólico 5 mg 2ª feira ao almoço", "acido folico | 5 mg | almoco:1 | semanal | à segunda-feira | ?"],
+      ["Ácido fólico 5 mg 2ª e 5ª feira ao almoço", "acido folico | 5 mg | almoco:1 | bissemanal | à segunda-feira e à quinta-feira | ?"],
+      ["Levotiroxina 100 2ª a 6ª em jejum", "levotiroxina sodica | 0.1 mg | - | diaria | 2ª a 6ª em jejum | ?"],
+      ["Levotiroxina 100 segunda a sexta em jejum", "levotiroxina sodica | 0.1 mg | - | diaria | segunda a sexta em jejum | ?"],
+      ["Varfarina 5 mg seg, qua e sex ao jantar", "varfarina | 5 mg | - | diaria | seg, qua e sex ao jantar | ?"],
+      ["Azitromicina 500 mg 3x semana", "azitromicina | 500 mg | - | diaria | 3x semana | ?"],
+      ["Amiodarona 200 de manhã 5 dias/semana", "amiodarona | 200 mg | - | diaria | de manhã 5 dias/semana | ?"],
+      ["Furosemida 40 de manhã, exceto domingos", "furosemida | 40 mg | - | diaria | de manhã, exceto domingos | ?"],
+      ["Vitamina D 22400 15/15 dias", "colecalciferol | 22400 U.I. | - | diaria | 15/15 dias | ?"],
+      ["Vitamina D 22400 6/6 meses", "colecalciferol | 22400 U.I. | - | diaria | 6/6 meses | ?"],
+      ["Furosemida 40 3/3 dias de manhã", "furosemida | 40 mg | - | diaria | 3/3 dias de manhã | ?"],
+      ["Prednisolona 5 mg 1 cp em dias alternados de manhã", "prednisolona | 5 mg | peqAlmoco:1 | alternados | -"],
+      ["Trazodona 150 2/3 cp deitar", "trazodona | 150 mg | deitar:0.67 | diaria | 2/3 por toma"],
+      ["Trazodona 150 1/3 cp deitar", "trazodona | 150 mg | deitar:0.33 | diaria | 1/3 por toma"],
+      ["Trazodona 150 5/7 cp deitar", "trazodona | - | - | diaria | - | ?"],
+      ["Sintrom 4 mg 3/4 ao jantar", "acenocumarol | 4 mg | jantar:0.75 | diaria | -"],
+      ["Sintrom 4 1/4", "acenocumarol | 4 mg | - | diaria | 1/4 por toma"],
+      ["Digoxina 0,25 1/4 de manhã", "digoxina | 0.25 mg | peqAlmoco:0.25 | diaria | -"],
+      ["Lorazepam 2,5 1/4", "lorazepam | 2.5 mg | - | diaria | 1/4 por toma"],
+      ["Carvedilol 25 meio de manhã e meio à noite", "carvedilol | 25 mg | deitar:0.5 peqAlmoco:0.5 | diaria | -"],
+      ["Lisinopril 20 metade de manhã", "lisinopril | 20 mg | peqAlmoco:0.5 | diaria | -"],
+      ["Valsartan 80/12,5 de manhã", "valsartan + hidroclorotiazida | 80 mg + 12.5 mg | peqAlmoco:1 | diaria | - | ?"],
+      ["Amlodipina 10 desde 3/4 de manhã", "amlodipina | 10 mg | - | diaria | - | ?"],
+      ["Lasix 40 2 cp manhã e 1 almoço", "furosemida | 40 mg | almoco:1 peqAlmoco:2 | diaria | -"],
+      ["Metformina 1000 mg meio cp almoço e 1 cp jantar", "metformina | 1000 mg | almoco:0.5 jantar:1 | diaria | -"],
+      ["Furosemida 40 1 cp e meio de manhã", "furosemida | 40 mg | peqAlmoco:1.5 | diaria | -"],
+      ["Furosemida 40 1+1/2 de manhã", "furosemida | 40 mg | peqAlmoco:1.5 | diaria | -"],
+      ["Furosemida 40 1 e 1/2 cp de manhã", "furosemida | 40 mg | peqAlmoco:1.5 | diaria | -"],
+      ["Furosemida 40 1 a 2 cp de manhã", "furosemida | 40 mg | - | diaria | 1 a 2 cp de manhã | ?"],
+      ["Furosemida 40 de manhã 2 ao almoço", "furosemida | 40 mg | - | diaria | de manhã 2 ao almoço | ?"],
+      ["Furosemida 40 2/3x dia", "furosemida | 40 mg | - | diaria | 2/3x dia | ?"],
+      ["Glimepirida 2 mg 2 ao almoço", "glimepirida | 2 mg | almoco:2 | diaria | -"],
+      ["Metformina 1000 3x/dia almoço e jantar", "metformina | 1000 mg | - | diaria | 3x/dia almoço e jantar | ?"],
+      ["Bisoprolol 5 -> 2,5 de manhã", "bisoprolol | - | peqAlmoco:1 | diaria | - | ?"],
+      ["Bisoprolol 5 → 2,5 de manhã", "bisoprolol | - | peqAlmoco:1 | diaria | - | ?"],
+      ["Bisoprolol 5 passa a 2,5", "bisoprolol | - | - | diaria | - | ?"],
+      ["Ramipril 5 (antes 2,5) de manhã", "ramipril | - | peqAlmoco:1 | diaria | - | ?"],
+      ["Amlodipina 10 (antes 5)", "amlodipina | - | - | diaria | - | ?"],
+      ["Ramipril 5 mg reduzir para 2,5 mg", "ramipril | - | - | diaria | - | ?"],
+      ["Bisoprolol 2,5 (suspendeu bisoprolol 5)", "bisoprolol | - | - | diaria | - | ?"],
+      ["Lantus 20 ao deitar", "insulina glargina | - | - | diaria | 20 ao deitar | ?"],
+      ["Lantus ao deitar", "insulina glargina | 100 U/ml | - | diaria | ao deitar | ?"],
+      ["Lantus 1x/dia", "insulina glargina | 100 U/ml | - | diaria | 1x/dia | ?"],
+      ["NovoMix 30 2x/dia", "insulina aspartico (soluvel + protamina) | 100 U/ml (30% + 70%) | - | diaria | 2x/dia | ?"],
+      ["Actrapid SOS", "insulina humana (soluvel) | 100 U.I./ml | - | diaria | SOS | ?"],
+      ["Lantus 0,2 UI/kg/dia", "insulina glargina | - | - | diaria | 0,2 UI/kg/dia | ?"],
+      ["Zolpidem 10 ao deitar SOS", "zolpidem | 10 mg | sos:1 | diaria | ao deitar | ?"],
+      ["Furosemida 40 ao almoço e 1 cp SOS", "furosemida | 40 mg | - | diaria | ao almoço e 1 cp SOS | ?"],
+      ["Paracetamol 1 g 8/8h SOS", "paracetamol | 1000 mg | sos:1 | diaria | de 8 em 8 horas"],
+      ["Symbicort 2 inal", "budesonida + formoterol | - | - | diaria | 2 por toma"],
+      ["Symbicort 160/4,5 2 inal 12/12h", "budesonida + formoterol | - | jantar:2 peqAlmoco:2 | diaria | - | ?"],
+      ["Levotiroxina 75 em jejum de manhã", "levotiroxina sodica | 0.075 mg | jejum:1 | diaria | - | ?"],
+      ["Sinvastatina 20 mg 1 cp ao jantar às 20h", "sinvastatina | 20 mg | jantar:1 | diaria | às 20h"],
+      ["Carzap Am 5 mg + 8 mg ao jantar", "amlodipina + candesartan | 5 mg + 8 mg | jantar:1 | diaria | -"],
+      ["Cyclo 3 150 mg + 150 mg + 100 mg ao jantar", "hesperidina + ruscus aculeatus + acido ascorbico | 150 mg + 150 mg + 100 mg | jantar:1 | diaria | -"],
+      ["Enalapril 20 mg tomar 10 mg ao deitar", "enalapril | - | deitar:1 | diaria | - | ?"],
+      ["Losartan 100 mg (25 mg de manhã)", "losartan | - | peqAlmoco:1 | diaria | - | ?"],
+      ["Ramipril 2,5 mg - 5 mg", "ramipril | - | - | diaria | - | ?"],
+      ["Blopress 16 12,5", "candesartan | - | - | diaria | - | ?"],
+      ["AAS 100 Ramipril 5", "acido acetilsalicilico | - | - | diaria | - | ?"],
+      ["AAS 100 ao almoço Ramipril 5 ao jantar", "acido acetilsalicilico | - | - | diaria | - | ?"],
+      ["Amlodipina 5mg Ramipril 10mg Bisoprolol 2,5mg", "amlodipina | - | - | diaria | - | ?"],
+      ["Triplixam 5/1,25/5 1+0+0", "perindopril + indapamida + amlodipina | 5 mg + 1.25 mg + 5 mg | peqAlmoco:1 | diaria | -"],
+      ["Exforge HCT 5/160/12,5 1+0+0", "amlodipina + valsartan + hidroclorotiazida | 5 mg + 160 mg + 12.5 mg | peqAlmoco:1 | diaria | -"],
+      ["Stalevo 100/25/200 1+1+1", "levodopa + carbidopa + entacapona | 100 mg + 25 mg + 200 mg | almoco:1 jantar:1 peqAlmoco:1 | diaria | -"],
+      ["Exforge HCT 5/160/12,5 1 ao PA", "amlodipina + valsartan + hidroclorotiazida | 5 mg + 160 mg + 12.5 mg | peqAlmoco:1 | diaria | -"],
+      ["Ramipril 5 mg 56 unidades ao jantar", "ramipril | 5 mg | jantar:1 | diaria | -"],
+      ["Macrogol 10 g 20 saquetas 1 ao jantar", "macrogol | 10000 mg | jantar:1 | diaria | -"],
+      ["Salbutamol 100 µg/dose 200 doses 2 puffs sos", "salbutamol | 100 µg/dose | sos:2 | diaria | -"],
+      ["Metotrexato 2,5 mg 4 cp Domingos Silva", "metotrexato | 2.5 mg | - | diaria | 4 cp | ?"],
+    ]);
+    // dia da semana com a parte do dia, xaropes e soluções (ml), «Domingos» como nome
+    confere(tudo, [
+      ["Metotrexato 2,5 mg 4 cp ao sábado de manhã", "metotrexato | 2.5 mg | peqAlmoco:4 | semanal | ao sábado | ?"],
+      ["Metotrexato 2,5 mg 4 cp ao domingo de manhã", "metotrexato | 2.5 mg | peqAlmoco:4 | semanal | ao domingo | ?"],
+      ["Metotrexato 2,5 mg 4 cp à segunda de manhã", "metotrexato | 2.5 mg | peqAlmoco:4 | semanal | à segunda-feira | ?"],
+      ["Metotrexato 2,5 mg 4 cp à 2ª de manhã", "metotrexato | 2.5 mg | peqAlmoco:4 | semanal | à segunda-feira | ?"],
+      ["Metotrexato 2,5 mg 4 cp sexta de manhã", "metotrexato | 2.5 mg | peqAlmoco:4 | semanal | à sexta-feira | ?"],
+      ["Metotrexato 2,5 mg 4 cp ao sábado à tarde", "metotrexato | 2.5 mg | - | semanal | 4 cp ao sábado à tarde | ?"],
+      ["Metotrexato 2,5 mg 4 cp ao sábado à noite", "metotrexato | 2.5 mg | deitar:4 | semanal | ao sábado | ?"],
+      ["Alendronato 70 mg ao domingo de manhã em jejum", "acido alendronico | 70 mg | jejum:1 | semanal | ao domingo | ?"],
+      ["Ácido fólico 5 mg à terça de manhã", "acido folico | 5 mg | peqAlmoco:1 | semanal | à terça-feira | ?"],
+      ["Levotiroxina 100 2ª a 6ª de manhã", "levotiroxina sodica | 0.1 mg | - | diaria | 2ª a 6ª de manhã | ?"],
+      ["Levotiroxina 100 de segunda a sexta de manhã", "levotiroxina sodica | 0.1 mg | - | diaria | de segunda a sexta de manhã | ?"],
+      ["Furosemida 40 2ª, 4ª e 6ª de manhã", "furosemida | 40 mg | - | diaria | 2ª, 4ª e 6ª de manhã | ?"],
+      ["Keppra 100 mg/ml 5 ml de manhã e à noite", "levetiracetam | 100 mg/ml | - | diaria | 5 ml de manhã e à noite | ?"],
+      ["Depakine 200 mg/ml 2,5 ml de manhã e à noite", "acido valproico | 200 mg/ml | - | diaria | 2,5 ml de manhã e à noite | ?"],
+      ["Risperidona 1 mg/ml 0,5 ml ao deitar", "risperidona | 1 mg/ml | - | diaria | 0,5 ml ao deitar | ?"],
+      ["Sertralina 20 mg/ml 2,5 ml de manhã", "sertralina | 20 mg/ml | - | diaria | 2,5 ml de manhã | ?"],
+      ["Amoxicilina 250 mg/5 ml 10 ml 8/8h", "amoxicilina | 250 mg/5 ml | - | diaria | 10 ml 8/8h | ?"],
+      ["Paracetamol 40 mg/ml 15 ml SOS", "paracetamol | 40 mg/ml | - | diaria | 15 ml SOS | ?"],
+      ["Lactulose 15 ml ao deitar", "lactulose | - | - | diaria | 15 ml ao deitar | ?"],
+      ["Lactulose 15 ml 8/8h", "lactulose | - | - | diaria | 15 ml 8/8h | ?"],
+      ["Keppra 100 mg/ml 5 ml Maria Inventada 999999999 de manhã", "levetiracetam | 100 mg/ml | - | diaria | - | ?"],
+      ["Keppra 100 mg/ml 5 ml de manhã Maria Inventada 999999999", "levetiracetam | 100 mg/ml | - | diaria | 5 ml de manhã | ?"],
+      ["Enoxaparina 40 mg/0,4 ml 1x/dia", "enoxaparina sodica | 40 mg/0.4 ml | peqAlmoco:1 | diaria | - | ?"],
+      ["Brinzolamida, [Azopt], 10 mg/ml, 1 gota em cada olho, duas vezes por dia", "brinzolamida | 10 mg/ml | jantar:1 peqAlmoco:1 | diaria | em cada olho | ?"],
+      ["LOSARTAN 50 MG 1 CP AO JANTAR MARIA DOMINGOS", "losartan | 50 mg | - | diaria | 1 CP AO JANTAR | ?"],
+      ["Losartan 50 mg 1 cp ao jantar maria domingos", "losartan | 50 mg | - | diaria | 1 cp ao jantar | ?"],
+      ["Metotrexato 2,5 mg 4 cp aos domingos ao almoço", "metotrexato | 2.5 mg | almoco:4 | semanal | ao domingo | ?"],
+      ["Metotrexato 2,5 mg 4 cp todos os domingos ao almoço", "metotrexato | 2.5 mg | almoco:4 | semanal | ao domingo | ?"],
+      ["METOTREXATO 2,5 MG 4 CP AOS DOMINGOS AO ALMOÇO", "metotrexato | 2.5 mg | almoco:4 | semanal | ao domingo | ?"],
+      ["Ácido fólico 5 mg sábados e domingos ao almoço", "acido folico | 5 mg | almoco:1 | bissemanal | ao domingo e ao sábado | ?"],
+      ["Alprazolam 0,5 mg 0+0+0+1 em SOS", "alprazolam | 0.5 mg | - | diaria | 0+0+0+1 em SOS | ?"],
+      ["Paracetamol 1000 mg 1+1+1 se necessário", "paracetamol | 1000 mg | - | diaria | 1+1+1 se necessário | ?"],
+      ["Ramipril 10 mg 1-0-1 SOS", "ramipril | 10 mg | - | diaria | 1-0-1 SOS | ?"],
+      ["Ramipril 10 mg 1-0-1", "ramipril | 10 mg | jantar:1 peqAlmoco:1 | diaria | -"],
+      ["Furosemida 40 1½ de manhã", "furosemida | 40 mg | peqAlmoco:1.5 | diaria | -"],
+      ["Furosemida 40 mg 2½ cp ao almoço", "furosemida | 40 mg | almoco:2.5 | diaria | -"],
+      ["Sintrom 4 mg 1¼ ao jantar", "acenocumarol | 4 mg | jantar:1.25 | diaria | -"],
+      ["Furosemida 40 1½ a 2 cp de manhã", "furosemida | 40 mg | - | diaria | 1½ a 2 cp de manhã | ?"],
+      ["Sintrom 4 mg ½ ao jantar", "acenocumarol | 4 mg | jantar:0.5 | diaria | -"],
+      ["Digoxina 0,25 mg 1/2 cp ao almoço dias úteis", "digoxina | 0.25 mg | - | diaria | 1/2 cp ao almoço dias úteis | ?"],
+      ["Varfarina 5 mg 1 cp ao jantar dias ímpares", "varfarina | 5 mg | - | diaria | 1 cp ao jantar dias ímpares | ?"],
+      ["Varfarina 5 mg 1 cp ao jantar dias pares", "varfarina | 5 mg | - | diaria | 1 cp ao jantar dias pares | ?"],
+      ["Varfarina 5 mg 1 cp ao jantar em dias intercalados", "varfarina | 5 mg | jantar:1 | alternados | -"],
+      ["Furosemida 40 1 de manhã e tarde", "furosemida | 40 mg | - | diaria | 1 de manhã e tarde | ?"],
+      ["Furosemida 40 1 de manhã e 1 à tarde", "furosemida | 40 mg | - | diaria | 1 de manhã e 1 à tarde | ?"],
+      ["Metotrexato 2,5 mg 4 cp ao domingo de tarde", "metotrexato | 2.5 mg | - | semanal | 4 cp ao domingo de tarde | ?"],
+      ["Levotiroxina 100 mcg 1 comprimido em jejum, dias úteis", "levotiroxina sodica | 0.1 mg | - | diaria | 1 comprimido em jejum, dias úteis | ?"],
+    ]);
+    t('«Xanax XR 1 mg» é o de libertação prolongada; «Xanax 1 mg» não', /xr/i.test(um('Xanax XR 1 mg').entry.apres[um('Xanax XR 1 mg').apresIdx][0]) && !/xr/i.test(um('Xanax 1 mg').entry.apres[um('Xanax 1 mg').apresIdx][0]));
+    win.openListModal(); doc.getElementById('listRawText').value = 'Xanax XR 1 mg ao deitar'; win.analyseListText();
+    t('«Xanax XR»: o cartão mostra o nome e a dose escolhida', /Xanax Xr/.test(doc.getElementById('lpCard_0').textContent) && doc.getElementById('lpDose_0').selectedOptions[0].textContent === '1 mg');
+    t('foto: «Letter 88 microgramas» não é 0.1 mg (o Letter só existe em 0.1)', foto('Letter 88 microgramas') === 'levotiroxina sodica | - | ?' && foto('Letter 100 microgramas') === 'levotiroxina sodica | 0.1 mg | ?');
+    // o mais de 12 partes com «+» não é um fármaco
+    { const t0 = Date.now(), r = ler(Array(2000).fill('Losartan').join(' + ')); t('«Losartan + Losartan + …» sem fim: não reconhecido, e depressa', r.length === 1 && !r[0].entry && Date.now() - t0 < 300); }
+    // nas notas nunca entra o nome nem o n.º do utente, escritos antes, no meio ou depois
+    {
+      const DE_FORA = ['Maria Inventada 999999999', 'Domingos Inventado 912 345 678', 'Inventada, Maria (n.º 123 456 789)', 'Maria Domingos 12/03/1950', 'MARIA DOMINGOS'];
+      const CASOS = [['Lantus', '20 UI', 'ao deitar'], ['Lantus', '20 UI de manhã e 10 UI', 'ao deitar'], ['Lantus', '20', 'ao deitar'], ['Actrapid', '8 UI', 'SOS'], ['Metotrexato 2,5 mg', '4 cp', 'ao domingo'],
+        ['Furosemida 40', '1 cp', '2ª, 4ª e 6ª'], ['Trazodona 150', '2/3 cp', 'ao deitar'], ['Furosemida 40', '1 a 2 cp', 'de manhã'], ['Furosemida 40', '2 cp de manhã', 'e 1 ao almoço'], ['Vitamina D 22400', '1 cp', '15/15 dias'],
+        ['Azitromicina 500 mg', '1 cp', '3x semana'], ['Zolpidem 10', '1 cp ao deitar', 'SOS'], ['Paracetamol 1 g', '1 cp 8/8h', 'SOS'], ['Bisoprolol 5', 'passa a 2,5', 'de manhã'], ['Levotiroxina 100', 'em jejum 30 min antes', 'do pequeno-almoço'], ['Keppra 100 mg/ml', '5 ml', 'de manhã e à noite'], ['Metotrexato 2,5 mg', '4 cp', 'ao sábado de manhã']];
+      const guarda = win.eval('JSON.stringify(medications)'), maus = [], PROIBIDO = /mari|inventad|domingos|999|912|345|678|123|456|789|1950|12\/03|n\.º/i; let vistos = 0;
+      CASOS.forEach(([a, b, c]) => DE_FORA.forEach((x) => [`${x} ${a} ${b} ${c}`, `${a} ${x} ${b} ${c}`, `${a} ${b} ${x} ${c}`, `${a} ${b} ${c} ${x}`].forEach((linha) => {
+        win.eval('medications=[]'); win.openListModal(); doc.getElementById('listRawText').value = linha; win.analyseListText();
+        win.eval("listPending=listPending.filter(p=>p.entry); listPending.forEach(p=>{ if(p.apresIdx==null) p.apresIdx=0; if(!SLOT_IDS.some(s=>p.slots[s])) p.slots.jantar=1; })");   // o médico completa
+        const notas = win.eval('JSON.stringify(listPending.map(p=>p.notes))'); if (win.eval('listPending.length')) { vistos++; win.confirmListAdd(); }
+        const campos = win.eval("JSON.stringify(medications.map(m=>[m.notes,m.freq,m.jejum,m.peqAlmoco,m.almoco,m.lanche,m.jantar,m.deitar,m.sos]))") + win.eval("medications.map(m=>tomasPorExtenso(m)).join()");
+        if (PROIBIDO.test(notas + campos) || win.eval('medications.some(m=>(m.notes||"").length>260)')) maus.push(linha + ' => ' + notas + campos);
+      })));
+      win.eval('medications=' + guarda);
+      t(`${vistos} linhas com nome e n.º inventados: nada disso fica nas notas nem nas tomas` + (maus.length ? ' ' + maus.slice(0, 3).join(' ## ') : ''), vistos > 150 && !maus.length);
+      win.closeListModal();
+    }
+    // a mesma dose em dois produtos da marca: sugerido, com o outro à vista
+    confere(lista, [['Canesten 10 mg/g', 'clotrimazol | 10 mg/g | ?'], ['Canesten Unidia 10 mg/g', 'bifonazol | 10 mg/g'], ['Clotrimazol 10 mg/g', 'clotrimazol | 10 mg/g']]);
+    win.openListModal(); doc.getElementById('listRawText').value = 'Canesten 10 mg/g ao deitar'; win.analyseListText();
+    t('«Canesten 10 mg/g» mostra o Canesten Unidia como alternativa', /Também pode ser: Canesten Unidia \(Bifonazol\)/.test(doc.getElementById('lpCard_0').textContent));
+    const SIT = 'sitagliptina | 100 mg | ?';
+    confere(foto, [
+      ['Januvia\nSitagliptina\n100 mg', SIT], ['Xelevia 100 mg', SIT], ['Sitagliptina 100 mg', SIT], ['Levodopa 250 mg', ''], ['Etinilestradiol 0,03 mg', ''],
+      ['Levodopa\nCarbidopa\n250 mg + 25 mg', 'levodopa + carbidopa | 250 mg + 25 mg | ?'],
+      ['Sitagliptina + Cloridrato de metformina Mylan\n50 mg + 1000 mg', 'metformina + sitagliptina | 1000 mg + 50 mg | ?'],
+      ['Humalog\nMix25\n100 U/ml', MIX], ['Humalog KwikPen\nMix 25', MIX],
+      ['Blopress\nBlopress', 'candesartan | - | ?'], ['Telfast 120 mg', 'fexofenadina | 120 mg | ?'], ['Telfast\n120 mg', 'fexofenadina | 120 mg | ?'],
+      ['Aero OM', 'simeticone | - | ?'], ['Aero-OM.', 'simeticone | - | ?'], ['Neo Sinefrina', 'fenilefrina | - | ?'], ['Canesten, creme', 'clotrimazol | 10 mg/g | ?'],
+      ['Neo-Sinefrina\nAlergo', BEC], ['Aero-OM\nLaxante', 'bisacodilo | 5 mg | ?'], ['Dolostop\nDuo', 'ibuprofeno + paracetamol | 150 mg + 500 mg | ?'],
+      ['Canesten\nUnidia\n10 mg/g', 'bifonazol | 10 mg/g | ?'], ['Cetix\nSpray Nasal', BUD],
+      ['Calcium D Sandoz\nCarbonato de cálcio + Colecalciferol\n1500 mg + 400 U.I.', 'carbonato de calcio + colecalciferol | 1500 mg + 400 U.I. | ?'],
+      ['Losartan 50 mg + 12,5 mg', 'losartan | - | ?'], ['Losartan 150 mg', 'losartan | - | ?'], ['Olmetec 20 mg', 'olmesartan medoxomilo | - | ?'],
+      ['Perindopril + Xptolina\n4 mg', 'perindopril | - | ?'], ['Fentanilo\n100 µg/h', 'fentanilo | 100 µg/h | ?'],
+      ['Lasix 40 mg\nCanesten\nClotrimazol 10 mg/g', 'furosemida | 40 mg | ? ## clotrimazol | 10 mg/g | ?'],
+    ]);
+    t('foto: dois fármacos igualmente parecidos, nenhum', win.eval(`(()=>{ const n=[...buildNameIndex().exact.keys()].filter(a=>/^[a-z]{6,9}$/.test(a)); let mau=0, vistos=0;
+      for(const a of n.slice(0,400)){ const c=a.slice(0,-1)+'q', f=fuzzyAlias(c); if(!f) continue; vistos++; const d=editDistance(f.alias,c);
+        const outros=buildNameIndex().byFirst.get(c[0]).filter(([x,r])=>editDistance(x,c)===d && !r.some(y=>f.recs.some(z=>z.key===y.key))); if(f.alias[0]===c[0] && outros.length) mau++; }
+      return vistos>50 && mau===0; })()`));
+    // botão «Procurar»
+    const procurar = (linha, nome) => { win.openListModal(); doc.getElementById('listRawText').value = linha; win.analyseListText();
+      const i = win.eval('listPending.findIndex(p=>!p.entry)'); doc.getElementById('lpName_' + i).value = nome; win.listRetryName(i);
+      const e = doc.getElementById('lpNameErr_' + i); return { lista: win.eval(`listPending.map(${mostra}).join(' ## ')`), erro: e && !e.classList.contains('hidden') ? e.innerText : '', tomas: win.eval('JSON.stringify(listPending[' + i + '].slots)') }; };
+    let pr = procurar('Xptol 120 mg ao jantar', 'Telfast');
+    t('«Procurar» usa a dose e as tomas da linha', pr.lista === 'fexofenadina | 120 mg' && pr.tomas === '{"jantar":1}');
+    pr = procurar('Xptol 20 UI ao deitar', 'Lantus');
+    t('«Procurar» uma insulina: as unidades ficam nas tomas', pr.lista === 'insulina glargina | 100 U/ml | ?' && pr.tomas === '{"deitar":20}');
+    [['Xptol 40 mg 1/2 de manhã', 'Furosemida', 'furosemida | 40 mg', '{"peqAlmoco":0.5}'], ['Xptol 5 1/2 ao jantar', 'Bisoprolol', 'bisoprolol | 5 mg', '{"jantar":0.5}'], ['Xptol 5 mg 2 ao jantar', 'Bisoprolol', 'bisoprolol | 5 mg', '{"jantar":2}'],
+      ['Xptol 20 UI de manhã e 10 UI ao deitar', 'Lantus', 'insulina glargina | 100 U/ml | ?', '{}'], ['Xptol 2,5 mg 4 cp ao domingo', 'Metotrexato', 'metotrexato | 2.5 mg | ?', '{"peqAlmoco":4}']].forEach(([linha, nome, certo, ts]) => {
+      pr = procurar(linha, nome); t(`«Procurar»: «${linha}» com «${nome}» → ${ts}`, pr.lista === certo && pr.tomas === ts); });
+    t('«Procurar» com um nome de vários: pede a substância', /Há vários medicamentos com este nome/.test(procurar('Xptol ao jantar', 'Vicks').erro));
+    t('«Procurar» com um nome que não existe', /Não corresponde a nenhum medicamento/.test(procurar('Xptol ao jantar', 'Zzzzzz').erro));
+    win.closeListModal();
+  }
 }
 
 secao('16c. Janelas: selecionar texto e largar o rato fora não fecha');
@@ -897,7 +1176,7 @@ secao('19e. Ensaio da médica de família (17/12/2026)');
   p = um('morfina 10 mg 2/2h');
   t('lista: «2/2h» não adivinha as tomas e fica na nota', tomas(p) === '' && p.notes === 'de 2 em 2 horas');
   p = um('fentanilo 25 mcg/h 72/72h');
-  t('lista: «72/72h» fica na nota', p.notes === 'de 72 em 72 horas' && p.suggested);
+  t('lista: «72/72h» fica na nota', p.notes === '72/72h' && p.suggested && !Object.keys(p.slots).length);
   p = um('alendronato 70 mg 48/48h');
   t('lista: «48/48h» → dias alternados', p.periodo === 'alternados');
   // a frequência não diária vê-se como a dose
@@ -1078,6 +1357,8 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     // um código que não está neste dispositivo
     const r3 = await abrirCom('https://pempal.mgfmais.pt/pempal?guia=ZZZZZZ#juntar=' + lista, 2800);
     t('guia que não está no dispositivo: avisa e fica numa guia nova', r3.avisos.some((m) => /não está guardada/.test(m)) && r3.w.eval('guideCode') === null && r3.w.eval('listPending').length === 3);
+    await r3.w.juntarListaRecebida(['Azitromicina + Vonoprazan 1 ao jantar'], '');
+    t('lista da PEM: a metade que não se reconhece fica à vista', r3.w.eval("listPending.map(p=>(p.key||'NR')+(p.suggested?' ?':'')).join('|')") === 'azitromicina ?|NR ?');
     // sem lista no endereço, tudo como antes
     const r4 = await abrirCom('https://pempal.mgfmais.pt/pempal#outra-coisa');
     t('sem lista no endereço não abre nada', r4.w.document.getElementById('listModal').classList.contains('hidden'));
