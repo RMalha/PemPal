@@ -30,6 +30,7 @@ const fs = require('fs');
 const path = require('path');
 const XLSX = require('xlsx');
 const { jsonParaScript } = require('./json-para-script.js');
+const { trocasDeDosagem } = require('./conferir-base.js');
 
 const ROOT = path.join(__dirname, '..');
 const HTML_FILE = path.join(ROOT, 'pempal.html');
@@ -391,6 +392,9 @@ async function main() {
   );
   if (d.substSairam.length) console.log(`Substâncias que saíram (${d.substSairam.length}): ${d.substSairam.join('; ')}`);
   if (d.substEntraram.length) console.log(`Substâncias que entraram (${d.substEntraram.length}): ${d.substEntraram.join('; ')}`);
+  // Só mostra: à mão, quem corre isto é que decide. No GitHub, quem pára é o conferir-base.js.
+  const trocas = trocasDeDosagem(antiga, MEDS);
+  if (trocas.length) console.log(`\nDOSAGENS TROCADAS (${trocas.length}), confirme no Infarmed antes de publicar:\n  ${trocas.join('\n  ')}`);
 
   const poucas =
     MEDS.length < antiga.length * MINIMO_FACE_A_ATUAL || nApres < aApres * MINIMO_FACE_A_ATUAL;

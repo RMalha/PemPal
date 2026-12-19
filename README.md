@@ -171,7 +171,26 @@ as colunas dos preços, pára sem escrever. Cada alteração fica numa linha de
 No GitHub, `.github/workflows/atualizar-base.yml` faz isto sozinho todos os dias:
 descarrega, compara, corre os testes e só então grava o `pempal.html` novo, que a
 Cloudflare publica. São dois trabalhos: o primeiro instala pacotes e só pode ler; o segundo
-grava, depois de `tools/conferir-base.js` ver que só mudaram os dados. Se falhar, nada é publicado e o GitHub avisa por e-mail.
+grava, depois de `tools/conferir-base.js` ver que só mudaram os dados, que têm o formato certo e que
+ficaram pelo menos 90% das substâncias e das apresentações que já lá estavam e que nenhuma dosagem foi trocada por
+outra. Se falhar, nada é publicado e o GitHub avisa por e-mail.
+
+### Aceitar uma dosagem trocada
+
+Se num medicamento sair uma dosagem e entrar outra, com o mesmo nome, forma e embalagem, a tarefa do GitHub pára e
+diz quais são. Enquanto não se resolver, a base publicada fica como está. Confirmar no Infarmed e, se estiver certo,
+atualizar à mão, com o `pempal.html` sem outras mudanças por publicar:
+
+```
+git pull --rebase
+npm run atualizar-base          # mostra outra vez as dosagens trocadas
+npm test
+git commit -m "Base do Infarmed: dosagem trocada confirmada" pempal.html tools/registo-infarmed.txt
+git push
+```
+
+Vale só para as trocas dessa atualização: a seguinte volta a parar. Se a lista mostrar uma troca que não confirmou,
+não publicar: `git restore pempal.html tools/registo-infarmed.txt`.
 
 ## Interações medicamentosas
 
@@ -306,10 +325,11 @@ Eur Geriatr Med. 2023;14(4):625–632. [doi:10.1007/s41999-023-00777-y](https://
 Licenciado sob [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/).
 **Alterações face ao original** (indicação exigida pela licença): traduzidos para português e
 convertidos em regras de avaliação automática, ligadas às DCI e apresentações comercializadas em
-Portugal. **O conteúdo clínico dos critérios não foi alterado** — nenhum critério foi acrescentado,
-removido ou modificado quanto ao que recomenda.
+Portugal. Alguns critérios foram simplificados, para se poderem avaliar com os dados que o programa
+recolhe. Para a redação completa, veja o artigo original.
 
-**Cobertura:** os 189 critérios da versão 3 (133 STOPP + 56 START). Três (STOPP A1, A2 e START A1)
+**Cobertura:** 188 dos 190 critérios da versão 3: os 133 STOPP e 55 dos 57 START. Faltam o START H5
+(vitamina D com défice confirmado) e o START K1 (opioide potente na dor moderada a grave). Três (STOPP A1, A2 e START A1)
 dependem da indicação de cada prescrição e surgem como pergunta de revisão, não como alerta
 automático. Cada critério só é avaliado se os dados clínicos de que depende estiverem preenchidos —
 a ausência de alerta não significa conformidade.

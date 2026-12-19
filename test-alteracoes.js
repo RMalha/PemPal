@@ -279,6 +279,190 @@ secao('14b. Colar do DocPilot nos dados clínicos');
   SET('clinicalData', 'null');
 }
 
+secao('14c. Dados clínicos: todos os campos que uma regra usa se podem preencher');
+{
+  const DX_LABEL = G('DX_LABEL'), DX_SUBS = G('DX_SUBS'), PAI = G('DX_PARENT'), REL = G('CLINICAL_REL'), MEDS = G('MEDS'), DC = G('DRUG_CLASSES');
+  const opts = { dup: false, dose: false, inter: false, price: false, combo: false, stopp: true };
+  const por = win.eval('(cd) => { clinicalData = cd; }');
+
+  // --- 1. o detetor: se um campo cinzento, preenchido, mudasse a análise de uma guia, o médico não o podia dizer.
+  // Corre as regras com cada fármaco da base e com pares de classes, e muda um campo cinzento de cada vez.
+  const NUM = { idade: [70, 90], tfg: [5, 20, 40], tas: [80, 145, 200], tad: [60, 120], fc: [40, 55], k: [2.5, 6], na: [120], ca: [1.8, 2.9], imc: [15],
+    qtc: [460, 500], fosforo: [2.5], hb: [8], sexo: ['F', 'M'], fragilidade: [true], fimVida: [true], quedaPostural: [true] };
+  t('o detetor conhece todos os campos do formulário que não são diagnósticos',
+    JSON.stringify([...doc.querySelectorAll('#clinicalModal [data-clrel]')].map((e) => e.dataset.clrel).sort()) === JSON.stringify(Object.keys(NUM).sort()));
+  const detetar = (so, quais = (pode) => !pode) => {
+    const ids = Object.keys(DX_LABEL), campos = [...ids.map((id) => ['dx', id]), ...Object.keys(NUM).map((id) => ['n', id])];
+    let s = 12345; const ale = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;   // sempre os mesmos «acasos»
+    const acaso = (p) => { const cd = { dx: {}, duracoes: {} }; ids.forEach((id) => { if (ale() < p) { cd.dx[id] = true; if (PAI[id]) cd.dx[PAI[id]] = true; } });
+      Object.entries(NUM).forEach(([id, v]) => { if (ale() < p && id !== 'fimVida') cd[id] = v[Math.floor(ale() * v.length)]; }); return cd; };
+    const copia = (cd) => ({ ...cd, dx: { ...cd.dx }, duracoes: { ...cd.duracoes } });
+    const meds = G('medications'), achados = new Set();   // «campo > critério»
+    const corre = (cd, set) => { por(cd); const it = []; win.runClinicalStoppStart(it, set, () => []); return it.map((i) => i.title + '|' + i.text); };
+    const junta = (id, a, b) => [...a.filter((x) => !b.includes(x)), ...b.filter((x) => !a.includes(x))].forEach((x) => achados.add(id + ' > ' + x.split(' — ')[0]));
+    const ver = (chaves, contextos) => {
+      meds.length = 0; chaves.forEach((k, i) => meds.push({ id: i + 1, key: k, dci: k, comp: [k], nome: k, doseTxt: '0.25 mg', jejum: '1', sos: '' }));
+      const set = new win.Set(chaves), rel = win.clinicalRelevantIds(), comTempo = new Set(win.medsComDuracaoRelevante().map((m) => m.key));
+      const pode = (x, id) => rel.has(id) || (x === 'dx' && (DX_SUBS[id] || []).some(([sub]) => rel.has(sub)));
+      for (const cd of contextos) {
+        const base = corre(cd, set);
+        for (const [x, id] of campos.filter(([x, id]) => quais(pode(x, id), id))) for (const v of x === 'dx' ? [true] : NUM[id]) {
+          const a = copia(cd), b = copia(cd);   // uma sub-opção só existe com o diagnóstico dela marcado
+          if (x === 'dx') { delete a.dx[id]; b.dx[id] = true; if (PAI[id]) a.dx[PAI[id]] = b.dx[PAI[id]] = true; } else { a[id] = null; b[id] = v; }
+          junta(id, corre(a, set), corre(b, set));
+        }
+        for (const k of chaves) if (!comTempo.has(k)) for (const v of [1, 100]) { const b = copia(cd); b.duracoes[k] = v; junta('semanas ' + k, base, corre(b, set)); }
+      }
+    };
+    const C = [{ dx: {}, duracoes: {} }, acaso(0.2), acaso(0.5)];
+    ver([], [...C, ...Array.from({ length: 40 }, (_, i) => acaso(i % 2 ? 0.5 : 0.15))]);
+    if (so) so.forEach((g) => ver(g, C));
+    else {
+      // os da base, os das classes e os escritos nas regras, mesmo que hoje não estejam à venda
+      const nasRegras = [...win.runClinicalStoppStart.toString().matchAll(/'([a-z][a-z +()-]+)'/g)].map((m) => m[1]);
+      new Set([...MEDS.flatMap((m) => m[2]), ...Object.values(DC).flat(), ...nasRegras]).forEach((c) => ver([c], C));
+      const reps = [...new Set([...Object.values(DC).map((v) => v[0]), 'acido acetilsalicilico', 'clopidogrel'])];
+      reps.forEach((a, i) => reps.slice(i + 1).forEach((b, j) => ver([a, b], [C[(i + j) % 3]])));
+    }
+    return [...achados].sort();
+  };
+  // Regra do médico: um campo só abre se servir para os fármacos da guia; «*» só se um START o pede com o fármaco AUSENTE.
+  // Ficam fechados de propósito, porque o START aparece na mesma sem eles (só o afinam ou calam):
+  const SO_AFINAM = ['fragilidade > START B1', 'fragilidade > START B2', 'insufResp > START G2'];
+  // E o tempo do AAS (STOPP C3): a regra usa o mais longo dos dois, e pergunta-se só o do clopidogrel.
+  const achados = detetar().filter((x) => !SO_AFINAM.includes(x));
+  t('nenhum campo cinzento mudaria a análise (achados: ' + achados.join(', ') + ')', achados.join() === 'semanas acido acetilsalicilico > STOPP C3');
+  {
+    // O contrário: cada campo «*» tem de mudar um START numa guia sem fármacos. Estes já eram «*» e só servem STOPP, ou todas as regras:
+    const JA_ERAM = ['dm2', 'hta', 'ic', 'icFep', 'idade', 'tsv'];
+    const servem = new Set(detetar([], (pode, id) => REL[id] === '*').map((x) => x.split(' > ')).filter(([, c]) => /^START/.test(c)).map(([id]) => id));
+    const semRazao = Object.keys(REL).filter((id) => REL[id] === '*' && !servem.has(id)).sort();
+    t('só está sempre aberto o que um START pede sem o fármaco na guia (sem razão: ' + semRazao.join(', ') + ')', semRazao.join() === JA_ERAM.join());
+  }
+  {
+    const antes = { gave: REL.gave, depressao: REL.depressao };
+    delete REL.gave; REL.depressao = ['Antidepressivos'];
+    t('o detetor apanha um campo por ligar e um ligado ao contrário', detetar([['clopidogrel']]).filter((x) => !SO_AFINAM.includes(x)).join() === 'depressao > START D2,gave > STOPP F6');
+    Object.assign(REL, antes);
+  }
+
+  // --- 2. pelo formulário: marcar, guardar e ver o aviso
+  const abre = (...comps) => {
+    SET('medications', '[]'); por(null);
+    comps.forEach((c, i) => { const m = MEDS.find((x) => x[0] === c) || MEDS.find((x) => x[2].includes(c)) || [c, c, [c], [[c, 'Comprimido', '10 mg', '30 unidade(s)', 1, 1, 1]]], a = m[3][0];   // se sair do mercado, o ensaio continua
+      G('medications').push({ id: i + 1, key: m[0], dci: m[1], comp: m[2], nome: a[0], forma: a[1], doseTxt: a[2], emb: a[3], pvp: a[4], pu: a[5], jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', notes: '' }); });
+    win.runAnalysis(true, opts); win.openClinicalModal();
+  };
+  const caixa = (id) => doc.querySelector(`#clDxContainer label input[data-dx="${id}"]`);
+  const popup = () => !doc.getElementById('dxSubModal').classList.contains('hidden');
+  const marca = (id, sub) => {
+    caixa(id).click();
+    if (sub) { const l = [...doc.querySelectorAll('#dxSubBody label')].find((x) => x.textContent === DX_LABEL[sub]); if (popup() && l) l.querySelector('input').click(); }
+    if (popup()) win.closeDxSubModal();
+  };
+  // nos campos de números é o rótulo que fica cinzento (a caixa nunca se fecha)
+  const aberto = (id) => { const e = doc.querySelector(`#clinicalModal [data-clrel="${id}"]`); return e ? !e.classList.contains('opacity-40') : !caixa(id).disabled; };
+  const escreve = (id, v) => { const e = doc.getElementById(id), rot = e.closest('div').querySelector('[data-clrel]'); if (aberto(rot.dataset.clrel)) e.value = String(v); };
+  const tempo = (c) => [...doc.querySelectorAll('#clDurContainer input[data-dur]')].find((e) => e.dataset.dur.split(' + ').includes(c));
+  const guarda = () => win.saveClinicalData();
+  const aviso = (re) => G('lastAnalysisItems').find((i) => re.test(i.title));
+
+  abre('acido acetilsalicilico', 'clopidogrel');
+  const C3 = 'Na prevenção secundária do AVC, acima de 4 semanas não há benefício provado face ao clopidogrel sozinho. Exceções: stent coronário nos últimos 12 meses, síndrome coronária aguda ou estenose carotídea sintomática de alto grau.';
+  let c3 = aviso(/^STOPP C3 /);
+  t('C3: sem o tempo, pergunta-o, com nível médio e sem o botão de remover', !!c3 && c3.sev === 'med' && !c3.fix && c3.text === 'AAS com clopidogrel: confirme há quanto tempo e porquê. ' + C3);
+  marca('dac', 'stentRecente'); guarda();
+  t('C3: com stent recente marcado, o aviso desaparece', G('clinicalData').dx.stentRecente === true && !aviso(/^STOPP C3 /));
+  abre('acido acetilsalicilico', 'clopidogrel');
+  t('C3: pergunta as semanas do clopidogrel e não as do AAS', !!tempo('clopidogrel') && !tempo('acido acetilsalicilico'));
+  tempo('clopidogrel').value = '3'; guarda();
+  t('C3: 3 semanas de associação não avisam', !aviso(/^STOPP C3 /));
+  win.openClinicalModal(); tempo('clopidogrel').value = '4'; guarda(); t('C3: 4 semanas ainda não avisam', !aviso(/^STOPP C3 /));
+  win.openClinicalModal(); tempo('clopidogrel').value = '60'; guarda();
+  c3 = aviso(/^STOPP C3 /);
+  t('C3: 60 semanas avisam, com o tempo e as exceções, sem o botão de remover o clopidogrel', !!c3 && c3.sev === 'high' && !c3.fix && c3.text === 'AAS com clopidogrel há 60 semanas. ' + C3);
+  abre('acido acetilsalicilico'); t('AAS sozinho: não pede semanas nem abre a janela do stent', !tempo('acido acetilsalicilico') && (marca('dac'), !popup()));
+
+  abre('varfarina'); marca('tev', 'tevProvocadoResolvido'); guarda();
+  t('C8/C9: com varfarina, marca-se o episódio provocado e avisa', /aos 6 meses\. Depois de uma embolia pulmonar, aos 12 meses\.$/.test((aviso(/^STOPP C8\/C9 /) || {}).text));
+  win.openClinicalModal(); tempo('varfarina').value = '30'; guarda(); t('C8/C9: 30 semanas não avisam', !aviso(/^STOPP C8\/C9 /));
+  win.openClinicalModal(); tempo('varfarina').value = '60'; guarda(); t('C8/C9: 60 semanas avisam', /há 60 semanas/.test((aviso(/^STOPP C8\/C9 /) || {}).text));
+
+  for (const [comp, dx, sub, cod] of [['clopidogrel', 'gave', '', 'STOPP F6'], ['apixabano', 'gave', '', 'STOPP F6'], ['ciprofloxacina', 'bacteriuriaAssintomatica', '', 'STOPP I8'], ['pivmecilinam', 'bacteriuriaAssintomatica', '', 'STOPP I8'],
+    ['furosemida', 'edemaMaleolar', '', 'STOPP B8'], ['ropinirol', 'parkinsonismo', 'parkinsonismoInduzido', 'STOPP D23'], ['lidocaina', 'artrose', '', 'STOPP L4'],
+    ['hidroxizina', 'insonia', '', 'STOPP D25'], ['sertralina', 'hemorragiaRisco', '', 'STOPP D7'], ['cloropromazina', 'demencia', '', 'STOPP D21'],
+    ['paracetamol', 'depressao', '', 'START D2'], ['paracetamol', 'ansiedade', '', 'START D5'], ['paracetamol', 'refluxo', '', 'START F1'], ['paracetamol', 'obstipacao', '', 'START F5'],
+    ['paracetamol', 'ar', '', 'START H1'], ['paracetamol', 'parkinsonismo', 'parkinsonIdiopatica', 'START D1']]) {
+    abre(comp); const re = new RegExp('^' + cod + ' '), antes = !!aviso(re); marca(dx, sub); guarda();
+    t(`${cod}: com ${comp}, marca-se «${DX_LABEL[sub || dx]}» e avisa`, !antes && G('clinicalData').dx[sub || dx] === true && !!aviso(re));
+  }
+  for (const [campos, cod] of [[{ clTas: 170, clTad: 95 }, 'START B1'], [{ clTfg: 20, clCa: 1.9 }, 'START E1'], [{ clTfg: 20, clFosforo: 2.1 }, 'START E2']]) {
+    abre('paracetamol'); Object.entries(campos).forEach(([id, v]) => escreve(id, v)); guarda();
+    t(`${cod}: os valores escrevem-se sem o fármaco na guia e avisa`, !!aviso(new RegExp('^' + cod + ' ')));
+  }
+  abre('paracetamol'); marca('anemiaSintomatica'); escreve('clTfg', 20); escreve('clHb', 8); guarda(); t('START E3: a hemoglobina escreve-se e avisa', !!aviso(/^START E3 /));
+
+  abre('colquicina'); marca('gota'); tempo('colquicina').value = '8'; guarda(); t('H6: colquicina há 8 semanas não avisa', !aviso(/^STOPP H6 /));
+  win.openClinicalModal(); tempo('colquicina').value = '20'; guarda(); t('H6: colquicina há 20 semanas avisa', /há 20 semanas/.test((aviso(/^STOPP H6 /) || {}).text));
+
+  // --- 3. a janela das qualificações só abre se houver alguma que se possa marcar
+  const icone = (id) => !doc.querySelector(`#clDxContainer [data-dx-editar="${id}"]`).classList.contains('hidden');
+  abre('paracetamol'); caixa('hta').click();
+  t('Hipertensão sem betabloqueador: fica marcada, sem janela nem ícone', caixa('hta').checked && !popup() && !icone('hta'));
+  guarda(); t('Hipertensão: fica guardada', G('clinicalData').dx.hta === true);
+  abre('bisoprolol'); caixa('hta').click();
+  t('Hipertensão com betabloqueador: a janela abre, com a opção por marcar', popup() && icone('hta') && !doc.querySelector('#dxSubBody input').disabled);
+  win.closeDxSubModal(); guarda();
+  t('uma janela aberta tem sempre pelo menos uma opção que se pode marcar', [['paracetamol'], ['varfarina'], ['clopidogrel'], ['bisoprolol'], ['estradiol']].every((g) => {
+    abre(...g); return Object.keys(DX_SUBS).every((id) => { if (caixa(id).disabled) return true; caixa(id).click(); const bem = !popup() || [...doc.querySelectorAll('#dxSubBody input')].some((c) => !c.disabled); if (popup()) win.closeDxSubModal(); return bem; });
+  }));
+  // --- 4. o que não serve para a guia fica fechado
+  abre('paracetamol');
+  t('só com paracetamol: fechado o que pede um fármaco que não está na guia', ['fragilidade', 'insufResp', 'gave', 'bacteriuriaAssintomatica', 'edemaMaleolar', 'tev', 'quedas', 'insonia', 'artrose', 'hemorragiaRisco', 'qtc', 'k', 'na', 'fc'].every((id) => !aberto(id)));
+  abre('sinvastatina'); t('fragilidade abre com uma estatina', aberto('fragilidade'));
+  abre('diazepam'); t('insuficiência respiratória abre com uma benzodiazepina', aberto('insufResp'));
+
+  // --- 5. nomes: o dabigatrano e o sacubitril/valsartan são reconhecidos
+  const D = 'dabigatrano etexilato';
+  abre(D); marca('fa'); guarda(); t('dabigatrano na FA: não diz que falta anticoagulante', !aviso(/^START C1 /));
+  abre(D, 'acido acetilsalicilico'); marca('fa'); escreve('clTfg', 25); guarda();
+  t('dabigatrano: C4 (com AAS na FA) e E2 (TFGe < 30), com o botão de remover o dabigatrano', !!aviso(/^STOPP C4 /) && ((aviso(/^STOPP E2 /) || {}).fix || { ids: [] }).ids.join() === '1');
+  abre(D); marca('gave'); marca('tev', 'tevProvocadoResolvido'); tempo(D).value = '60'; guarda(); t('dabigatrano: F6 e C8/C9, com as semanas', !!aviso(/^STOPP F6 /) && /há 60 semanas/.test((aviso(/^STOPP C8\/C9 /) || {}).text));
+  abre(D, 'verapamilo'); t('dabigatrano com verapamilo: C13/C14', !!aviso(/^STOPP C13\/C14 /));
+  abre(D, 'ibuprofeno'); t('dabigatrano com AINE: C10', !!aviso(/^STOPP C10 /));
+  abre(D, 'apixabano'); win.runAnalysis(true, { ...opts, dup: true }); t('dabigatrano com apixabano: duplicação de classe', !!aviso(/^Duplicação de classe: Anticoagulantes$/));
+  const ferB9 = (c) => { abre(c); marca('ic', 'icFer'); guarda(); return !!aviso(/^START B9 /); };
+  t('START B9: não sugere sacubitril/valsartan a quem já o toma', ferB9('ramipril') && !ferB9('sacubitril + valsartan'));
+  win.closeClinicalModal(); SET('medications', '[]'); por(null); SET('lastAnalysisState', 'null');
+}
+
+secao('14d. Os nomes usados nas regras existem na base');
+{
+  // A base escreve «dabigatrano etexilato» e as regras procuravam «dabigatrano»: ninguém era reconhecido, sem erro nenhum.
+  const base = new Set(G('MEDS').flatMap((m) => m[2])), DC = G('DRUG_CLASSES');
+  const codigo = win.runClinicalStoppStart.toString(), usados = new Map();
+  const usa = (n, onde) => { if (!usados.has(n)) usados.set(n, onde); };
+  Object.entries(DC).forEach(([c, v]) => v.forEach((n) => usa(n, 'classe ' + c)));
+  ['DOSE_MAX_DIA', 'DOSE_MAX_SEMANA', 'DOSE_MAX_IDOSO', 'DOSE_MAX_TFG'].forEach((c) => Object.keys(G(c)).forEach((n) => usa(n, c)));
+  Object.values(G('CLINICAL_REL')).flat().filter((x) => typeof x === 'string' && x[0] === '@').forEach((x) => usa(x.slice(1), 'CLINICAL_REL'));
+  [...html.matchAll(/(?:\btem|compSet\.has|compSet\]\.includes|presentes\.has)\('([^']+)'\)/g)].forEach((m) => usa(m[1], 'regra'));
+  // listas de fármacos dentro das regras: ['a','b',…].includes(…) e const NOME=['a','b',…]
+  [...codigo.matchAll(/\[((?:\s*'[a-z][^']*',?)+)\]\s*(?:\.includes|;)/g)].forEach((m) => [...m[1].matchAll(/'([^']+)'/g)].forEach((x) => usa(x[1], 'lista de uma regra')));
+  t('há nomes para conferir, de todos os sítios', usados.size > 250 && ['classe Anticoagulantes', 'DOSE_MAX_DIA', 'regra', 'lista de uma regra'].every((o) => [...usados.values()].includes(o)));
+  t('nenhuma regra procura uma associação («a + b»): as regras veem os componentes, um a um', [...usados.keys()].filter((n) => n.includes(' + ')).join() === '');
+  // Nome parecido: o da base tem todas as palavras do nosso («dabigatrano» → «dabigatrano etexilato»), ou o contrário, se nenhuma
+  // regra conhecer o da base. «dinitrato de isossorbida» não se confunde com o mononitrato. O «ferro» da base não é a carboximaltose.
+  const palavras = (n) => n.split(/[^a-z0-9]+/).filter((p) => p.length > 3), dentro = (a, b) => a.length > 0 && a.every((p) => b.includes(p));
+  const parecido = (n) => [...base].filter((b) => dentro(palavras(n), palavras(b)) || (b !== 'ferro' && !usados.has(b) && dentro(palavras(b), palavras(n))));
+  const faltam = [...usados].filter(([n]) => !base.has(n)), trocados = faltam.filter(([n]) => parecido(n).length);
+  // Nome trocado: não existe na base, mas há lá um parecido. Um fármaco que sai do mercado não deixa parecido e só se mostra. À noite,
+  // no GitHub, nem um nome trocado pára a atualização: fica um aviso, e o ensaio falha da próxima vez que alguém o correr no computador.
+  const dizer = trocados.map(([n, o]) => `«${n}» (${o}) → na base: ${parecido(n).join(', ')}`).join(' | ');
+  if (process.env.GITHUB_ACTIONS && trocados.length) console.log('::warning::PEMPal: nomes das regras que não existem na base: ' + dizer);
+  t('os nomes das regras são os da base: ' + dizer, trocados.length === 0 || !!process.env.GITHUB_ACTIONS);
+  if (faltam.length) console.log('  (fora do mercado, sem efeito: ' + faltam.filter((x) => !trocados.includes(x)).map(([n]) => n).join(', ') + ')');
+}
+
 secao('15. Análise: STOPP/START e equivalências');
 {
   SET('clinicalData', 'null');
@@ -310,6 +494,37 @@ secao('15. Análise: STOPP/START e equivalências');
   t('com separador STOPP/START aos 65+', abas65.some(x => /STOPP/i.test(x)));
   t('sem "Sem equivalências aplicáveis" no resultado',
     !/Sem equivalências aplicáveis/.test(document_.getElementById('resultsContent').textContent));
+
+  // STOPP C8 (TVP, 6 meses) e C9 (embolia pulmonar, 12 meses): não se pergunta qual foi, por isso só avisa depois das 52 semanas
+  const stopp = (chaves, dx, duracoes) => {
+    SET('medications', '[]'); chaves.forEach((k) => add(k, ''));
+    SET('clinicalData', JSON.stringify({ idade: 80, dx, duracoes }));
+    const itens = []; w15(itens, new Set(G('medications').flatMap((m) => m.comp)), () => []);
+    return itens.filter((i) => i.cat === 'stopp');
+  };
+  const w15 = win.runClinicalStoppStart;
+  const c89 = (duracoes) => stopp(['varfarina'], { tevProvocadoResolvido: true }, duracoes).filter((i) => /STOPP C8\/C9/.test(i.title));
+  const PRAZOS = 'com o fator provocador já resolvido. Depois de um 1.º episódio de trombose venosa profunda, rever aos 6 meses. Depois de uma embolia pulmonar, aos 12 meses.';
+  t('STOPP C8/C9: 30 e 52 semanas não avisam', !c89({ varfarina: 30 }).length && !c89({ varfarina: 52 }).length);
+  t('STOPP C8/C9: 60 semanas avisa, com os dois prazos', c89({ varfarina: 60 }).length === 1 && c89({ varfarina: 60 })[0].text.endsWith(' há 60 semanas, ' + PRAZOS));
+  t('STOPP C8/C9: sem data de início avisa, sem inventar semanas', c89({}).length === 1 && c89({})[0].text.endsWith(PRAZOS) && !/semanas/.test(c89({})[0].text));
+  const h14 = (...extra) => stopp(['prednisolona', ...extra], { ar: true }, { prednisolona: 20 }).filter((i) => /(START H1|STOPP H4) /.test(i.title)).length;
+  t('START H1 e STOPP H4: sem modificador da doença avisam; com metotrexato, leflunomida ou etanercept não', h14() === 2 && !h14('metotrexato') && !h14('leflunomida') && !h14('etanercept'));
+  t('STOPP C8/C9: sem episódio provocado não avisa', !stopp(['varfarina'], {}, { varfarina: 60 }).some((i) => /C8/.test(i.title)));
+
+  // códigos START da versão 3: cada regra com o código certo
+  const start = stopp(['tramadol'], { osteoporose: true, dorNeuropatica: true }, {}).map((i) => i.title).filter((x) => /^START [HK]/.test(x)).sort();
+  t('START: H3 vitamina D, H4 antirreabsortivo, K2 laxante com opioide, K3 lidocaína', start.length === 4 && /^START H3 — Vitamina D/.test(start[0])
+    && /^START H4 — Terapêutica anti-reabsortiva/.test(start[1]) && /^START K2 — Laxante/.test(start[2]) && /^START K3 — Lidocaína/.test(start[3]));
+  {
+    // os números escritos no «Sobre» contam-se no código: se uma regra entrar ou sair, isto falha
+    const cod = (txt) => txt.split('/').flatMap((p) => { const [, l, a, , b] = /^([A-M])(\d+)(–[A-M]?(\d+))?$/.exec(p); return Array.from({ length: (b || a) - a + 1 }, (_, i) => l + (+a + i)); });
+    const unicos = (re) => new Set([...html.matchAll(re)].flatMap((m) => cod(m[1])));
+    const st = unicos(/(?:START |\bstart\(')([A-L]\d+(?:[/–][A-L]?\d+)*)(?=',| —)/g);
+    const sp = new Set([...unicos(/['"`]STOPP ([A-M]\d+(?:[/–][A-M]?\d+)*)(?= —| \/ START)/g), ...unicos(/^\s*\['[^']+', \d+, '(E\d+)'/gm), 'A3']);   // o A3 é o separador Duplicados
+    t('Sobre: 133 STOPP e 55 START, contados no código, sem o H5 nem o K1', sp.size === 133 && st.size === 55 && !st.has('H5') && !st.has('K1'));
+  }
+  SET('clinicalData', 'null');
 }
 
 secao('16. Painel de equivalências');
@@ -1457,7 +1672,7 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
       t('o mesmo aviso no fim da análise da guia e na FAQ das ferramentas', (html.split(AVISO).length - 1) === 5);
       t('Sobre → Aviso: a quem se destina e sem marcação CE', html.includes('Para médicos e outros profissionais de saúde; não se destina a doentes. Não tem marcação CE como dispositivo médico.'));
       t('Contacto: pede que se diga um erro num cálculo ou num valor', /erro num cálculo ou num valor/.test($('contactView').textContent) && /Não envie nomes/.test($('contactView').textContent));
-      t('STOPP/START: o crédito da análise não diz «parcial» e bate certo com o «Sobre»', !/implementação parcial/.test(html) && /os 189 critérios estão incluídos/.test(html) && /133 critérios\s+STOPP e todos os 56 START/.test(html));
+      t('STOPP/START: o crédito da análise não diz «parcial» e bate certo com o «Sobre»', !/implementação parcial/.test(html) && /Estão incluídos 188 dos 190, 3 deles/.test(html) && /188 dos 190 critérios da versão 3: os 133 STOPP e\s+55 dos 57 START/.test(html) && /inclui 188 dos 190 critérios da versão 3 \(faltam o START H5 e o START K1\)/.test(html) && !/189 critérios|56 START|[Cc]onteúdo clínico (dos critérios )?não/.test(html));
     }
     // o botão «Copiar para o SOAP» saiu (11/12/2026); a duração continua dentro da caixa
     pede('Amoxicilina', 'Otite média aguda', 0, 12, 2);
