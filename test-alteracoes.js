@@ -1724,6 +1724,74 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     const quantas = linhasEst().length;
     $('fcEstTodas').checked = true; w.fcEstCalcular();
     t('«Mostrar todas» mostra também as que não chegam', linhasEst().length > quantas && linhasEst().some((tr) => !tr.querySelector('.fc-ok')));
+    {
+      // «Ordenar por: Preço | Redução do LDL»: só muda a ordem das linhas
+      const R = $('fcEstResultado');
+      const botao = (o) => R.querySelector(`[data-ordem="${o}"]`);
+      const ler = () => linhasEst().map((tr) => { const p = tr.querySelector('.fc-preco-pvp'); return { html: tr.outerHTML, r: parseInt(tr.cells[1].textContent, 10), p: p ? Number(p.textContent.replace(' €', '').replace(',', '.')) : Infinity }; });
+      const emOrdem = (L, antes) => L.length > 1 && L.every((x, i) => !i || antes(L[i - 1], x));
+      const porPreco = (a, b) => a.p < b.p || (a.p === b.p && a.r >= b.r);
+      const porReducao = (a, b) => a.r > b.r || (a.r === b.r && a.p <= b.p);
+      const semTabela = () => { const c = R.cloneNode(true); c.querySelectorAll('tbody, .fc-ordenar').forEach((e) => e.remove()); return c.innerHTML; };
+      const porCatalogo = () => { const nomes = G('FC_ESTATINAS').estatinas.flatMap((e) => e.doses.map(([dose]) => `${e.nome} ${dose} mg`)); return linhasEst().length === nomes.length && linhasEst().every((tr, i) => tr.cells[0].textContent.startsWith(nomes[i])); };
+      t('estatinas: ao abrir, por estatina e dose, sem nenhum botão marcado', porCatalogo() && ['preco', 'reducao'].every((o) => botao(o).getAttribute('aria-pressed') === 'false' && !botao(o).classList.contains('fc-ativo')));
+      t('estatinas: a nota diz que o preço é só o da estatina', R.textContent.includes('O preço é só o da estatina, sem ezetimiba nem ácido bempedoico.'));
+      const FRASE = 'O preço é só o da estatina, sem ezetimiba nem ácido bempedoico.';
+      const ondeFrase = () => [...R.querySelectorAll('p')].filter((p) => p.textContent.includes(FRASE)).map((p) => (p.previousElementSibling.matches('.fc-ordenar') && p.nextElementSibling.matches('.fc-tabela') && p.textContent === FRASE && !p.matches('.fc-nada') ? 'cima' : p.matches('.fc-tabela + .fc-nada') ? 'fim' : '?')).join();
+      t('estatinas: sem ordem escolhida, a frase do preço está só no fim', ondeFrase() === 'fim');
+      const antes = ler(), resto = semTabela();
+      botao('preco').focus(); botao('preco').click();
+      const depois = ler();
+      t('estatinas: por preço, do mais barato para o mais caro; nos empates, a maior redução primeiro', emOrdem(depois, porPreco));
+      t('estatinas: quem não tem preço vai para o fim', depois.some((x) => x.p === Infinity) && depois.slice(depois.findIndex((x) => x.p === Infinity)).every((x) => x.p === Infinity));
+      t('estatinas: ordenar não muda linhas, valores nem textos', resto.replace(FRASE + ' ', '') === semTabela().replace(`<p class="text-sm mb-2">${FRASE}</p>`, '') && depois.map((x) => x.html).sort().join('') === antes.map((x) => x.html).sort().join('') && depois.map((x) => x.html).join('') !== antes.map((x) => x.html).join(''));
+      t('estatinas: o botão escolhido fica marcado e o teclado não perde o lugar', botao('preco').getAttribute('aria-pressed') === 'true' && botao('reducao').getAttribute('aria-pressed') === 'false' && d.activeElement === botao('preco'));
+      t('estatinas: por preço, a frase do preço passa para junto dos botões e não se repete no fim', ondeFrase() === 'cima');
+      $('fcEstLdl').value = '165'; $('fcEstTodas').checked = false; w.fcEstCalcular();
+      t('estatinas: LDL 165 por preço: a 1.ª linha só chega com as associações e a frase está em cima', !linhasEst()[0].cells[2].textContent.includes('✓') && linhasEst()[0].cells[4].textContent.includes('✓') && ondeFrase() === 'cima');
+      t('estatinas: a ordem escolhida mantém-se quando se muda o LDL', emOrdem(ler(), porPreco));
+      botao('reducao').click();
+      t('estatinas: por redução do LDL, da maior para a menor; nos empates, o mais barato primeiro', emOrdem(ler(), porReducao));
+      t('estatinas: por redução, a frase do preço volta ao fim', ondeFrase() === 'fim');
+      t('estatinas: a escolha diz só «Ordenar por», «Preço» e «Redução do LDL»', R.querySelector('.fc-ordenar').textContent === 'Ordenar porPreçoRedução do LDL' && [...R.querySelectorAll('.fc-ordenar button')].every((b) => b.type === 'button'));
+      $('fcEstLdl').value = '160';
+    }
+    {
+      // o número mostrado e o ✓ nunca se contradizem: antes, 69,6 aparecia «70 mg/dL ✓» com alvo «< 70»
+      const n = (s) => parseFloat(s.replace(',', '.')), guardar = ['fcEstLdl', 'fcEstRisco', 'fcEstUnidade'].map((id) => [id, $(id).value]);
+      const mmol = [...$('fcEstUnidade').options].map((o) => o.value).find((v) => v === 'mmol'), mg = [...$('fcEstUnidade').options].map((o) => o.value).find((v) => v !== 'mmol');
+      let mal = 0, vistas = 0; $('fcEstTodas').checked = true;
+      for (const [un, valores] of [[mg, Array.from({ length: 24 }, (_, i) => 53 + i * 11)], [mmol, [1.37, 2.07, 2.63, 3.4, 4.94, 5.57, 7.25]]]) for (const r of [...$('fcEstRisco').options].map((o) => o.value)) for (const v of valores) {
+        $('fcEstUnidade').value = un; $('fcEstRisco').value = r; $('fcEstLdl').value = String(v).replace('.', ','); w.fcEstCalcular();
+        const alvo = [...$('fcEstResultado').querySelectorAll('.fc-sub')].map((x) => x.textContent).find((x) => /^Alvo/.test(x)), A = n(/LDL < ([\d,]+)/.exec(alvo)[1]), H = /≤ ([\d,]+) m/.exec(alvo);
+        linhasEst().forEach((tr) => [2, 3, 4].forEach((i) => { const x = tr.cells[i].textContent, m = n(x); vistas++; if ((m < A && (!H || m <= n(H[1]))) !== x.includes('✓')) mal++; }));
+      }
+      t('estatinas: o LDL mostrado e o ✓ nunca se contradizem', vistas > 5000 && mal === 0);
+      $('fcEstUnidade').value = mg; $('fcEstRisco').value = 'moderado'; $('fcEstLdl').value = '175'; w.fcEstCalcular();   // alvo < 100; 175 menos 43% = 99,75
+      t('estatinas: 99,75 com alvo «< 100» mostra «99,8 ✓», e não «100 ✓»', linhasEst().find((tr) => tr.cells[0].textContent.startsWith('Rosuvastatina 10 mg')).cells[2].textContent === '99,8 mg/dL ✓');
+      // o cabeçalho segue a mesma regra do ✓: com o LDL igual ao alvo («<») ainda falta reduzir, e nunca «0%»
+      const atualAntes = $('fcEstAtual').value; $('fcEstTodas').checked = false;
+      const atorva20 = [...$('fcEstAtual').options].find((o) => o.textContent === 'Atorvastatina 20 mg');
+      const iE = G('FC_ESTATINAS').estatinas.findIndex((e) => e.nome === 'Atorvastatina'), red = G('FC_ESTATINAS').estatinas[iE].doses.find((x) => x[0] === 20)[1];
+      const trat = (b) => String(b * (100 - red) / 100).replace('.', ',');   // o LDL de hoje que corresponde a b sem tratamento
+      const cab = (un, r, ldl, toma) => { $('fcEstUnidade').value = un; $('fcEstRisco').value = r; $('fcEstLdl').value = ldl; $('fcEstAtual').value = toma || ''; w.fcEstCalcular(); return $('fcEstResultado').querySelector('.fc-grande').textContent; };
+      const falta1 = (x) => x === '1% de redução necessária em relação ao valor sem tratamento', noAlvo = (x) => x === 'Já está no alvo sem tratamento';
+      for (const [nome, certo, ...caso] of [
+        ['LDL 100 com alvo < 100', falta1, mg, 'moderado', '100'], ['LDL 100,3 com alvo < 100', falta1, mg, 'moderado', '100,3'], ['LDL 99 com alvo < 100', noAlvo, mg, 'moderado', '99'],
+        ['LDL 116 no baixo risco', falta1, mg, 'baixo', '116'], ['LDL 115 no baixo risco', noAlvo, mg, 'baixo', '115'],
+        ['2,59 mmol/L com alvo < 2,59', falta1, mmol, 'moderado', '2,59'], ['2,58 mmol/L com alvo < 2,59', noAlvo, mmol, 'moderado', '2,58'], ['3,00 mmol/L no baixo risco', falta1, mmol, 'baixo', '3,00'], ['2,99 mmol/L no baixo risco', noAlvo, mmol, 'baixo', '2,99'],
+        ['em tratamento, 100 sem tratamento', falta1, mg, 'moderado', trat(100), atorva20.value], ['em tratamento, 99 sem tratamento', noAlvo, mg, 'moderado', trat(99), atorva20.value],
+      ]) { const x = cab(...caso); t(`estatinas: cabeçalho, ${nome}: ${certo === falta1 ? 'falta 1%' : 'já está no alvo'}`, certo(x) && linhasEst().length > 0); }
+      let incoerentes = 0;
+      for (const [un, de, passo] of [[mg, 50, 0.7], [mmol, 1.3, 0.01]]) for (const r of [...$('fcEstRisco').options].map((o) => o.value)) for (const toma of ['', atorva20.value]) for (let i = 0; i < 110; i++) {
+        const x = cab(un, r, (de + i * passo).toFixed(2).replace('.', ','), toma);
+        const mostraTabela = linhasEst().length > 0, semSaida = /Nenhuma estatina/.test($('fcEstResultado').textContent);
+        if (/^0%/.test(x) || mostraTabela === semSaida || (noAlvo(x) && !linhasEst().every((tr) => tr.cells[2].textContent.includes('✓')))) incoerentes++;
+      }
+      t('estatinas: nunca «0%», e «Já está no alvo» só quando todas as doses têm ✓', incoerentes === 0);
+      $('fcEstAtual').value = atualAntes;
+      guardar.forEach(([id, v]) => { $(id).value = v; }); $('fcEstTodas').checked = false; w.fcEstCalcular();
+    }
     $('fcEstTodas').checked = false;
     w.DOSES_PED_SUSPENSAS = true;
   }

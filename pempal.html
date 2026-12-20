@@ -144,6 +144,11 @@
         .fc-verde { color:#1a7a43; }
         .fc-sub { font-size:.82rem; color:#4b5563; margin:.15rem 0; }
         .fc-check { display:inline-flex; align-items:center; gap:.35rem; font-size:.85rem; margin-right:1rem; }
+        .fc-ordenar { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin-bottom:.5rem; }
+        .fc-ordenar .fc-etiqueta { margin-bottom:0; }
+        .fc-ordenar button { min-height:2.25rem; }
+        .fc-ordenar button:focus-visible { outline:2px solid #c65b27; outline-offset:-3px; border-radius:999px; }
+        @media (pointer:coarse){ .fc-ordenar button { min-height:2.75rem; } }
         .fc-tabela { overflow-x:auto; }
         .fc-tabela table { width:100%; border-collapse:collapse; font-size:.8rem; }
         .fc-tabela th { text-align:left; font-size:.65rem; text-transform:uppercase; color:#6b7280; padding:.4rem; border-bottom:2px solid #e5e7eb; }
@@ -5398,6 +5403,22 @@
         function fcEstDataPrecos(){
             try{ return new Date(MEDS_UPDATED_AT).toLocaleDateString('pt-PT'); }catch(e){ return 'hoje'; }
         }
+        // ordem das linhas da tabela, à escolha do médico (19/12/2026); só muda a ordem, nunca as linhas nem os valores.
+        // Compara-se o que a tabela mostra (a redução e o PVP em cêntimos); nos empates decide o outro critério.
+        // Ao abrir não há escolha feita: fica por estatina e dose, para não pôr logo a dose mais alta em cima
+        let fcEstOrdem = '';
+        const FC_EST_ORDENS = [['preco','Preço'],['reducao','Redução do LDL']];
+        function fcEstOrdenar(ordem){
+            fcEstOrdem = ordem;
+            fcEstCalcular();
+            const b = document.querySelector('#fcEstResultado [data-ordem="'+ordem+'"]');
+            if(b) b.focus({preventScroll:true});   // a tabela foi refeita: quem usa o teclado continua no mesmo botão
+        }
+        function fcEstComparar(a, b){
+            const cent = x => x.p ? Math.round(x.p.porComp*100) : 1e9;   // sem preço à venda: para o fim
+            const preco = cent(a)-cent(b), reducao = b.r-a.r;
+            return fcEstOrdem==='preco' ? preco||reducao : reducao||preco;
+        }
         function fcEstCalcular(){
             const out = document.getElementById('fcEstResultado');
             if(!FC_ESTATINAS) return;
@@ -5416,35 +5437,51 @@
             const base = ldl/ficou;
             const alvo = Math.min(risco.alvo, risco.metade ? base*0.5 : Infinity);
             const precisa = Math.max(0, 1-alvo/base);
+            // ✓ decide-se pelos limites como estão escritos («<» o alvo, «≤» metade) e o número mostrado nunca o contradiz:
+            // 69,6 arredondado dava «70 mg/dL ✓» com alvo «< 70». Quando o arredondamento engana, mostram-se mais casas decimais.
+            const un = mmol?FC_MMOL:1, casasU = mmol?2:0, arr = (x,c) => Math.round(x*10**c)/10**c;
+            const limite = arr(risco.alvo/un, casasU), metade = base*0.5/un, metadeMostrada = arr(metade, casasU+1);
+            const chegaLdl = (v, m) => v<limite-1e-9 && (!risco.metade || v<=m+1e-9);
+            const chega = r => chegaLdl(arr(base*(1-r)/un, 3), arr(metade, 3));
+            const ldlMostrado = (v, ok) => {
+                let c = casasU;
+                while(c<3 && chegaLdl(arr(v/un,c), metadeMostrada)!==ok) c++;
+                return fcArred(v/un, c)+(mmol?' mmol/L':' mg/dL');
+            };
+            // «Já está no alvo» segue a regra do ✓: um LDL igual ao alvo («<») ainda não chega, e o que falta nunca se mostra como 0%
+            const noAlvo = chega(0);
             let h = `<div class="fc-resultado">`+
                     (ficou<1 ? `<div class="fc-sub">LDL estimado sem tratamento: <strong>${u(base)}</strong></div>` : '')+
-                    `<div class="fc-sub">Alvo: <strong>LDL &lt; ${u(risco.alvo)}</strong>${risco.metade?` e redução ≥ 50% (≤ ${u(base*0.5)})`:''}</div>`+
-                    (precisa>0 ? `<div class="fc-grande">${fcArred(precisa*100,0)}% <span>de redução necessária em relação ao valor sem tratamento</span></div>`
+                    `<div class="fc-sub">Alvo: <strong>LDL &lt; ${u(risco.alvo)}</strong>${risco.metade?` e redução ≥ 50% (≤ ${fcArred(metade, casasU+1)+(mmol?' mmol/L':' mg/dL')})`:''}</div>`+
+                    (!noAlvo ? `<div class="fc-grande">${fcArred(Math.max(1, precisa*100),0)}% <span>de redução necessária em relação ao valor sem tratamento</span></div>`
                                : `<div class="fc-grande fc-verde">Já está no alvo <span>sem tratamento</span></div>`)+
                     (risco.nota?`<div class="fc-sub">${fcEsc(risco.nota)}</div>`:'')+`</div>`;
             const eze = FC_ESTATINAS.associados.find(a=>a.chave==='ezetimiba'), bem = FC_ESTATINAS.associados.find(a=>a.chave==='bempedoico');
-            const celula = r => { const v=base*(1-r); const ok = v<alvo+1e-9; return `<td class="${ok?'fc-ok':''}">${u(v)}${ok?' ✓':''}</td>`; };
+            const celula = r => { const ok = chega(r); return `<td class="${ok?'fc-ok':''}">${ldlMostrado(base*(1-r), ok)}${ok?' ✓':''}</td>`; };
             // só as doses que chegam ao alvo (sozinhas ou com ezetimiba / ác. bempedoico), salvo «Mostrar todas»
             // (pedido do médico a 08/12/2026); a última coluna é o comprimido mais barato à venda dessa dose
             const todas = document.getElementById('fcEstTodas').checked;
-            const chega = r => base*(1-r) < alvo+1e-9;
             const linhas = [];
             FC_ESTATINAS.estatinas.forEach(e=>e.doses.forEach(([d,r])=>{
                 const rs=r/100, re=1-(1-rs)*(1-eze.reducao/100), rb=1-(1-re)*(1-bem.reducao/100);
-                if(todas || chega(rs) || chega(re) || chega(rb)) linhas.push({e, d, r, rs, re, rb});
+                if(todas || chega(rs) || chega(re) || chega(rb)) linhas.push({e, d, r, rs, re, rb, p:fcEstPreco(e.nome, d)});
             }));
-            if(precisa>0 && !linhas.length){
+            if(fcEstOrdem) linhas.sort(fcEstComparar);
+            if(!noAlvo && !linhas.length){
                 h += `<p class="fc-aviso">Nenhuma estatina, nem com ezetimiba e ácido bempedoico, chega a este alvo. Marque «Mostrar todas as doses» para ver as que mais se aproximam.</p>`;
             } else {
+                h += `<div class="fc-ordenar" role="group" aria-labelledby="fcEstOrdenarPor"><span id="fcEstOrdenarPor" class="fc-etiqueta">Ordenar por</span><span class="fc-alterna">${FC_EST_ORDENS.map(([o,nome])=>`<button type="button" data-ordem="${o}" aria-pressed="${o===fcEstOrdem}"${o===fcEstOrdem?' class="fc-ativo"':''} onclick="fcEstOrdenar('${o}')">${nome}</button>`).join('')}</span></div>`;
+                // por preço, a 1.ª linha pode só chegar ao alvo com as associações, que não estão no preço: diz-se logo em cima
+                const soEstatina = 'O preço é só o da estatina, sem ezetimiba nem ácido bempedoico.', porPreco = fcEstOrdem==='preco';
+                if(porPreco) h += `<p class="text-sm mb-2">${soEstatina}</p>`;
                 h += `<div class="fc-tabela"><table><thead><tr><th>Estatina</th><th>Redução</th><th>LDL esperado</th><th>+ ${fcEsc(eze.nome.split(' ')[0])}</th><th>+ ezetimiba + ác. bempedoico</th><th>Mais barato, por comprimido</th></tr></thead><tbody>`;
-                linhas.forEach(({e,d,r,rs,re,rb})=>{
+                linhas.forEach(({e,d,r,rs,re,rb,p})=>{
                     const aviso = e.aviso && e.aviso[String(d)];
-                    const p = fcEstPreco(e.nome, d);
                     // PVP por comprimido numa linha e, mais pequeno por baixo, o que paga o utente (sem se colarem)
                     const preco = p ? `<td class="fc-preco" title="${fcEsc(p.marca)}, ${fcEsc(p.emb)}: ${fcEuro(p.pvp)}"><span class="fc-preco-pvp">${fcEuro(p.porComp)}</span> <span class="fc-preco-ut">utente ${fcEuro(p.utente)}</span></td>` : '<td class="fc-nada">—</td>';
                     h += `<tr><td>${fcEsc(e.nome)} ${d} mg${r>=50?' <span class="fc-pag">alta intensidade</span>':''}${aviso?`<span class="fc-nota-linha">⚠ ${fcEsc(aviso)}</span>`:''}</td><td>${r}%</td>${celula(rs)}${celula(re)}${celula(rb)}${preco}</tr>`;
                 });
-                h += `</tbody></table></div><p class="fc-nada">✓ = chega ao alvo. ${todas?'':'Só aparecem as doses que chegam ao alvo. '}Preço: PVP por comprimido da embalagem mais barata à venda (lista do Infarmed de ${fcEsc(fcEstDataPrecos())}); por baixo, o que paga o utente no regime geral. Valores médios: cada pessoa responde de forma diferente. Repita o perfil lipídico cerca de 8 semanas (4 a 12) depois de mudar.</p>`;
+                h += `</tbody></table></div><p class="fc-nada">✓ = chega ao alvo. ${todas?'':'Só aparecem as doses que chegam ao alvo. '}Preço: PVP por comprimido da embalagem mais barata à venda (lista do Infarmed de ${fcEsc(fcEstDataPrecos())}); por baixo, o que paga o utente no regime geral. ${porPreco?'':soEstatina+' '}Valores médios: cada pessoa responde de forma diferente. Repita o perfil lipídico cerca de 8 semanas (4 a 12) depois de mudar.</p>`;
             }
             out.innerHTML = h;
         }
