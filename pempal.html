@@ -154,6 +154,24 @@
         .fc-tabela th { text-align:left; font-size:.65rem; text-transform:uppercase; color:#6b7280; padding:.4rem; border-bottom:2px solid #e5e7eb; }
         .fc-tabela td { padding:.35rem .4rem; border-bottom:1px solid #f3f4f6; white-space:nowrap; }
         .fc-tabela td.fc-ok { background:#ecfdf3; color:#14532d; font-weight:700; }
+        /* Doses pediátricas: tabela de consulta, um cartão por medicamento */
+        .fc-ped-nome { font-size:1rem; font-weight:800; color:#1f2937; margin-bottom:.2rem; }
+        .fc-ped-tabela { margin-top:.5rem; }
+        .fc-ped-tabela td { white-space:normal; vertical-align:top; min-width:6.5rem; }
+        .fc-ped-tabela td:first-child { min-width:11rem; }
+        /* Ecrã estreito (telemóvel): cada indicação vira um bloco, com o nome da coluna à esquerda; nada desliza para o lado */
+        @media (max-width:42rem){
+            .fc-ped-tabela { overflow-x:visible; }
+            .fc-ped-tabela table, .fc-ped-tabela tbody, .fc-ped-tabela tr, .fc-ped-tabela td { display:block; width:100%; }
+            .fc-ped-tabela thead { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+            .fc-ped-tabela table { font-size:.85rem; }
+            .fc-ped-tabela tr { border-top:2px solid #e5e7eb; padding:.5rem 0 .6rem; }
+            .fc-ped-tabela td, .fc-ped-tabela td:first-child { min-width:0; border:0; padding:.2rem 0; }
+            .fc-ped-tabela td[data-rotulo] { position:relative; padding-left:6.2rem; }
+            .fc-ped-tabela td[data-rotulo]::before { content:attr(data-rotulo); position:absolute; left:0; top:.3rem; width:5.8rem;
+                font-size:.68rem; font-weight:700; text-transform:uppercase; color:#6b7280; line-height:1.25; }
+            .fc-ped-tabela td[data-rotulo] > div + div { margin-top:.3rem; }
+        }
         .fc-apoio { font-size:.72rem; font-weight:600; color:#4b5563; margin-top:.6rem; line-height:1.5; }
         .fc-pontos { list-style:disc; padding-left:1.2rem; margin:.1rem 0 .4rem; }
         .fc-pontos li { margin:.1rem 0; }
@@ -251,7 +269,7 @@
         html.escuro .fc-alterna, html.escuro .fc-capitulos button { border-color:#4b5563; }
         html.escuro .fc-alterna button, html.escuro .fc-capitulos button { color:#d1d5db; background:transparent; }
         html.escuro .fc-botao { color:#e8834f; border-color:#e8834f; background:transparent; }
-        html.escuro .fc-titulo, html.escuro .fc-grande { color:#f3f4f6; }
+        html.escuro .fc-titulo, html.escuro .fc-grande, html.escuro .fc-ped-nome { color:#f3f4f6; }
         html.escuro .fc-grupo-nome { background:#263041; color:#e5e7eb; border-color:#374151; }
         html.escuro .fc-r1, html.escuro .fc-verde, html.escuro .fc-copiado { color:#6ee7b7; }
         html.escuro .fc-op1 li { color:#a7f3d0; }
@@ -263,6 +281,8 @@
         html.escuro .fc-laranja { color:#f0965f; }
         html.escuro .fc-nota-linha { color:#fde68a; }
         html.escuro .fc-sub { color:#d1d5db; }
+        html.escuro .fc-ped-tabela tr { border-color:#374151; }
+        html.escuro .fc-ped-tabela td[data-rotulo]::before { color:#9ca3af; }
         html.escuro .fc-tabela td.fc-ok { background:rgba(16,185,129,.16); color:#a7f3d0; }
         html.escuro .nv-lembrar { color:#e5e7eb; }
         html.escuro .nv-dica { color:#9ca3af; }
@@ -699,14 +719,21 @@
                 <div class="mb-6 border-b pb-4 flex items-center justify-between">
                     <div>
                         <h2 class="text-2xl font-bold text-orange-primary">Doses pediátricas</h2>
-                        <p id="fcPedSub" class="text-xs text-gray-500 mt-2 italic">A dose por toma, a partir do peso ou da idade, segundo os RCM, as normas da DGS e o Formulário de Pediatria do Hospital de Dona Estefânia (3.ª ed.).</p>
+                        <p id="fcPedSub" class="text-xs text-gray-500 mt-2 italic">Tabela para consulta: dose por kg ou por idade, tomas por dia, dose máxima e apresentações.</p>
+                        <p id="fcPedSuspensa" class="text-xs text-gray-500 mt-1">A calculadora pelo peso continua suspensa.</p>
                     </div>
                     <button onclick="showView('guideContentView')" class="text-xs font-bold text-gray-400 uppercase hover:text-gray-600">Voltar</button>
                 </div>
-                <div id="fcPedSuspensa" class="hidden fc-aviso" role="status">
-                    <p class="font-bold">Doses pediátricas: suspensas</p>
-                    <p class="mt-1">Esta calculadora está suspensa enquanto aguardamos a resposta do INFARMED a um pedido de esclarecimento sobre ela. Volta quando houver resposta.</p>
+                <div id="fcPedTabela">
+                    <div class="fc-form"><label><span class="fc-etiqueta">Procurar medicamento</span><input id="fcPedFiltro" type="search" class="fc-campo w-full" placeholder="Escreva o nome ou a marca" autocomplete="off" oninput="fcPedMostrarTabela()"></label></div>
+                    <div id="fcPedLista"></div>
+                    <p class="fc-apoio">Apoio à decisão: não substitui o julgamento clínico. Verifique sempre as doses e confirme na fonte.</p>
+                    <p class="fc-apoio">Para médicos e outros profissionais de saúde; não se destina a doentes. Não tem marcação CE como dispositivo médico.</p>
+                    <p class="fc-fonte">Doses do Formulário de Pediatria do Hospital de Dona Estefânia (3.ª ed.), do Resumo das Características do Medicamento (RCM, secção 4.2), das normas da DGS e das circulares da Comissão Nacional de Farmácia e Terapêutica. Em cada indicação, carregue em «Fonte» para ver de onde vem o valor. Veja também as contraindicações e a função renal e hepática.</p>
                 </div>
+                <!-- Calculadora pelo peso: DESLIGADA (DOSES_PED_CALCULADORA = false), à espera da resposta do INFARMED (ARC 2008).
+                     Dentro de um <template> o formulário não aparece nem funciona; só entra na página se a constante passar a true. -->
+                <template id="fcPedCalcModelo">
                 <div id="fcPedCalc">
                 <div class="fc-form">
                     <label><span class="fc-etiqueta">Medicamento</span><input id="fcPedBusca" type="search" list="fcPedNomes" class="fc-campo w-full" placeholder="Escreva o nome" autocomplete="off" oninput="fcPedBuscaMudou()" onfocus="this.select()"><datalist id="fcPedNomes"></datalist><select id="fcPedMed" class="hidden" aria-hidden="true" tabindex="-1" onchange="fcPedMedMudou()"></select></label>
@@ -720,6 +747,7 @@
                 <p class="fc-apoio">Apoio à decisão: não substitui o julgamento clínico. Verifique sempre os cálculos e confirme na fonte.</p>
                 <p class="fc-fonte">Doses do Formulário de Pediatria do Hospital de Dona Estefânia (3.ª ed.), do Resumo das Características do Medicamento (RCM, secção 4.2) e das normas da DGS; a fonte de cada valor está por baixo do resultado. Veja também as contraindicações e a função renal e hepática.</p>
                 </div>
+                </template>
             </div>
 
             <div id="fcEstView" class="hidden p-6 sm:p-8 max-w-4xl mx-auto">
@@ -999,7 +1027,7 @@
             <h3 class="text-lg font-bold text-gray-800 mb-1">Dar um nome à guia</h3>
             <p class="text-xs text-gray-500 mb-4">Para a encontrar depois na sua lista. <strong>Não use o nome do doente.</strong>
                Escreva, por exemplo, <em>"AR + metotrexato"</em> ou <em>"esquema pós-alta"</em>.
-               A guia fica guardada <strong>neste dispositivo</strong> e não é enviada para lado nenhum.</p>
+               A guia fica guardada <strong>neste dispositivo</strong>. Se entrou com a conta Google ou Microsoft, fica também nessa conta.</p>
             <div>
                 <label class="block text-[10px] font-bold text-gray-400 uppercase mb-1">Nome da guia</label>
                 <input type="text" id="guideNameInput" placeholder="Ex.: AR + metotrexato (não o nome do doente)" class="w-full border-b border-gray-300 py-1 text-sm outline-none focus:border-orange-500"
@@ -1113,9 +1141,11 @@
     </div>
 
     <script>
-        /* Doses pediátricas suspensas (18/12/2026) enquanto se espera a resposta do INFARMED a um pedido de
-           esclarecimento. Os dados (FC_PEDIATRIA) e o código ficam no sítio: para voltar a ligar, pôr false. */
-        var DOSES_PED_SUSPENSAS = true;
+        /* Doses pediátricas (20/12/2026, pedido do autor): só uma tabela para consulta (dose por kg ou pela idade,
+           tomas, máximos, apresentações), sem peso, sem idade e sem contas. A calculadora pelo peso fica DESLIGADA à
+           espera da resposta do INFARMED (ARC 2008): o formulário está no <template id="fcPedCalcModelo"> e o código
+           continua cá; só volta se esta constante passar a true (e depois de rever os dados de 20/12/2026). */
+        var DOSES_PED_CALCULADORA = false;
 
         /* ===== Instalação como app (PWA) ===== */
         // Gera o manifest.json e o ícone de atalho dinamicamente, reaproveitando o logótipo já embutido
@@ -1256,15 +1286,22 @@
         // Índice de interações nos dois sentidos: "a|b" -> posição em INTER_PAIRS.
         // Guarda-se apenas o índice; a frase só é construída quando é preciso mostrá-la,
         // o que evita materializar ~46 000 descrições ao carregar a página.
-        const INTERACTIONS_INDEX = new Map();
-        INTER_PAIRS.forEach((p,i)=>{
-            const a=INTER_SUBST[p[0]], b=INTER_SUBST[p[1]];
-            INTERACTIONS_INDEX.set(a+'|'+b, i); INTERACTIONS_INDEX.set(b+'|'+a, i);
-        });
+        // O índice (cerca de 100 000 entradas) só se faz na primeira análise de interações, não ao abrir a página.
+        let INTERACTIONS_INDEX = null;
+        function indiceDeInteracoes(){
+            if(!INTERACTIONS_INDEX){
+                INTERACTIONS_INDEX = new Map();
+                INTER_PAIRS.forEach((p,i)=>{
+                    const a=INTER_SUBST[p[0]], b=INTER_SUBST[p[1]];
+                    INTERACTIONS_INDEX.set(a+'|'+b, i); INTERACTIONS_INDEX.set(b+'|'+a, i);
+                });
+            }
+            return INTERACTIONS_INDEX;
+        }
         // Devolve {level, lv, desc} para um par de substâncias, ou null se não houver registo.
         // lv: 0 Major · 1 Moderada · 2 Minor · 3 gravidade não classificada na base.
         function findInteraction(a,b){
-            const i = INTERACTIONS_INDEX.get(a+'|'+b);
+            const i = indiceDeInteracoes().get(a+'|'+b);
             if(i===undefined) return null;
             const [ia,ib,lv,ti,flip] = INTER_PAIRS[i];
             let desc = null;
@@ -2414,7 +2451,7 @@
             { aud:'geral', q:'Como adiciono um medicamento a uma guia?',
               a:'Carregue em «ADICIONAR MEDICAMENTO» e comece a escrever o nome da substância (DCI) ou o nome comercial. Escolha a substância na lista que aparece, depois a dose, e escreva quantos toma a cada hora (Jejum, Pequeno-almoço, Almoço, Lanche, Jantar, Deitar, SOS). Pode juntar notas sobre esse fármaco.' },
             { aud:'geral', q:'Posso juntar vários medicamentos de uma vez?',
-              a:'Sim. «ADICIONAR LISTA» aceita uma lista escrita ou colada de outro programa, por exemplo da PEM, com os fármacos separados por ponto e vírgula, vírgula ou mudança de linha. Pode incluir a dose e as tomas (<em>bid</em>, <em>8/8h</em>, <em>1+0+1</em>, <em>ao jantar</em>), associações (<em>Perindopril 10 mg + Amlodipina 5 mg</em>) e doses sem unidade (<em>AAS 100</em>). As tomas que não são diárias (<em>1x por semana</em>, <em>dias alternados</em>) ficam escritas nas notas do fármaco, com uma toma sugerida para confirmar. «ADICIONAR FOTO» lê fotografias, por exemplo das caixas dos medicamentos; a fotografia é lida no seu dispositivo e não é enviada para lado nenhum. Nos dois casos, nada entra na guia sem confirmar a dose e as tomas.' },
+              a:'Sim. «ADICIONAR LISTA» aceita uma lista escrita ou colada de outro programa, por exemplo da PEM, com os fármacos separados por ponto e vírgula, vírgula ou mudança de linha. Pode incluir a dose e as tomas (<em>bid</em>, <em>8/8h</em>, <em>1+0+1</em>, <em>ao jantar</em>), associações (<em>Perindopril 10 mg + Amlodipina 5 mg</em>) e doses sem unidade (<em>AAS 100</em>). As tomas que não são diárias (<em>1x por semana</em>, <em>dias alternados</em>, <em>por mês</em>) ficam marcadas na frequência do fármaco, com uma toma sugerida para confirmar; as que não têm frequência própria (<em>de 15 em 15 dias</em>) ficam nas notas. «ADICIONAR FOTO» lê fotografias, por exemplo das caixas dos medicamentos; a fotografia é lida no seu dispositivo e não é enviada para lado nenhum. Nos dois casos, nada entra na guia sem confirmar a dose e as tomas.' },
             { aud:'geral', q:'Posso trazer para o PEMPal a medicação habitual que o utente tem na PEM?',
               a:'Sim, com o Ajudante PEM, que faz parte do <em>PEMPal para Windows</em> (menu ☰) e do botão PEMPal da barra do <a href="https://mgfmais.pt/" target="_blank" rel="noopener" class="underline">MGF+</a>. Com o utente aberto na PEM, abra um dos dois e, em <em>Ajudante PEM</em>, escolha <em>Atualizar medicação crónica</em>. Na janela «Ajudante PEM» que se abre, escolha <em>Da PEM para a Guia</em>: a Medicação Habitual abre-se numa guia do PEMPal. Vêm só os medicamentos, sem o nome nem o número do utente, e nada entra na guia sem confirmar. Neste sentido o Ajudante PEM só lê a PEM: não muda lá nada.' },
             { aud:'geral', q:'E posso passar a guia do PEMPal para a Medicação Habitual da PEM?',
@@ -2428,7 +2465,7 @@
                  '<li><strong>Duplicados</strong>: substâncias ou classes terapêuticas repetidas.</li>'+
                  '<li><strong>Doses máximas</strong>: soma as tomas diárias de cada substância, também dentro de associações, e avisa quando passam a dose máxima recomendada no adulto segundo o RCM; as tomas em SOS não entram na conta.</li>'+
                  '<li><strong>Interações</strong> medicamentosas entre os fármacos da guia.</li>'+
-                 '<li><strong>Preços</strong>: alternativas mais baratas dentro da mesma classe terapêutica.</li>'+
+                 '<li><strong>Equivalências</strong>: doses equivalentes de IECAs, ARAs e estatinas, com o custo por dose.</li>'+
                  '<li><strong>Associações</strong>: associações em dose fixa com as mesmas doses e horários, mais baratas ou mais caras do que os fármacos separados.</li>'+
                  '<li><strong>STOPP/START</strong>: critérios de prescrição em idosos, só para utentes com 65 anos ou mais.</li></ul>' },
             { aud:'medico', q:'Como funciona a verificação das "Doses máximas"?',
@@ -2441,7 +2478,7 @@
                  '<li><strong>O que não é avaliado:</strong> os outros ajustes à função renal, os da função hepática, do peso e das interações. Também ficam de fora os fármacos cujo máximo depende da indicação ou da formulação, como a varfarina, a furosemida, a gliclazida, os corticoides e as benzodiazepinas. A verificação abrange cerca de 70 fármacos de uso comum nos cuidados de saúde primários: não ter alerta não garante que a dose esteja adequada ao doente.</li></ul>' },
               /* mantido para consistência de índice; ver nota abaixo sobre o botão "Trocar" */
             { aud:'medico', q:'O que significam os botões "Trocar" e "Remover" nos resultados da análise?',
-              a:'Nos duplicados e nas interações, «Remover» tira da guia o fármaco indicado. Mostra sempre a substância (DCI) e a dose, nunca a marca, para não haver confusão entre genéricos. Nos preços e nas associações, «Trocar» substitui o fármaco pela alternativa escolhida e mantém os horários das tomas. Se o fármaco estiver dentro de uma associação, a troca substitui o produto inteiro, e só aparecem alternativas que mantêm os outros componentes na mesma dose. Quando a troca <strong>acrescenta</strong> um fármaco à guia, o botão diz qual (por exemplo, «Trocar (+ Ezetimiba)»): só acontece nas estatinas, onde passar a estatina + ezetimiba é uma intensificação terapêutica corrente.' },
+              a:'Nos duplicados e nas interações, «Remover» tira da guia o fármaco indicado. Mostra sempre a substância (DCI) e a dose, nunca a marca, para não haver confusão entre genéricos. Nas equivalências e nas associações, «Trocar» substitui o fármaco pela alternativa escolhida e mantém os horários das tomas. Se o fármaco estiver dentro de uma associação, a troca substitui o produto inteiro, e só aparecem alternativas que mantêm os outros componentes na mesma dose. Quando a troca <strong>acrescenta</strong> um fármaco à guia, o botão diz qual (por exemplo, «Trocar (+ Ezetimiba)»): só acontece nas estatinas, onde passar a estatina + ezetimiba é uma intensificação terapêutica corrente.' },
             { aud:'geral', q:'Como imprimo ou gravo a guia em PDF?',
               a:'Carregue em «IMPRIMIR PDF». Abre-se a janela de impressão: escolha a impressora ou, para ficar com um PDF, «Guardar como PDF». Se aparecer a opção «Cabeçalhos e rodapés», tire-lhe o visto: a folha sai mais limpa.' },
             { aud:'geral', q:'Para que serve o Código de Guia e o QR code?',
@@ -2455,8 +2492,8 @@
             { aud:'geral', q:'Os dados ficam guardados se eu fechar o navegador sem guardar a guia?',
               a:'Não. A guia só fica guardada neste dispositivo (e na sua conta, se usar <em>Entrar</em>) depois de carregar em «GUARDAR» e de lhe dar um nome. Sem isso, perde-se ao fechar a página.' },
             { aud:'medico', q:'O que são a Antibioterapia, as Doses pediátricas e as Estatinas?',
-              a:'São ferramentas de consulta rápida. Estão por cima da guia, em <em>Ferramentas</em>, e também no menu (☰). <strong>Antibioterapia</strong>: as recomendações do Guia de Bolso de Antibioterapia em Ambulatório da ex-ARS Lisboa e Vale do Tejo, por infeção ou por antibiótico. '+(DOSES_PED_SUSPENSAS
-                ? '<strong>Doses pediátricas</strong>: suspensas enquanto aguardamos a resposta do INFARMED a um pedido de esclarecimento sobre elas; voltam quando houver resposta. <strong>Estatinas</strong>: que estatina e que dose levam o LDL ao alvo, segundo as recomendações ESC/EAS, com o preço. Também se abrem diretamente pelos endereços pempal.mgfmais.pt/#antibioterapia e #estatinas, que se podem guardar nos favoritos.'
+              a:'São ferramentas de consulta rápida. Estão por cima da guia, em <em>Ferramentas</em>, e também no menu (☰). <strong>Antibioterapia</strong>: as recomendações do Guia de Bolso de Antibioterapia em Ambulatório da ex-ARS Lisboa e Vale do Tejo, por infeção ou por antibiótico. '+(!DOSES_PED_CALCULADORA
+                ? '<strong>Doses pediátricas</strong>: uma tabela para consulta, com a dose por kg ou por idade, as tomas por dia, a dose máxima, as apresentações e a fonte de cada medicamento. Não pede o peso nem faz contas. <strong>Estatinas</strong>: que estatina e que dose levam o LDL ao alvo, segundo as recomendações ESC/EAS, com o preço. Também se abrem diretamente pelos endereços pempal.mgfmais.pt/#antibioterapia, #doses-pediatricas e #estatinas, que se podem guardar nos favoritos.'
                 : '<strong>Doses pediátricas</strong>: a dose por toma a partir do peso ou da idade, com a fonte de cada valor; <strong>Estatinas</strong>: que estatina e que dose levam o LDL ao alvo, segundo as recomendações ESC/EAS, com o preço. Também se abrem diretamente pelos endereços pempal.mgfmais.pt/#antibioterapia, #doses-pediatricas e #estatinas, que se podem guardar nos favoritos.')+' Apoio à decisão: não substitui o julgamento clínico. Verifique sempre os cálculos e confirme na fonte.' },
         ];
         // Tudo está disponível para toda a gente; a divisão é só por tema, para que quem
@@ -3005,7 +3042,8 @@
             const v=document.getElementById('guideNameInput').value;
             document.getElementById('guideNameAviso').classList.toggle('hidden', !pareceNomeDePessoa(v));
         }
-        function closePatientModal(){ document.getElementById('patientModal').classList.add('hidden'); }
+        // «Cancelar» ao dar o nome: a guia não chegou a ser guardada, por isso o código desfaz-se como em «Não, obrigado».
+        function closePatientModal(){ document.getElementById('patientModal').classList.add('hidden'); closeSaveListModal(); }
 
         // Serializa a guia atual para armazenamento
         function serializeCurrentGuide(){
@@ -5184,10 +5222,11 @@
 
         /* --- Doses pediátricas (dados de cada RCM, secção 4.2) --- */
         function fcPedAbrir(){
-            // Suspensas: só o aviso, sem formulário nem resultado (ver DOSES_PED_SUSPENSAS no início do script)
-            ['fcPedSub','fcPedCalc'].forEach(id=>document.getElementById(id).classList.toggle('hidden', DOSES_PED_SUSPENSAS));
-            document.getElementById('fcPedSuspensa').classList.toggle('hidden', !DOSES_PED_SUSPENSAS);
-            if(DOSES_PED_SUSPENSAS){ document.getElementById('fcPedResultado').innerHTML=''; return; }
+            // Sem a calculadora (ver DOSES_PED_CALCULADORA no início do script): só a tabela de consulta
+            document.getElementById('fcPedTabela').classList.toggle('hidden', DOSES_PED_CALCULADORA);
+            if(!DOSES_PED_CALCULADORA){ fcPedMostrarTabela(); return; }
+            // Calculadora ligada: o formulário sai do <template> e entra na página
+            if(!document.getElementById('fcPedCalc')) document.getElementById('fcPedView').appendChild(document.getElementById('fcPedCalcModelo').content.cloneNode(true));
             if(!FC_PEDIATRIA || !(FC_PEDIATRIA.medicamentos||[]).length){ fcSemDados('fcPedResultado', 'O cálculo de doses pediátricas'); return; }
             const s = document.getElementById('fcPedMed');
             if(!s.options.length){
@@ -5228,6 +5267,15 @@
             if(s.value!==String(i)){ s.value = String(i); fcPedMedMudou(true); }
         }
         function fcPedEscolher(i){ document.getElementById('fcPedMed').value = String(i); fcPedMedMudou(); }
+        // O medicamento da tabela é de uma destas substâncias (chaves da lista do Infarmed, já normalizadas)?
+        // Não basta o nome igual: «Amoxicilina + ácido clavulânico 4:1 (…)» é da chave «amoxicilina + acido clavulanico»
+        // (Augmentin), «Cefuroxima axetil» de «cefuroxima» (Zoref), «Cotrimoxazol (sulfametoxazol + trimetoprim)» do que
+        // está entre parênteses (Bactrim). A chave «amoxicilina» sozinha não apanha a associação (a seguir vem «+»).
+        function fcPedDaSubstancia(m, chaves){
+            const n = fcNorm(m.nome), p = /\(([^)]*)\)/.exec(n);
+            for(const k of chaves) if(n===k || (n.startsWith(k+' ') && n.charAt(k.length+1)!=='+') || (p && p[1]===k)) return true;
+            return false;
+        }
         // O que se diz quando o nome escrito não é de um só medicamento: os que começam assim, a substância
         // de uma marca («brufen» → ibuprofeno) ou que não se conhece. Quem escolhe é o médico.
         function fcPedSemMedicamento(){
@@ -5239,7 +5287,7 @@
             if(comecam.length) return `<p class="fc-bloco">Escolha o medicamento: ${botoes(comecam)}</p>`;
             if(q.length>=3){
                 const chaves = new Set(MEDS.filter(([,,,apres])=>apres.some(a=>fcNorm(a[0]).startsWith(q))).map(([k])=>fcNorm(k)));
-                const daMarca = meds.map((m,i)=>chaves.has(fcNorm(m.nome))?i:-1).filter(i=>i>=0);
+                const daMarca = meds.map((m,i)=>fcPedDaSubstancia(m, chaves)?i:-1).filter(i=>i>=0);
                 if(daMarca.length) return `<p class="fc-bloco">«${fcEsc(escrito)}» é uma marca. Escolha a substância: ${botoes(daMarca)}</p>`;
             }
             return `<p class="fc-aviso">Não conheço «${fcEsc(escrito)}». Escreva a substância, por exemplo ibuprofeno.</p>`;
@@ -5264,7 +5312,7 @@
         }
         function fcPedCalcular(){
             const out = document.getElementById('fcPedResultado');
-            if(DOSES_PED_SUSPENSAS){ out.innerHTML = ''; return; }
+            if(!DOSES_PED_CALCULADORA || !out) return;   // desligada: não há formulário nem contas
             if(!FC_PEDIATRIA || !(FC_PEDIATRIA.medicamentos||[]).length) return;
             if(document.getElementById('fcPedMed').value===''){ out.innerHTML = fcPedSemMedicamento(); return; }
             const m = FC_PEDIATRIA.medicamentos[+document.getElementById('fcPedMed').value];
@@ -5344,6 +5392,59 @@
             if(!e.fonte && !e.excerto) return '';
             const ligacao = /^https:\/\//.test(e.fonte||'') ? `<a href="${fcEsc(e.fonte)}" target="_blank" rel="noopener" class="underline">abrir o RCM</a>` : fcEsc(e.fonte||'');
             return `<details class="fc-biblio"><summary>Fonte</summary>${e.excerto?`<p class="mt-1 italic">«${fcEsc(e.excerto)}»</p>`:''}<p class="mt-1">${ligacao}</p></details>`;
+        }
+        /* Tabela de consulta (20/12/2026): mostra só o que está nos dados (dose por kg ou pela idade, tomas, máximos,
+           apresentações e fonte). Nada aqui depende de um doente: não há peso, nem idade, nem contas. */
+        function fcPedMostrarTabela(){
+            const lista = document.getElementById('fcPedLista');
+            if(!FC_PEDIATRIA || !(FC_PEDIATRIA.medicamentos||[]).length){ fcSemDados('fcPedLista', 'A tabela de doses pediátricas'); return; }
+            const escrito = document.getElementById('fcPedFiltro').value.trim(), q = fcNorm(escrito).trim();
+            // também pela marca («brufen» → ibuprofeno), com a lista do Infarmed que já vem na página
+            const daMarca = q.length>=3 ? new Set(MEDS.filter(([,,,apres])=>apres.some(a=>fcNorm(a[0]).startsWith(q))).map(([k])=>fcNorm(k))) : new Set();
+            const meds = FC_PEDIATRIA.medicamentos.filter(m=>!q || fcNorm(fcPedNome(m)).includes(q) || fcPedDaSubstancia(m, daMarca));
+            lista.innerHTML = meds.length ? meds.map(fcPedCartao).join('') : `<p class="fc-nada">Não há doses de «${fcEsc(escrito)}» nesta tabela. Confirme o nome ou consulte o RCM.</p>`;
+        }
+        const fcPedIdade = m => m<24 ? (m===12 ? '1 ano' : fcArred(m,1)+(m===1?' mês':' meses')) : fcArred(m/12,1)+' anos';
+        // a idade de cima não entra (como nos RCM): 24 a 72 meses lê-se «2 a 5 anos»
+        function fcPedFaixaTxt(f){
+            const a = f.idade_min_meses||0, b = f.idade_max_meses, emAnos = m => m>=12 && m%12===0;
+            if(b==null) return a ? fcPedIdade(a)+' ou mais' : 'Qualquer idade';
+            if(!a) return 'Menos de '+fcPedIdade(b);
+            const ateAnos = b>=24 && emAnos(b), ateMeses = b<=12 && Number.isInteger(b);
+            if(!ateAnos && !ateMeses) return `${fcPedIdade(a)} a menos de ${fcPedIdade(b)}`;
+            const fim = ateAnos ? b/12-1 : b-1;
+            const ini = ateAnos ? (emAnos(a) ? fcArred(a/12,1) : fcPedIdade(a)) : fcArred(a,1);
+            return `${ini} a ${fim} ${ateAnos ? (fim===1?'ano':'anos') : (fim===1?'mês':'meses')}`;
+        }
+        const fcPedDe = (x,y) => y!=null && y!==x ? `${fcArred(x,2)} a ${fcArred(y,2)}` : fcArred(x,2);
+        const fcPedTomasTxt = (t,tMax) => !t ? '' : tMax && tMax!==t ? `${t} a ${tMax}` : t===1 ? '1 (uma vez por dia)' : 24%t===0 ? `${t} (de ${24/t} em ${24/t} h)` : String(t);
+        function fcPedCartao(m){
+            const apr = (m.apresentacoes||[]).map(a=>fcEsc(fcPedApresTexto(a))).join(' · ') || '—';
+            const linhas = (m.esquemas||[]).map(e=>{
+                let dose, tomas;
+                if(e.tipo==='fixa_por_idade'){
+                    const fx = e.faixas||[], iguais = fx.length && fx.every(f=>f.tomas_dia===fx[0].tomas_dia && f.tomas_dia_max===fx[0].tomas_dia_max);
+                    dose = fx.map(f=>`<div>${fcEsc(fcPedFaixaTxt(f))}: <strong>${fcPedDe(f.dose_mg,f.dose_mg_max)} mg</strong>${f.ml?` (${fcArred(f.ml,1)} ml)`:''} por toma${iguais||!f.tomas_dia?'':', '+(f.tomas_dia_max&&f.tomas_dia_max!==f.tomas_dia?`${fcEsc(f.tomas_dia)} a ${fcEsc(f.tomas_dia_max)} tomas`:`${fcEsc(f.tomas_dia)} ${f.tomas_dia===1?'toma':'tomas'}`)+' por dia'}</div>`).join('');
+                    tomas = iguais && fx[0].tomas_dia ? fcPedTomasTxt(fx[0].tomas_dia, fx[0].tomas_dia_max) : 'Pela idade (ver dose)';
+                } else {
+                    dose = `<strong>${fcPedDe(e.dose_min,e.dose_max)} mg/kg</strong> por ${e.tipo==='mg_kg_dia'?'dia':'toma'}`;
+                    tomas = e.tomas_dia ? fcPedTomasTxt(e.tomas_dia) : 'Ver as notas';
+                }
+                const max = [e.max_toma_mg?`${fcArred(e.max_toma_mg,2)} mg por toma`:'', e.max_dia_mg_kg?`${fcArred(e.max_dia_mg_kg,2)} mg/kg por dia`:'', e.max_dia_mg?`${fcArred(e.max_dia_mg,2)} mg por dia`:''].filter(Boolean);
+                const extra = [
+                    e.idade_min_meses && e.tipo!=='fixa_por_idade' ? `A partir dos ${fcPedIdade(e.idade_min_meses)}.` : '',
+                    e.peso_min_kg ? `A partir de ${fcArred(e.peso_min_kg,1)} kg.` : '',
+                    e.peso_adulto_kg ? `Com ${fcArred(e.peso_adulto_kg,1)} kg ou mais, dose de adulto.` : '',
+                    e.intervalo_min_h ? `Intervalo mínimo entre tomas: ${fcArred(e.intervalo_min_h)} h.` : '',
+                    e.duracao ? e.duracao.charAt(0).toUpperCase()+e.duracao.slice(1)+'.' : '',
+                    fcPedNotasSemDuracao(e.notas, e.duracao),
+                ].filter(Boolean).map(t=>`<div class="fc-sub">${fcEsc(t)}</div>`).join('');
+                // data-rotulo: no telemóvel a linha vira um bloco e o nome da coluna aparece ao lado de cada valor
+                return `<tr><td><strong>${fcEsc(e.indicacao||'Dose habitual')}</strong>${extra}${fcPedFonte(e)}</td><td data-rotulo="Dose">${dose}</td><td data-rotulo="Tomas por dia">${fcEsc(tomas)}</td><td data-rotulo="Máximo">${max.length?max.map(x=>`<div>${fcEsc(x)}</div>`).join(''):'—'}</td></tr>`;
+            }).join('');
+            return `<section class="fc-resultado fc-ped-cartao"><h3 class="fc-ped-nome">${fcEsc(fcPedNome(m))}</h3>`
+                + `<div class="fc-sub"><strong>Apresentações:</strong> ${apr}</div>`
+                + `<div class="fc-tabela fc-ped-tabela"><table><thead><tr><th>Indicação</th><th>Dose</th><th>Tomas por dia</th><th>Máximo</th></tr></thead><tbody>${linhas}</tbody></table></div></section>`;
         }
         /* --- Estatinas: efeito esperado no colesterol LDL --- */
         const FC_MMOL = 38.67;   // 1 mmol/L de colesterol = 38,67 mg/dL
@@ -5583,7 +5684,7 @@
 
         document.addEventListener("DOMContentLoaded", ()=>{
             showMedsDate();
-            GuiaStore.init();   // arranca o armazenamento local das guias (IndexedDB → localStorage → memória)
+            const armazenamento=GuiaStore.init();   // arranca o armazenamento local das guias (IndexedDB → localStorage → memória)
             updateLoginUI(); renderTable(); setupPwaManifest();
             renderCloudSyncBox(); CloudSync.retomar();
             // A página inicial é sempre uma guia terapêutica em branco.
@@ -5596,9 +5697,9 @@
                 juntarListaRecebida(listaRecebida, codigoPedido);
             } else if(codigoPedido){
                 const gs=document.getElementById('guideSearch');
-                if(gs){ gs.value=codigoPedido; searchGuideByCode(); }
+                // só depois de o armazenamento arrancar: antes disso a lista ainda vinha vazia e dizia «Guia não encontrada»
+                if(gs){ gs.value=codigoPedido; Promise.resolve(armazenamento).catch(()=>{}).then(()=>searchGuideByCode()); }
             }
-            if(DOSES_PED_SUSPENSAS) document.querySelectorAll('[data-fc-ped-rotulo]').forEach(el=>{ el.textContent='Doses pediátricas (suspensas)'; });
             // A barra do MGF+ abre cada ferramenta diretamente: pempal.html#antibioterapia, #doses-pediatricas, #estatinas
             const ferramentaPedida={'#antibioterapia':'fcAtbView','#doses-pediatricas':'fcPedView','#estatinas':'fcEstView'}[(location.hash||'').toLowerCase()];
             if(ferramentaPedida && !listaRecebida && !codigoPedido) showView(ferramentaPedida);

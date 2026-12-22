@@ -1276,7 +1276,17 @@ secao('19d. Fármacos semanais, mensais e anuais (campo «freq»)');
   const comCodigo = !!G('guideCode');
   win.closeSaveListModal();
   t('«Não, obrigado»: não diz «Guia guardada» e o código é desfeito', comCodigo && G('guideCode') === null && /não foi guardada/.test(avisoNao) && !/Guia guardada/.test(avisoNao));
+  // «Cancelar» em «Dar um nome à guia» (20/12/2026): igual a «Não, obrigado»; antes ficava à vista o código e o endereço de uma guia que não foi guardada
+  avisoNao = '';
+  win.saveGuide(); win.goToPatientInfo();
+  const comCodigoNome = !!G('guideCode') && !doc.getElementById('patientModal').classList.contains('hidden');
+  win.closePatientModal();
+  t('«Cancelar» ao dar o nome: o código é desfeito e diz que não foi guardada', comCodigoNome && G('guideCode') === null && /não foi guardada/.test(avisoNao)
+    && doc.getElementById('patientModal').classList.contains('hidden') && doc.getElementById('guideLinkDisplay').classList.contains('hidden'));
   win.alert = () => {};
+  t('«Dar um nome à guia» diz que a guia também fica na conta de quem entrou', /Se entrou com a conta Google ou Microsoft, fica também nessa conta/.test(doc.getElementById('patientModal').textContent) && !/lado nenhum/.test(doc.getElementById('patientModal').textContent));
+  t('a FAQ chama «Equivalências» ao separador da análise (já não «Preços»)', /<strong>Equivalências<\/strong>: doses equivalentes/.test(html) && !/<strong>Preços<\/strong>/.test(html) && !/Nos preços e nas associações/.test(html));
+  t('a FAQ diz que as tomas não diárias ficam na frequência', /ficam marcadas na frequência do fármaco/.test(html) && !/ficam escritas nas notas do fármaco/.test(html));
   t('«Sincronização» passou a «Guardar também na sua conta»', /Guardar também na sua conta \(opcional\)/.test(html) && !/Sincronização na nuvem/.test(html));
   t('o formulário tem a escolha «Frequência»', /<select id="formFreq"[^>]*>\s*<option value="">Diária<\/option>/.test(html));
   t('o formulário tem «Dias alternados» e «2x por semana»', /<option value="alternados">Dias alternados<\/option>/.test(html) && /<option value="bissemanal">2x por semana<\/option>/.test(html));
@@ -1437,6 +1447,21 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
   const r2 = await abrirEm('https://exemplo.pt/pempal.html/AB3K7Q');
   t('links antigos .../CÓDIGO continuam a ser lidos', r2.pesquisa === 'AB3K7Q');
   t('link da guia usa ?guia=', r1.w.buildGuideLink('AB3K7Q') === 'https://pempal.pages.dev/pempal?guia=AB3K7Q');
+  // 20/12/2026: uma guia já guardada neste navegador abre-se pelo endereço (antes, a procura corria antes de o
+  // armazenamento arrancar e dizia sempre «Guia não encontrada»: o endereço e o QR code da folha não abriam nada)
+  {
+    const guardada = { id: 'g-end', createdAt: 5, updatedAt: 6, nome: 'ensaio', code: 'AB3K7Q', savedAt: '20/12/2026 10:00', notes: '',
+      meds: [{ key: 'ramipril', dci: 'Ramipril', comp: ['ramipril'], nome: 'Ramipril', forma: 'Comprimido', doseTxt: '5 mg', put: 0.12, jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', notes: '' }] };
+    const avisos = [];
+    const dg = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://pempal.pages.dev/pempal?guia=ab3k7q',
+      beforeParse(w) { w.alert = (m) => avisos.push(String(m)); w.scrollTo = () => {}; w.localStorage.setItem('pempal.guias', JSON.stringify([guardada])); } });
+    await new Promise((r) => setTimeout(r, 300));
+    t('?guia=CÓDIGO abre a guia guardada neste navegador', dg.window.eval('guideCode') === 'AB3K7Q' && dg.window.eval('medications.length') === 1 && !avisos.some((m) => /Guia não encontrada/.test(m)));
+    dg.window.close();
+  }
+  // 20/12/2026: o índice das interações já não se faz ao abrir a página, só na primeira vez que é preciso
+  t('o índice das interações só se faz quando é preciso, com o mesmo resultado nos dois sentidos', r1.w.eval('INTERACTIONS_INDEX') === null
+    && r1.w.eval('(()=>{ const p=INTER_PAIRS[0], a=INTER_SUBST[p[0]], b=INTER_SUBST[p[1]]; return !!findInteraction(a,b) && !!findInteraction(b,a) && findInteraction(a,"substância que não existe")===null && INTERACTIONS_INDEX.size>0; })()'));
 
   secao('21. Entrar / sincronização na nuvem');
   {
@@ -1582,25 +1607,75 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
   {
     const w = win, d = doc, $ = (id) => d.getElementById(id);
     const meds = G('FC_PEDIATRIA').medicamentos;
-    // Suspensas a 18/12/2026, à espera da resposta do INFARMED: só o aviso, sem cálculo; dados e código ficam
+    // 20/12/2026 (pedido do autor): só uma tabela para consulta, sem peso, sem idade e sem contas.
+    // A calculadora fica desligada (DOSES_PED_CALCULADORA = false), com o formulário guardado num <template>.
+    const semPesoNemCalculo = () => {
+      const vista = $('fcPedView');
+      const campos = [...vista.querySelectorAll('input, select, textarea, [contenteditable]')];
+      return campos.length === 1 && campos[0].id === 'fcPedFiltro' && campos[0].type === 'search'
+        && ['fcPedCalc', 'fcPedPeso', 'fcPedAnos', 'fcPedMeses', 'fcPedResultado', 'fcPedInd', 'fcPedApr'].every((id) => !$(id))
+        && !/peso \(kg\)|idade: anos|escreva o peso|escreva a idade/i.test(vista.textContent)
+        && ![...vista.querySelectorAll('[oninput], [onchange]')].some((el) => /fcPedCalcular/.test(el.getAttribute('oninput') + el.getAttribute('onchange')));
+    };
     {
-      t('doses pediátricas suspensas (DOSES_PED_SUSPENSAS = true)', G('DOSES_PED_SUSPENSAS') === true);
+      t('doses pediátricas: a calculadora está desligada (DOSES_PED_CALCULADORA = false)', G('DOSES_PED_CALCULADORA') === false && G('typeof DOSES_PED_SUSPENSAS') === 'undefined');
       w.showView('fcPedView');
-      const aviso = $('fcPedSuspensa');
-      t('suspensas: ao abrir vê-se só o aviso', !aviso.classList.contains('hidden') && $('fcPedCalc').classList.contains('hidden') && $('fcPedSub').classList.contains('hidden') && $('fcPedResultado').innerHTML === '');
-      t('suspensas: o aviso fala de um pedido de esclarecimento ao INFARMED, não de autorização',
-        /suspensa/.test(aviso.textContent) && /INFARMED/.test(aviso.textContent) && /pedido de esclarecimento/.test(aviso.textContent) && !/autoriza|dispositivo/i.test(aviso.textContent));
-      $('fcPedMed').innerHTML = '<option value="0">x</option>'; $('fcPedMed').value = '0'; $('fcPedPeso').value = '12'; w.fcPedCalcular();
-      t('suspensas: mesmo a calcular à força não sai dose', $('fcPedResultado').innerHTML === '');
-      $('fcPedMed').innerHTML = ''; $('fcPedPeso').value = '';
-      t('suspensas: o menu e os botões dizem «(suspensas)»', [...d.querySelectorAll('[data-fc-ped-rotulo]')].length === 2 && [...d.querySelectorAll('[data-fc-ped-rotulo]')].every((el) => /\(suspensas\)/.test(el.textContent)));
+      const lista = $('fcPedLista'), texto = () => lista.textContent.replace(/\s+/g, ' ');
+      t('doses pediátricas: abre a tabela', !$('fcPedTabela').classList.contains('hidden'));
+      t('doses pediátricas: por baixo do título diz «A calculadora pelo peso continua suspensa.» (sem falar no INFARMED)', !!$('fcPedSuspensa') && $('fcPedSuspensa').textContent === 'A calculadora pelo peso continua suspensa.'
+        && $('fcPedSuspensa').previousElementSibling === $('fcPedSub') && !/INFARMED/.test($('fcPedView').textContent));
+      t('doses pediátricas: NENHUM campo de peso, de idade ou de cálculo (só «Procurar medicamento»)', semPesoNemCalculo());
+      t('doses pediátricas: o formulário da calculadora só existe guardado no <template>, fora da página', !!$('fcPedCalcModelo') && $('fcPedCalcModelo').content.querySelector('#fcPedPeso') && !d.querySelector('#fcPedView #fcPedPeso'));
+      w.fcPedCalcular();
+      t('doses pediátricas: chamar a calculadora à força não faz nada', semPesoNemCalculo() && !$('fcPedResultado'));
+      const cartoes = [...lista.querySelectorAll('.fc-ped-cartao')];
+      t('doses pediátricas: um cartão por medicamento, com as apresentações', cartoes.length === meds.length && cartoes.every((c) => /Apresentações:/.test(c.textContent)));
+      t('doses pediátricas: cada indicação tem dose, tomas, máximo e a fonte', meds.every((m, i) => {
+        const linhas = [...cartoes[i].querySelectorAll('tbody tr')];
+        return linhas.length === m.esquemas.length && linhas.every((tr, k) => tr.cells.length === 4 && (!m.esquemas[k].fonte || tr.querySelector('details summary').textContent === 'Fonte'));
+      }));
+      // Nenhum número calculado: todos os números da tabela vêm dos dados (ou são horas e idades até 24)
+      const numeros = (s) => (s.replace(/(\d)[\s  ](?=\d{3}\b)/g, '$1').match(/\d+(?:[.,]\d+)?/g) || []).map((x) => Number(x.replace(',', '.')));
+      const dosDados = new Set(numeros(JSON.stringify(G('FC_PEDIATRIA'))).concat(Array.from({ length: 25 }, (_, i) => i)));
+      const pedacos = [...lista.querySelectorAll('*')].flatMap((el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent)).join(' | ');   // célula a célula, sem colar números vizinhos
+      const deFora = numeros(pedacos).filter((n) => !dosDados.has(n));
+      t('doses pediátricas: NENHUM cálculo (todos os números da tabela estão nos dados)' + (deFora.length ? ' — fora: ' + deFora.slice(0, 5).join(' ') : ''), deFora.length === 0);
+      const par = cartoes[meds.findIndex((m) => m.nome === 'Paracetamol')].textContent.replace(/\s+/g, ' ');
+      t('doses pediátricas: paracetamol mostra a dose por kg, as tomas e os máximos (e não mg nem ml de um doente)',
+        /15 mg\/kg por toma/.test(par) && /4 \(de 6 em 6 h\)/.test(par) && /60 mg\/kg por dia/.test(par) && /3000 mg por dia/.test(par) && !/150 mg|3,8 ml|Limitado|SOAP|Copiar/.test(par));
+      const ceti = cartoes[meds.findIndex((m) => m.nome === 'Cetirizina')].textContent.replace(/\s+/g, ' ');
+      t('doses pediátricas: dose pela idade mostra as faixas, sem perguntar a idade', /2 a 5 anos: 2,5 mg por toma, 2 tomas por dia/.test(ceti) && /12 anos ou mais: 10 mg por toma, 1 toma por dia/.test(ceti));
+      $('fcPedFiltro').value = 'ceti'; w.fcPedMostrarTabela();
+      t('doses pediátricas: procurar pelo nome', [...lista.querySelectorAll('h3')].map((h) => h.textContent).join() === 'Cetirizina');
+      $('fcPedFiltro').value = 'brufen'; w.fcPedMostrarTabela();
+      t('doses pediátricas: procurar pela marca (brufen → ibuprofeno)', [...lista.querySelectorAll('h3')].length >= 1 && [...lista.querySelectorAll('h3')].every((h) => /^Ibuprofeno/.test(h.textContent)));
+      // 21/12/2026: marcas de substâncias com outro nome na tabela (antes diziam «Não há doses»)
+      const h3 = () => [...lista.querySelectorAll('h3')].map((h) => h.textContent);
+      $('fcPedFiltro').value = 'Augmentin'; w.fcPedMostrarTabela();
+      t('doses pediátricas: procurar pela marca Augmentin dá as três amoxicilina + ácido clavulânico', h3().length === 3 && h3().every((n) => /^Amoxicilina \+ ácido clavulânico/.test(n)));
+      $('fcPedFiltro').value = 'bactrim'; w.fcPedMostrarTabela();
+      t('doses pediátricas: procurar pela marca Bactrim dá o cotrimoxazol', h3().join() === 'Cotrimoxazol (sulfametoxazol + trimetoprim)');
+      t('doses pediátricas: a substância «amoxicilina» sozinha não apanha a associação', w.fcPedDaSubstancia({ nome: 'Amoxicilina + ácido clavulânico 4:1 (250 mg + 62,5 mg/5 ml)' }, new Set(['amoxicilina'])) === false
+        && w.fcPedDaSubstancia({ nome: 'Amoxicilina' }, new Set(['amoxicilina'])) === true);
+      $('fcPedFiltro').value = 'xptozol'; w.fcPedMostrarTabela();
+      t('doses pediátricas: nome que não está na tabela diz que não há', /Não há doses de «xptozol»/.test(texto()) && !lista.querySelector('.fc-ped-cartao'));
+      $('fcPedFiltro').value = ''; w.fcPedMostrarTabela();
+      const vista = $('fcPedView').textContent;
+      t('doses pediátricas: frases fixas (apoio à decisão, a quem se destina, sem marcação CE)', vista.includes('Apoio à decisão: não substitui o julgamento clínico. Verifique sempre as doses e confirme na fonte.')
+        && vista.includes('Para médicos e outros profissionais de saúde; não se destina a doentes. Não tem marcação CE como dispositivo médico.') && !/não é (um )?dispositivo médico/i.test(html));
+      t('doses pediátricas: o menu e os botões dizem só «Doses pediátricas»', [...d.querySelectorAll('[data-fc-ped-rotulo]')].length === 2 && [...d.querySelectorAll('[data-fc-ped-rotulo]')].every((el) => el.textContent === 'Doses pediátricas'));
       const faqPed = G('FAQ_DATA').find((f) => /Doses pediátricas/.test(f.q));
-      t('suspensas: a FAQ diz que estão suspensas e já não oferece #doses-pediatricas', !!faqPed && /suspensas/.test(faqPed.a) && !/#doses-pediatricas/.test(faqPed.a));
-      t('suspensas: os dados ficam no sítio', meds.length >= 30);
+      t('doses pediátricas: a FAQ fala da tabela, sem peso nem contas, e volta a dar #doses-pediatricas', !!faqPed && /tabela para consulta/.test(faqPed.a) && /Não pede o peso nem faz contas/.test(faqPed.a) && /#doses-pediatricas/.test(faqPed.a) && !/suspens/.test(faqPed.a));
+      // 21/12/2026, decisão do autor: ficam os valores de antes (não se usa a comparação com outra calculadora)
+      const esq = (nome, ini, via) => meds.find((m) => m.nome === nome && (m.via || 'oral') === (via || 'oral')).esquemas.find((e) => e.indicacao.startsWith(ini));
+      t('doses pediátricas: ficam os valores de antes de 20/12', esq('Paracetamol', 'Febre e dor, de 6/6 h').max_dia_mg === 3000 && esq('Paracetamol', 'Febre e dor, de 6/6 h').max_toma_mg === null && esq('Paracetamol', 'Febre e dor, de 8/8 h', 'retal').max_dia_mg_kg === 60
+        && esq('Ibuprofeno', 'Febre e dor, de 8/8 h').max_dia_mg === null && esq('Cefaclor', 'Dose habitual').tomas_dia === 2 && esq('Cefuroxima axetil', 'Amigdalite').max_toma_mg === 125 && esq('Cefuroxima axetil', 'Amigdalite').max_dia_mg === 250
+        && esq('Desloratadina', 'Rinite').faixas[0].idade_min_meses === 12 && meds.find((m) => m.nome === 'Cefaclor').apresentacoes.some((a) => a.mg === 125));
+      t('doses pediátricas: sem notas internas na página', !/nota_interna/.test(html));
       w.showView('guideContentView');
     }
-    // O cálculo continua ensaiado, para quando voltar a ser ligado
-    w.DOSES_PED_SUSPENSAS = false;
+    // O cálculo continua ensaiado, para quando voltar a ser ligado: o formulário sai do <template> só com a constante a true
+    w.DOSES_PED_CALCULADORA = true;
     const pede = (nome, indicacao, apr, peso, anos) => {
       w.fcPedAbrir();
       $('fcPedMed').value = String(meds.findIndex((m) => m.nome.startsWith(nome))); w.fcPedMedMudou();
@@ -1614,6 +1689,8 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     };
     t('há dados das doses pediátricas', meds.length >= 30 && meds.every((m) => m.esquemas.length));
     t('só medicamentos à venda (sem cefalexina, trimetoprim isolado nem pirantel)', !meds.some((m) => /Cefalexina|^Trimetoprim|pirantel/.test(m.nome)));
+    w.fcPedAbrir();
+    t('desligada, ligada: o formulário da calculadora entrou na página', !!$('fcPedCalc') && !!$('fcPedPeso') && $('fcPedTabela').classList.contains('hidden'));
     const rc = pede('Cefuroxima', 'Amigdalite', 0, 20, 5);
     t('cefuroxima na amigdalite, 20 kg: limitada a 125 mg por toma', /125 mg por toma/.test(rc) && /máximo por toma/.test(rc));
     t('sem ranitidina nem domperidona', !meds.some((m) => /Ranitidina|Domperidona/.test(m.nome)));
@@ -1661,7 +1738,7 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     $('fcPedBusca').value = ''; w.fcPedBuscaMudou();
     t('sem nome escrito não há dose', /Escreva o nome/.test($('fcPedResultado').textContent));
     $('fcPedPeso').value = '';
-    t('o medicamento é o 1.º campo e o peso o 2.º', [...doc.querySelectorAll('#fcPedView .fc-form input')].map((i) => i.id).slice(0, 2).join() === 'fcPedBusca,fcPedPeso');
+    t('o medicamento é o 1.º campo e o peso o 2.º', [...doc.querySelectorAll('#fcPedCalc .fc-form input')].map((i) => i.id).slice(0, 2).join() === 'fcPedBusca,fcPedPeso');
 
     // aviso igual em todas as ferramentas que calculam, na análise e na FAQ
     {
@@ -1793,7 +1870,11 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
       guardar.forEach(([id, v]) => { $(id).value = v; }); $('fcEstTodas').checked = false; w.fcEstCalcular();
     }
     $('fcEstTodas').checked = false;
-    w.DOSES_PED_SUSPENSAS = true;
+    // volta a desligar a calculadora: o formulário sai da página e fica só a tabela, como no site
+    w.DOSES_PED_CALCULADORA = false;
+    $('fcPedCalc').remove();
+    w.fcPedAbrir();
+    t('calculadora desligada outra vez: sem campo de peso nem cálculo', semPesoNemCalculo() && !$('fcPedTabela').classList.contains('hidden'));
   }
   secao('23. Ferramentas: guia de antibioterapia');
   {
@@ -1880,7 +1961,7 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     for (const [hash, vista] of [['#antibioterapia', 'fcAtbView'], ['#doses-pediatricas', 'fcPedView'], ['#estatinas', 'fcEstView']]) {
       const w2 = await abrir('https://pempal.mgfmais.pt/pempal.html' + hash);
       t(`${hash} abre a ferramenta`, !w2.document.getElementById(vista).classList.contains('hidden') && w2.document.getElementById('guideContentView').classList.contains('hidden'));
-      if (vista === 'fcPedView') t('#doses-pediatricas (suspensas): só o aviso', !w2.document.getElementById('fcPedSuspensa').classList.contains('hidden') && w2.document.getElementById('fcPedCalc').classList.contains('hidden'));
+      if (vista === 'fcPedView') t('#doses-pediatricas: abre a tabela, sem campo de peso', w2.document.querySelectorAll('#fcPedLista .fc-ped-cartao').length > 30 && !w2.document.getElementById('fcPedPeso') && !w2.document.getElementById('fcPedCalc'));
       w2.close();
     }
     const w3 = await abrir('https://pempal.mgfmais.pt/pempal.html#outra-coisa');
