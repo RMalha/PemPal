@@ -644,6 +644,12 @@ secao('16b2. Lista escrita à mão ou colada: vírgulas da PEM, doses sem unidad
   t('marca que serve vários: vale a palavra a seguir', chave('Humalog Mix 25') === 'insulina lispro (soluvel + protamina)' && chave('Aero-OM Laxante') === 'bisacodilo' && chave('Telfast spray') === 'triamcinolona');
   t('marca que serve vários: vale a dose, para confirmar', chave('Neo-Sinefrina 50 µg/dose') === 'beclometasona' && um('Neo-Sinefrina 50 µg/dose').suggested && chave('Metamizol 575 mg') === 'metamizol magnesico' && chave('Telfast 120mg') === 'fexofenadina');
   t('marca que serve vários, sem mais nada: não reconhecido', ['Vicks', 'Humulin', 'Mebocaína', 'Telfast'].every((x) => chave(x) === null));
+  {
+    // 23/12/2026: entrou na base o «Metamizol Magnésico Tolife» e «Metamizol» passou a ser lido como o magnésico (também há o sódico)
+    win.eval(`MEDS_BY_KEY.get('metamizol magnesico').apres.push(['Metamizol Magnésico Ensaio','Cápsula','575 mg','60 unidade(s)',5.77,3.64,0.29]); LIST_NAME_INDEX=null`);
+    t('genérico com o nome completo do sal: «Metamizol» sozinho continua não reconhecido', chave('Metamizol') === null && chave('Metamizol 575 mg') === 'metamizol magnesico' && um('Metamizol 575 mg').suggested && chave('Metamizol magnésico 575 mg') === 'metamizol magnesico');
+    win.eval(`MEDS_BY_KEY.get('metamizol magnesico').apres.pop(); LIST_NAME_INDEX=null`);
+  }
   t('marca igual com e sem hidroclorotiazida: a simples, para confirmar', chave('Blopress') === 'candesartan' && um('Blopress ao jantar').suggested && chave('Blopress 16 mg + 12,5 mg') === 'candesartan + hidroclorotiazida');
   {
     const foto = (txt) => win.eval(`scanTextForMeds(${JSON.stringify(txt)})`).map((x) => x.key).join('|');

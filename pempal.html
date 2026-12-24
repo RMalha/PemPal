@@ -3417,8 +3417,6 @@
                 return c.length===1 ? {...c[0], palavras:true, parecido:!certo && !(ctx.temDose && ctx.temDose(c[0]))} : null;
             };
             const peloNome=()=>{
-                const gen=c.filter(r=>!r.brand);
-                if(gen.length===1) return gen[0];
                 const iguais=c.filter(r=>nomes(r).some(n=>squashName(n)===squashName(alias)));
                 if(iguais.length===1) return iguais[0];
                 const ks=iguais.length ? iguais : c;
