@@ -1207,6 +1207,20 @@ secao('19d. Fármacos semanais, mensais e anuais (campo «freq»)');
   const ecra = doc.getElementById('medsTableBody').textContent, papel = doc.getElementById('printTable').textContent;
   t('tabela no ecrã mostra «1x por semana»', /1x por semana/.test(ecra) && (ecra.match(/1x por/g) || []).length === 1);
   t('tabela de impressão mostra «1x por semana»', /1x por semana/.test(papel) && (papel.match(/1x por/g) || []).length === 1);
+  {
+    // Nota de um fármaco na impressão: dentro da célula do medicamento, sem linha à parte (a grelha partia-se, 22/12/2026)
+    SET('medications', '[]');
+    add('paracetamol', '1000 mg', { peqAlmoco: '1', notes: 'NOTA DE TESTE' });
+    add('paracetamol', '500 mg', { jantar: '1' });
+    win.renderTable();
+    const linhas = [...doc.querySelectorAll('#printTable tbody tr')];
+    t('impressão: uma linha por fármaco, todas com 8 células', linhas.length === 2 && linhas.every(r => r.cells.length === 8) && !doc.querySelector('#printTable td[colspan]'));
+    t('impressão: a nota está na célula do medicamento', linhas[0].cells[0].textContent.includes('NOTA DE TESTE'));
+    SET('medications', '[]');
+    add('paracetamol', '1000 mg', { peqAlmoco: '1', freq: 'semanal' });
+    add('paracetamol', '500 mg', { jantar: '1' });
+    win.renderTable();
+  }
   t('«Passar para a PEM»: tomas com «1x por semana»', win.tomasPorExtenso(G('medications')[0]) === '1 ao pequeno-almoço, 1x por semana' && win.tomasPorExtenso(G('medications')[1]) === '1 ao jantar');
   const g = JSON.parse(JSON.stringify(win.serializeCurrentGuide()));
   t('guia gravada leva freq só no não diário', g.meds[0].freq === 'semanal' && !('freq' in g.meds[1]));
