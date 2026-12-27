@@ -250,7 +250,7 @@ A tabela está em `EQUIV_DOSE`, dentro do `pempal.html`, e veio de
 potência: efeito anti-hipertensor nos IECA e nos ARA, redução percentual do C-LDL nas
 estatinas.
 
-Desde a revisão de potência de dezembro de 2026 a tabela é feita de **degraus**: cada
+A tabela é feita de **degraus**: cada
 dose pertence a um só degrau e equivale a todas as outras do mesmo degrau. Assim, duas
 trocas seguidas nunca mudam a dose de partida. O Excel foi acertado e coincide com o site.
 
@@ -281,11 +281,13 @@ trocas seguidas nunca mudam a dose de partida. O Excel foi acertado e coincide c
 | 31–35% | pravastatina 40 · sinvastatina 20 · fluvastatina 80 · pitavastatina 1 |
 | 36–40% | atorvastatina 10 · sinvastatina 40 · pitavastatina 2 · rosuvastatina 5 |
 | 41–46% | atorvastatina 20 · rosuvastatina 10 · pitavastatina 4 · sinvastatina + ezetimiba 10 |
-| 47–52% | atorvastatina 40 · rosuvastatina 20 · sinvastatina + ezetimiba 20 · atorvastatina + ezetimiba 10 · pitavastatina + ezetimiba 2 |
-| 53–57% | atorvastatina 80 · rosuvastatina 40 · sinvastatina + ezetimiba 40 · atorvastatina + ezetimiba 20 · rosuvastatina + ezetimiba 5 · pitavastatina + ezetimiba 4 |
-| 57–60% | atorvastatina + ezetimiba 40 · rosuvastatina + ezetimiba 10 |
-| 60–64% | atorvastatina + ezetimiba 80 · rosuvastatina + ezetimiba 20 |
-| ≈ 70% | rosuvastatina + ezetimiba 40 (sem equivalente) |
+| 48–49% | atorvastatina 40 · rosuvastatina 20 · sinvastatina + ezetimiba 20 |
+| 52–55% | atorvastatina 80 · rosuvastatina 40 · sinvastatina + ezetimiba 40 · atorvastatina + ezetimiba 10 · rosuvastatina + ezetimiba 5 · pitavastatina + ezetimiba 2 |
+| 57–60% | atorvastatina + ezetimiba 20 · rosuvastatina + ezetimiba 10 · pitavastatina + ezetimiba 4 |
+| 60–61% | atorvastatina + ezetimiba 40 · rosuvastatina + ezetimiba 20 |
+| 64–66% | atorvastatina + ezetimiba 80 · rosuvastatina + ezetimiba 40 |
+
+A rosuvastatina 40 está na tabela, mas nunca se propõe como troca.
 
 **Fontes da revisão:** DDD da OMS, tabelas de doses equivalentes da ABDA (Alemanha), tabelas
 de substituição da Alberta Health Services, bpac NZ, RCM da pitavastatina (ensaios diretos

@@ -1,4 +1,4 @@
-/* Põe no pempal.html os dados das ferramentas clínicas (antibioterapia, doses pediátricas, estatinas).
+/* Põe no pempal.html os dados das ferramentas clínicas (antibioterapia, doses pediátricas, estatinas e tabelas de consulta).
  *
  *   node tools/embutir-ferramentas.js
  *
@@ -12,7 +12,7 @@ const { jsonParaScript } = require('./json-para-script.js');
 
 const PEMPAL = path.resolve(__dirname, '..', 'pempal.html');
 const PASTA = path.join(__dirname, 'ferramentas');
-const FICHEIROS = { FC_ATB: 'atb.json', FC_PEDIATRIA: 'pediatria.json', FC_ESTATINAS: 'estatinas.json' };
+const FICHEIROS = { FC_ATB: 'atb.json', FC_PEDIATRIA: 'pediatria.json', FC_ESTATINAS: 'estatinas.json', FC_TABELAS: 'tabelas.json' };
 
 const html = fs.readFileSync(PEMPAL, 'utf8');
 const nl = html.includes('\r\n') ? '\r\n' : '\n';

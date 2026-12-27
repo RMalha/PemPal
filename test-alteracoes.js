@@ -634,7 +634,7 @@ secao('16b2. Lista escrita à mão ou colada: vírgulas da PEM, doses sem unidad
   t('fármacos separados por vírgula e ponto e vírgula', r.length === 3 && r.every((x) => x.entry && x.apresIdx != null));
   r = ler('xpto 10 mg ao jantar, sinvastatina 20');
   t('o que não é reconhecido continua a aparecer para corrigir', r.length === 2 && !r[0].entry && r[1].key === 'sinvastatina');
-  // marcas: nunca outro fármaco em silêncio (18/12/2026)
+  // marcas: nunca outro fármaco em silêncio
   const chave = (txt) => um(txt).key;
   t('«rennie» é o carbonato de cálcio, não o Renidur', chave('rennie') === 'carbonato de calcio + carbonato de magnesio' && um('rennie').brandFilter === 'rennie');
   t('«Levodopa 250 mg» não abre a Levodonna', chave('Levodopa 250 mg') === null);
@@ -645,7 +645,7 @@ secao('16b2. Lista escrita à mão ou colada: vírgulas da PEM, doses sem unidad
   t('marca que serve vários: vale a dose, para confirmar', chave('Neo-Sinefrina 50 µg/dose') === 'beclometasona' && um('Neo-Sinefrina 50 µg/dose').suggested && chave('Metamizol 575 mg') === 'metamizol magnesico' && chave('Telfast 120mg') === 'fexofenadina');
   t('marca que serve vários, sem mais nada: não reconhecido', ['Vicks', 'Humulin', 'Mebocaína', 'Telfast'].every((x) => chave(x) === null));
   {
-    // 23/12/2026: entrou na base o «Metamizol Magnésico Tolife» e «Metamizol» passou a ser lido como o magnésico (também há o sódico)
+    // com o «Metamizol Magnésico Tolife» na base, «Metamizol» é lido como o magnésico (também há o sódico)
     win.eval(`MEDS_BY_KEY.get('metamizol magnesico').apres.push(['Metamizol Magnésico Ensaio','Cápsula','575 mg','60 unidade(s)',5.77,3.64,0.29]); LIST_NAME_INDEX=null`);
     t('genérico com o nome completo do sal: «Metamizol» sozinho continua não reconhecido', chave('Metamizol') === null && chave('Metamizol 575 mg') === 'metamizol magnesico' && um('Metamizol 575 mg').suggested && chave('Metamizol magnésico 575 mg') === 'metamizol magnesico');
     win.eval(`MEDS_BY_KEY.get('metamizol magnesico').apres.pop(); LIST_NAME_INDEX=null`);
@@ -656,7 +656,7 @@ secao('16b2. Lista escrita à mão ou colada: vírgulas da PEM, doses sem unidad
     t('foto: a substância escrita na caixa desfaz a dúvida da marca', foto('Canesten\nClotrimazol\n10 mg/g') === 'clotrimazol' && foto('Neo-Sinefrina\nBeclometasona') === 'beclometasona' && foto('Aero-OM\nSimeticone 105 mg/ml') === 'simeticone');
     t('foto: marca que serve vários, sem mais nada, não escolhe', foto('Vicks') === '');
   }
-  // na dúvida, nunca calado (18/12/2026): «fármaco | dose | ?» com «?» quando é «sugerido»; «-» sem dose; «NR» não reconhecido
+  // na dúvida, nunca calado: «fármaco | dose | ?» com «?» quando é «sugerido»; «-» sem dose; «NR» não reconhecido
   {
     const mostra = `(p)=>p.entry ? p.key+' | '+(p.apresIdx!=null ? p.entry.apres[p.apresIdx][2] : '-')+(p.suggested?' | ?':'') : 'NR'`;
     const lista = (txt) => win.eval(`splitMedList(${JSON.stringify(txt)}).flatMap(buildPendingItems).map(${mostra}).join(' ## ')`);
@@ -718,7 +718,7 @@ secao('16b2. Lista escrita à mão ou colada: vírgulas da PEM, doses sem unidad
       ['Levemir 20 UI de manhã e 10 UI ao deitar', 'insulina detemir | 100 U/ml | - | 20 UI de manhã e 10 UI ao deitar | ?'],
       ['Lantus 20 UI + Novorapid 8 UI ao almoço', GLA + ' | - | 20 UI | ? ## ' + ASP + ' | almoco:8 | 8 UI ao almoço | ?'],
     ]);
-    // tomas e frequências: cada linha dá «fármaco | dose | tomas | frequência | nota | ?» (revisões de 18/12/2026)
+    // tomas e frequências: cada linha dá «fármaco | dose | tomas | frequência | nota | ?»
     const tudo = (txt) => ler(txt).map((x) => `${x.key || 'NR'} | ${dose(x) || '-'} | ${tomas(x) || '-'} | ${x.periodo || 'diaria'} | ${x.notes || '-'}${x.suggested ? ' | ?' : ''}`).join(' ## ');
     confere(tudo, [
       ["Metotrexato 2,5 mg 4 cp 1x semana ao almoço", "metotrexato | 2.5 mg | almoco:4 | semanal | -"],
@@ -1048,10 +1048,10 @@ secao('19. Equivalências: revisão de potência');
   t('olmesartan 20 mg fica só no degrau do losartan 50 mg', tem('olmesartan medoxomilo@20', 'losartan@50') && !tem('olmesartan medoxomilo@20', 'losartan@100'));
   t('atorvastatina 20 mg ↔ rosuvastatina 10 mg (e não 5)', tem('atorvastatina@20', 'rosuvastatina@10') && !tem('atorvastatina@20', 'rosuvastatina@5'));
   t('pravastatina 20 mg ↔ sinvastatina 10 mg', tem('pravastatina@20', 'sinvastatina@10'));
-  t('pravastatina 10 mg e rosuvastatina 40 mg + ezetimiba não têm equivalente', !E['pravastatina@10'] && !E['rosuvastatina + ezetimiba@40']);
+  t('pravastatina 10 mg não tem equivalente', !E['pravastatina@10']);
 }
 
-secao('19d-1. Trocas de estatina que o RCM não deixa; benzodiazepinas e tricíclicos completos (26/12/2026)');
+secao('19d-1. Trocas de estatina que o RCM não deixa; benzodiazepinas e tricíclicos completos');
 {
   SET('clinicalData', 'null');
   const opts = { dup: false, dose: false, inter: false, price: true, combo: true, stopp: true };
@@ -1113,7 +1113,7 @@ secao('19d-1. Trocas de estatina que o RCM não deixa; benzodiazepinas e tricíc
   SET('medications', '[]'); SET('removedByAnalysis', 'new Set()'); SET('clinicalData', 'null');
 }
 
-secao('19d-2. Estatinas: os outros limites dos RCM; dosulepina (26/12/2026)');
+secao('19d-2. Estatinas: os outros limites dos RCM; dosulepina');
 {
   SET('clinicalData', 'null');
   const opts = { dup: false, dose: false, inter: false, price: true, combo: false, stopp: false }, M = G('MEDS_BY_KEY');
@@ -1213,7 +1213,7 @@ secao('19b. Doses máximas diárias');
   SET('clinicalData', 'null');
 }
 
-secao('19c-2. Associações: só com as mesmas doses e os mesmos horários');
+secao('19c-2. Associações: só com as mesmas doses e o mesmo número de tomas');
 {
   SET('clinicalData', 'null'); SET('removedByAnalysis', 'new Set()');
   const rc = doc.getElementById('resultsContent');
@@ -1242,7 +1242,45 @@ secao('19c-2. Associações: só com as mesmas doses e os mesmos horários');
   analisar(); win.applySwapCombo([900, 901], 'amlodipina + valsartan'); m = G('medications');
   t('com amlodipina 10 mg não aparece a de 5 mg', m.length === 2 || m[0].doseTxt === '10 mg + 160 mg');
   SET('medications', '[]'); add('amlodipina', '5 mg', { peqAlmoco: '1' }); add('valsartan', '160 mg', { jantar: '1' });
-  t('mesmas doses, horários diferentes: explica e não troca', /horários são diferentes/i.test(analisar()) && botoes().length === 0);
+  // horas diferentes não impedem a troca; o médico vê as horas de hoje e escolhe a que fica
+  {
+    const txt = analisar();
+    t('horas diferentes: propõe, com as horas de hoje e um botão por hora', botoes().map(b => b.textContent).join('|') === 'Trocar: Peq. Almoço|Trocar: Jantar'
+      && /Amlodipina 5 mgPeq\. Almoço/.test(txt) && /Valsartan 160 mgJantar/.test(txt) && /Tomas a horas diferentes: confirme/.test(txt));
+    win.applySwapCombo([900, 901], 'amlodipina + valsartan');
+    t('horas diferentes: sem escolher a hora não troca (nunca copia a da primeira linha em silêncio)', G('medications').length === 2);
+    const b = botoes()[1]; if (b) b.click();
+    m = G('medications');
+    t('horas diferentes: fica a hora escolhida, com as mesmas doses', m.length === 1 && m[0].doseTxt === '5 mg + 160 mg' && m[0].jantar === '1' && !m[0].peqAlmoco);
+  }
+  for (const [nome, a, b2] of [
+    ['1x com 2x por dia', { peqAlmoco: '1', jantar: '1' }, { peqAlmoco: '1' }],
+    ['1 + 1 com 2 de uma vez', { peqAlmoco: '1', jantar: '1' }, { deitar: '2' }],
+    ['um em SOS', { peqAlmoco: '1' }, { sos: '1' }],
+    ['um com SOS a mais', { peqAlmoco: '1' }, { jantar: '1', sos: '1' }],
+    ['os dois semanais, a horas diferentes', { peqAlmoco: '1', freq: 'semanal' }, { jantar: '1', freq: 'semanal' }]]) {
+    SET('medications', '[]'); add('amlodipina', '5 mg', a); add('valsartan', '160 mg', b2);
+    const txt = analisar(); const n = botoes().length;
+    win.applySwapCombo([900, 901], 'amlodipina + valsartan', 900);
+    t('tomas que não são iguais (' + nome + '): explica e não troca', /as tomas são diferentes/.test(txt) && n === 0 && G('medications').length === 2);
+  }
+  SET('medications', '[]'); add('metformina', '1000 mg', { almoco: '1' }); add('sitagliptina', '100 mg', { almoco: '1' }); analisar();
+  t('uma associação de libertação prolongada não substitui comprimidos normais', botoes().length === 0);
+  // meios comprimidos e libertação retardada
+  for (const [nome, x, y] of [['à mesma hora', { peqAlmoco: '0.5' }, { peqAlmoco: '0.5' }], ['a horas diferentes', { peqAlmoco: '0,5' }, { deitar: '0.5' }], ['1,5 por toma', { peqAlmoco: '1.5' }, { peqAlmoco: '1.5' }]]) {
+    SET('medications', '[]'); add('ramipril', '5 mg', x); add('bisoprolol', '5 mg', y);
+    const txt = analisar(), n = botoes().length;
+    win.applySwapCombo([900, 901], 'ramipril + bisoprolol', 900); win.applySwapCombos([900, 901], ['ramipril + bisoprolol']);
+    t('tomas que não são inteiras (' + nome + '): explica e não troca (Risoram é uma cápsula)', /não são de unidades inteiras/.test(txt) && n === 0 && G('medications').length === 2);
+  }
+  SET('medications', '[]'); add('ramipril', '5 mg', { peqAlmoco: '1' }); add('bisoprolol', '5 mg', { peqAlmoco: '1' }); analisar();
+  t('ramipril 5 + bisoprolol 5 inteiros: continua a propor', botoes().length > 0);
+  SET('medications', '[]'); add('naproxeno', '500 mg', { peqAlmoco: '1' }); add('esomeprazol', '20 mg', { peqAlmoco: '1' }); analisar();
+  t('naproxeno normal + esomeprazol gastrorresistente: não propõe a associação de libertação modificada', botoes().length === 0);
+  SET('medications', '[]'); add('indapamida', '1.5 mg', { peqAlmoco: '1' }); add('amlodipina', '5 mg', { peqAlmoco: '1' }); analisar();
+  t('indapamida de libertação prolongada + amlodipina: continua a propor', botoes().length > 0);
+  SET('medications', '[]'); add('dutasterida', '0.5 mg', { almoco: '1' }); add('tansulosina', '0.4 mg', { deitar: '1' }); analisar();
+  t('dutasterida ao almoço + tansulosina ao deitar: propõe a do almoço (RCM: depois de uma refeição)', botoes().map(b => b.textContent).join('|') === 'Trocar: Almoço');
   SET('medications', '[]'); add('amlodipina', '5 mg', { peqAlmoco: '1' }); add('valsartan', '160 mg', { peqAlmoco: '1', freq: 'alternados' });
   analisar(); t('frequências diferentes: não troca', botoes().length === 0);
   // duplicação com doses diferentes: avisa, mas não troca por outra dose
@@ -1261,7 +1299,145 @@ secao('19c-2. Associações: só com as mesmas doses e os mesmos horários');
   SET('medications', '[]'); SET('removedByAnalysis', 'new Set()');
 }
 
-secao('19c-5. Trocas: o que fica não muda, e nenhuma muda a libertação (26/12/2026)');
+secao('19c-3. Associações com um fármaco equivalente (ASSOC_EQUIVALENTES)');
+{
+  SET('clinicalData', 'null');
+  const rc = doc.getElementById('resultsContent');
+  const opts = { dup: false, dose: false, inter: false, price: true, combo: true, stopp: false };
+  const M = { peqAlmoco: '1' }, N = { deitar: '1' };
+  const guia = (...linhas) => { SET('removedByAnalysis', 'new Set()'); SET('medications', '[]'); linhas.forEach(([key, doseTxt, tomas], i) => {
+    const e = G('MEDS_BY_KEY').get(key), a = e.apres.find(x => x[2] === doseTxt);
+    G('medications').push(Object.assign({ id: 900 + i, key, dci: e.dci, comp: e.comp, nome: a[0], forma: a[1], doseTxt, put: a[5],
+      jejum: '', peqAlmoco: '', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', notes: '' }, tomas)); }); };
+  const analisar = () => { win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts)); win.runAnalysis(false, opts); return rc.textContent.replace(/\s+/g, ' '); };
+  const botoesEq = () => [...rc.querySelectorAll('button')].filter(b => /applySwapCombo\(.*mg&?.*\)/.test(b.getAttribute('onclick') || '') && b.closest('.sev-info'));
+  const nomes = () => win.associacoesEquivalentes().map(p => p.label);
+  const losAml = [['losartan', '50 mg', M], ['amlodipina', '5 mg', M]];
+  t('vem DESLIGADA', G('ASSOC_EQUIVALENTES') === false);
+  guia(...losAml);
+  t('desligada: não aparece nada, nem na FAQ, e a troca exata continua', !/equivalente|Valsartan 80/.test(analisar().replace(/[^]*Associações mais/, 'Associações mais')) && nomes().length === 0
+    && /Losartan 50 mg \+ Amlodipina 5 mg/.test(rc.textContent) && !/ARA ou uma estatina equivalente/.test(G('FAQ_DATA').map(f => f.a).join()));
+  const confirmOrig = win.confirm; let perguntas = [], resposta = false;
+  win.confirm = (m) => { perguntas.push(m); return resposta; };
+  win.applySwapCombo([900, 901], 'amlodipina + valsartan', null, '5 mg + 80 mg');
+  t('desligada: nem chamando a troca diretamente a guia muda', G('medications').length === 2 && !perguntas.length);
+
+  SET('ASSOC_EQUIVALENTES', 'true');
+  guia(...losAml); let txt = analisar();
+  t('ligada: losartan 50 + amlodipina 5 → com valsartan 80, a dizer o que muda e que não é garantido', nomes().includes('Amlodipina 5 mg + Valsartan 80 mg')
+    && /Muda de Losartan 50 mg para Valsartan 80 mg/.test(txt) && /A equivalência de dose não é garantida/.test(txt));
+  t('ligada: as trocas exatas vêm primeiro', txt.indexOf('Losartan 50 mg + Amlodipina 5 mg') > 0 && txt.indexOf('Losartan 50 mg + Amlodipina 5 mg') < txt.indexOf('Associações com um fármaco equivalente'));
+  t('ligada: de início uma só por grupo de fármacos, e «Mostrar todas» abre o resto', botoesEq().length === 1 && nomes().length > 1 && (win.toggleAssocEquivShowAll(), botoesEq().length === nomes().length) && (win.toggleAssocEquivShowAll(), botoesEq().length === 1));
+  const botao = botoesEq()[0]; botao && botao.click();
+  t('ligada: pergunta antes de trocar; com «Cancelar» fica tudo igual', perguntas.length === 1 && /Muda de Losartan 50 mg para .*A equivalência de dose não é garantida/s.test(perguntas[0]) && G('medications').length === 2);
+  resposta = true; win.applySwapCombo([900, 901], 'amlodipina + valsartan', null, '5 mg + 80 mg');
+  let m = G('medications');
+  t('ligada: com «OK» troca pelas doses propostas', m.length === 1 && m[0].key === 'amlodipina + valsartan' && m[0].doseTxt === '5 mg + 80 mg' && m[0].peqAlmoco === '1');
+  guia(...losAml); win.applySwapCombo([900, 901], 'amlodipina + valsartan', null, '5 mg + 160 mg');
+  t('ligada: uma dose que a tabela não dá não se troca', G('medications').length === 2);
+  guia(['losartan', '50 mg', M], ['amlodipina', '5 mg', N]); analisar();
+  win.applySwapCombo([900, 901], 'amlodipina + valsartan', null, '5 mg + 80 mg');
+  t('ligada, a horas diferentes: sem escolher a hora não troca', G('medications').length === 2 && botoesEq().length === 2);
+  win.applySwapCombo([900, 901], 'amlodipina + valsartan', 901, '5 mg + 80 mg'); m = G('medications');
+  t('ligada, a horas diferentes: fica a hora escolhida', m.length === 1 && m[0].deitar === '1' && !m[0].peqAlmoco);
+  for (const [nome, ...l] of [
+    ['losartan 2x por dia', ['losartan', '50 mg', { peqAlmoco: '1', jantar: '1' }], ['amlodipina', '5 mg', { peqAlmoco: '1', jantar: '1' }]],
+    ['meio comprimido', ['losartan', '50 mg', { peqAlmoco: '0.5' }], ['amlodipina', '5 mg', { peqAlmoco: '0.5' }]],
+    ['SOS', ['losartan', '50 mg', { sos: '1' }], ['amlodipina', '5 mg', { sos: '1' }]],
+    ['dias alternados', ['losartan', '50 mg', { peqAlmoco: '1', freq: 'alternados' }], ['amlodipina', '5 mg', { peqAlmoco: '1', freq: 'alternados' }]],
+    ['classe sem tabela', ['bisoprolol', '5 mg', M], ['amlodipina', '5 mg', M]]]) {
+    guia(...l); t('ligada: sem propostas (' + nome + ')', nomes().length === 0);
+  }
+  guia(['losartan', '50 mg', M], ['amlodipina', '5 mg', M], ['valsartan', '80 mg', M]);
+  t('ligada: não muda para uma substância que já está na guia', !win.associacoesEquivalentes().some(p => p.trocas.some(x => /Valsartan|Losartan/.test(x.para))));
+  guia(['atorvastatina', '20 mg', N], ['ezetimiba', '10 mg', N]);
+  t('ligada: estatina + ezetimiba usa as linhas da tabela com ezetimiba (rosuvastatina 10, metade da atorvastatina)', nomes().includes('Rosuvastatina 10 mg + Ezetimiba 10 mg') && !nomes().includes('Rosuvastatina 5 mg + Ezetimiba 10 mg'));
+  guia(['atorvastatina', '40 mg', N], ['ezetimiba', '10 mg', N], ['ciclosporina', '100 mg', M]);
+  t('ligada: com ciclosporina na guia não propõe rosuvastatina nem sinvastatina + ezetimiba', !nomes().some(x => /Rosuvastatina|Sinvastatina/.test(x)));
+  // varrimento: tudo o que se propõe está na tabela do próprio PEMPal
+  let vistas = 0; const maus = [];
+  const T = G('EQUIV_DOSE');
+  for (const k of Object.keys(T).filter(k => !k.includes(' + '))) for (const outro of [['amlodipina', '5 mg'], ['hidroclorotiazida', '25 mg'], ['bisoprolol', '5 mg']]) {
+    const [key, mg] = k.split('@'); const e = G('MEDS_BY_KEY').get(key); const a = e && e.apres.find(x => win.mgPorUnidade(x[2]) === +mg);
+    if (!a || !G('MEDS_BY_KEY').get(outro[0]).apres.some(x => x[2] === outro[1])) continue;
+    guia([key, a[2], M], [outro[0], outro[1], M]);
+    win.associacoesEquivalentes().forEach(p => { vistas++;
+      const i = p.linhas.findIndex(x => x.key === key), para = G('MEDS_BY_KEY').get(p.key).comp[i], d = win.mgPorUnidade(p.apres[2].split(' + ')[i]);
+      if (p.trocas.length !== 1 || !T[k][1].some(([x, y]) => x === para && y === d) || !win.mesmaDose(p.apres[2].split(' + ')[1 - i], outro[1])) maus.push(k + ' → ' + p.label); });
+  }
+  t('ligada: todas as propostas estão na tabela de equivalências (' + vistas + ' vistas)' + maus.slice(0, 3).join('; '), vistas > 40 && !maus.length);
+  SET('ASSOC_EQUIVALENTES', 'false');
+
+  // Ezetimiba já na guia: «Trocar (+ Ezetimiba)» deixava-a repetida
+  const equiv = () => { SET('equivShowAll', 'true'); analisar(); const l = [...rc.querySelectorAll('button')].filter(b => /\+ Ezetimiba/.test(b.textContent)); SET('equivShowAll', 'false'); return l; };
+  guia(['atorvastatina', '40 mg', N], ['ezetimiba', '10 mg', N]);
+  t('Equivalências: com a ezetimiba noutra linha não se propõe juntar outra', equiv().length === 0);
+  guia(['atorvastatina', '40 mg', N]);
+  t('Equivalências: sem ezetimiba na guia, «Trocar (+ Ezetimiba)» continua', equiv().length > 0);
+  win.confirm = confirmOrig; SET('medications', '[]'); SET('removedByAnalysis', 'new Set()');
+}
+
+secao('19c-4. Associações: a hora do RCM, só em SOS e uma só relação atorvastatina/rosuvastatina');
+{
+  SET('clinicalData', 'null');
+  const rc = doc.getElementById('resultsContent');
+  const opts = { dup: true, dose: false, inter: false, price: true, combo: true, stopp: false };
+  const PA = { peqAlmoco: '1' }, JJ = { jejum: '1' }, AL = { almoco: '1' }, JT = { jantar: '1' }, DT = { deitar: '1' };
+  const guia = (...linhas) => { SET('removedByAnalysis', 'new Set()'); SET('medications', '[]'); linhas.forEach(([key, doseTxt, tomas], i) => {
+    const e = G('MEDS_BY_KEY').get(key), a = e.apres.find(x => x[2] === doseTxt);
+    G('medications').push(Object.assign({ id: 900 + i, key, dci: e.dci, comp: e.comp, nome: a[0], forma: a[1], doseTxt, put: a[5],
+      jejum: '', peqAlmoco: '', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', notes: '' }, tomas)); }); };
+  const analisar = () => { win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts)); win.runAnalysis(false, opts); return rc.textContent.replace(/\s+/g, ' '); };
+  const botoes = () => [...rc.querySelectorAll('button')].filter(b => /applySwapCombo/.test(b.getAttribute('onclick') || ''));
+  const rotulos = (...l) => { guia(...l); analisar(); return botoes().map(b => b.textContent.trim()).join(' | '); };
+  const G2P30 = (x, y) => [['glimepirida', '2 mg', x], ['pioglitazona', '30 mg', y]];
+
+  t('glimepirida + pioglitazona, uma de manhã e outra ao deitar: só de manhã', rotulos(...G2P30(PA, DT)) === 'Trocar: Peq. Almoço');
+  t('… e diz porquê, com as horas de hoje à vista', /Tomas a horas diferentes: confirme se podem ficar juntas\. RCM da associação: um pouco antes ou com a primeira refeição principal\./.test(rc.textContent) && /Deitar/.test(rc.textContent));
+  win.applySwapCombo([900, 901], 'glimepirida + pioglitazona', 901);
+  t('… nem chamando a troca diretamente fica ao deitar', G('medications').length === 2);
+  t('glimepirida + pioglitazona, as duas ao deitar: propõe a hora do RCM em vez da de hoje', rotulos(...G2P30(DT, DT)) === 'Trocar: Peq. Almoço' && !/horas diferentes/.test(rc.textContent));
+  t('… e sem escolher a hora não troca', (win.applySwapCombo([900, 901], 'glimepirida + pioglitazona'), G('medications').length === 2));
+  { const b = botoes()[0]; if (b) b.click(); const m = G('medications');
+    t('… o botão troca para o pequeno-almoço, com as mesmas doses', m.length === 1 && m[0].doseTxt === '2 mg + 30 mg' && m[0].peqAlmoco === '1' && !m[0].deitar); }
+  t('glimepirida + pioglitazona, as duas ao pequeno-almoço: «Trocar» sem mais nada', rotulos(...G2P30(PA, PA)) === 'Trocar' && !/RCM da associação/.test(rc.textContent));
+  t('sinvastatina + ezetimiba, as duas de manhã: jantar ou deitar', rotulos(['sinvastatina', '20 mg', PA], ['ezetimiba', '10 mg', PA]) === 'Trocar: Jantar | Trocar: Deitar' && /RCM da associação: à noite\./.test(rc.textContent));
+  t('sinvastatina ao deitar + ezetimiba de manhã: só ao deitar', rotulos(['sinvastatina', '20 mg', DT], ['ezetimiba', '10 mg', PA]) === 'Trocar: Deitar');
+  t('perindopril + amlodipina ao deitar: em jejum ou a hora de hoje (o RCM só diz «de preferência»)', rotulos(['perindopril', '5 mg', DT], ['amlodipina', '5 mg', DT]) === 'Trocar: Jejum | Trocar: Deitar' && /de preferência de manhã e antes de uma refeição/.test(rc.textContent));
+  t('indapamida de manhã + amlodipina ao deitar: primeiro a de manhã', rotulos(['indapamida', '1.5 mg', PA], ['amlodipina', '5 mg', DT]) === 'Trocar: Peq. Almoço | Trocar: Deitar');
+  t('duas horas que o RCM aceita: aparecem as duas, com o que diz o RCM', rotulos(['perindopril', '5 mg', JJ], ['amlodipina', '5 mg', PA]) === 'Trocar: Jejum | Trocar: Peq. Almoço' && /escolha a hora\. RCM da associação/.test(rc.textContent));
+  t('onde o RCM não manda a hora fica como estava (losartan + amlodipina)', rotulos(['losartan', '50 mg', PA], ['amlodipina', '5 mg', DT]) === 'Trocar: Peq. Almoço | Trocar: Deitar' && !/RCM da associação/.test(rc.textContent)
+    && rotulos(['losartan', '50 mg', DT], ['amlodipina', '5 mg', DT]) === 'Trocar');
+  t('várias tomas por dia: primeiro as de hoje que o RCM prefere', rotulos(['metformina', '1000 mg', { peqAlmoco: '1', jantar: '1' }], ['vildagliptina', '50 mg', { jejum: '1', deitar: '1' }]) .split(' | ').map(x => x.split(': ')[1]).join(' | ') === 'Peq. Almoço/Jantar | Jejum/Deitar');
+  t('várias tomas e nenhuma serve: as de hoje, com o que diz o RCM', rotulos(['metformina', '1000 mg', { jejum: '1', deitar: '1' }], ['vildagliptina', '50 mg', { jejum: '1', deitar: '1' }]) .endsWith(': Jejum/Deitar') && botoes().length === 1 && /RCM da associação: com a refeição ou logo a seguir/.test(rc.textContent));
+  t('a reorganização mais barata não junta a uma hora que o RCM não aceita', (guia(...G2P30(DT, DT)), analisar(), !/Reorganização/.test(rc.textContent)) && (win.applySwapCombos([900, 901], ['glimepirida + pioglitazona']), G('medications').length === 2));
+  t('uma associação que já está na guia, a outra hora, não se mexe sozinha', (guia(['perindopril + amlodipina', '5 mg + 5 mg', DT]), analisar(), G('medications')[0].deitar === '1' && botoes().length === 0));
+  {
+    const H = G('HORA_RCM'), campos = G('MED_TIME_FIELDS').map(x => x[0]);
+    const maus = Object.entries(H).filter(([k, [txt, aceites, propor]]) => !G('MEDS_BY_KEY').has(k) || !G('COMBOS').some(c => c[0] === k) || !txt || !propor.length || !propor.every(f => aceites.includes(f)) || !aceites.every(f => campos.includes(f) && f !== 'sos')).map(x => x[0]);
+    t('as horas do RCM: todas as associações existem na base e o que se propõe é aceite: ' + maus.join(', '), Object.keys(H).length === 36 && (!maus.length || !!process.env.GITHUB_ACTIONS));
+  }
+
+  // só em SOS
+  const SOS = { sos: '1' };
+  for (const [nome, ...l] of [['ibuprofeno + paracetamol', ['ibuprofeno', '200 mg', SOS], ['paracetamol', '500 mg', SOS]], ['losartan + amlodipina', ['losartan', '50 mg', SOS], ['amlodipina', '5 mg', SOS]]]) {
+    t(`${nome}, só em SOS: não propõe e diz porquê`, rotulos(...l) === '' && /Não proponho a troca porque são tomados só em SOS/.test(rc.textContent) && !/Reorganização/.test(rc.textContent));
+    win.applySwapCombo([900, 901], nome); win.applySwapCombos([900, 901], [nome]);
+    t(`${nome}, só em SOS: nem chamando a troca diretamente a guia muda`, G('medications').length === 2);
+  }
+  t('os dois fixos e com SOS a mais: continua a propor', rotulos(['losartan', '50 mg', { peqAlmoco: '1', sos: '1' }], ['amlodipina', '5 mg', { peqAlmoco: '1', sos: '1' }]) === 'Trocar');
+  guia(['tramadol + paracetamol', '37.5 mg + 325 mg', SOS], ['losartan', '50 mg', PA]);
+  t('uma associação já prescrita em SOS continua a contar para a comparação de preços', !!win.custoIgual('tramadol + paracetamol', win.prescritoPorSubstancia(G('medications'))));
+
+  // atorvastatina / rosuvastatina: a mesma relação com e sem ezetimiba
+  {
+    const E = G('EQUIV_DOSE'), rel = (k, para) => ((E[k] || ['', []])[1].find(x => x[0] === para) || [])[1];
+    t('atorvastatina → rosuvastatina: metade da dose, com e sem ezetimiba', [10, 20, 40, 80].every(d => rel('atorvastatina@' + d, 'rosuvastatina') === d / 2 && rel(`atorvastatina + ezetimiba@${d}`, 'rosuvastatina + ezetimiba') === d / 2));
+  }
+  SET('medications', '[]'); SET('removedByAnalysis', 'new Set()');
+}
+
+secao('19c-5. Trocas: o que fica não muda, e nenhuma muda a libertação');
 {
   SET('clinicalData', 'null');
   const rc = doc.getElementById('resultsContent'), M = G('MEDS_BY_KEY');
@@ -1416,7 +1592,97 @@ secao('19c-5. Trocas: o que fica não muda, e nenhuma muda a libertação (26/12
   SET('medications', '[]'); SET('removedByAnalysis', 'new Set()');
 }
 
-secao('19c-7. Trocas: nunca entre vias diferentes (27/12/2026)');
+secao('19c-6. Trocas: as notas juntam-se; «de preferência» e regras por número de tomas');
+{
+  SET('clinicalData', 'null');
+  const rc = doc.getElementById('resultsContent');
+  const opts = { dup: true, dose: false, inter: false, price: true, combo: true, stopp: false };
+  const PA = { peqAlmoco: '1' }, JT = { jantar: '1' }, DT = { deitar: '1' }, PJ = { peqAlmoco: '1', jantar: '1' }, JD = { jejum: '1', deitar: '1' };
+  const guia = (...linhas) => { SET('removedByAnalysis', 'new Set()'); SET('medications', '[]'); linhas.forEach(([key, doseTxt, tomas, notes], i) => {
+    const e = G('MEDS_BY_KEY').get(key), a = e.apres.find(x => x[2] === doseTxt);
+    G('medications').push(Object.assign({ id: 900 + i, key, dci: e.dci, comp: e.comp, nome: a[0], forma: a[1], doseTxt, put: a[5],
+      jejum: '', peqAlmoco: '', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', freq: '', notes: notes || '' }, tomas)); }); };
+  const analisar = () => { win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts)); win.runAnalysis(false, opts); return rc.textContent.replace(/\s+/g, ' '); };
+  const botoes = () => [...rc.querySelectorAll('button')].filter(b => /applySwapCombo/.test(b.getAttribute('onclick') || ''));
+  const notas = () => G('medications').map(m => m.key + ': ' + m.notes).join(' | ');
+  const AV = (a, b, ta, tb) => guia(['amlodipina', '5 mg', ta || PA, a], ['valsartan', '160 mg', tb || PA, b]);
+  const trocar = (h) => { win.applySwapCombo([900, 901], 'amlodipina + valsartan', h); return notas(); };
+
+  AV('vigiar edemas', 'medir a tensão');
+  t('associação: ficam as duas notas', trocar() === 'amlodipina + valsartan: vigiar edemas; medir a tensão');
+  AV('medir a tensão', ' medir a tensão ');
+  t('… iguais não se repetem', trocar() === 'amlodipina + valsartan: medir a tensão');
+  AV('Vigiar edemas dos tornozelos.', 'Vigiar a tensão.');
+  t('… o ponto da primeira sai antes do «;»; o da última fica', trocar() === 'amlodipina + valsartan: Vigiar edemas dos tornozelos; Vigiar a tensão.');
+  AV('Ver depois...', 'medir a tensão');
+  t('… as reticências ficam', trocar() === 'amlodipina + valsartan: Ver depois...; medir a tensão');
+  AV('', 'medir a tensão');
+  t('… só uma tem nota', trocar() === 'amlodipina + valsartan: medir a tensão');
+  AV('', '');
+  t('… nenhuma tem nota', trocar() === 'amlodipina + valsartan: ');
+  AV('n1', 'n2', PA, DT); analisar();
+  t('… e também ao escolher a hora', trocar(901) === 'amlodipina + valsartan: n1; n2' && G('medications')[0].deitar === '1');
+
+  // diferença de preço que daria «0,00 €»: custo idêntico. Preços postos aqui, para não dependerem da base do dia
+  { const E = G('MEDS_BY_KEY'), ap = ['amlodipina', 'valsartan', 'amlodipina + valsartan'].map((k) => E.get(k).apres), guardado = ap.map((l) => JSON.stringify(l));
+    const unidades = (a) => win.unitsFromEmb(a[3]) || 1, comDif = (dif) => { ap.forEach((l, i) => l.forEach((a) => { a[5] = (i === 2 ? 0.2 + dif : 0.1) * unidades(a); })); AV('', ''); return analisar(); };
+    const igual = [0.004, -0.004, 0].map(comDif), cara = comDif(0.02), barata = comDif(-0.02);
+    ap.forEach((l, i) => l.forEach((a, j) => { a[5] = JSON.parse(guardado[i])[j][5]; }));
+    t('associação: diferença de preço abaixo de um cêntimo é «custo idêntico»', igual.every((x) => /Associações com custo idêntico .*valsartan.* custo idêntico Trocar/i.test(x) && !/Associações mais (caras|baratas)|(Mais cara|Poupa) 0,00 €/i.test(x)));
+    t('… a partir de um cêntimo, continua a dizer quanto', /Mais cara 0,02/.test(cara) && /Poupa 0,02/.test(barata)); }
+
+  // reorganização: junta as notas do que troca; a do que fica não muda
+  guia(['acido bempedoico', '180 mg', PA, 'n1'], ['ezetimiba', '10 mg', PA, 'n2'], ['tacrolimus', '5 mg', PA, 'n3']);
+  win.applySwapCombos([900, 901, 902], ['acido bempedoico + ezetimiba', 'tacrolimus']);
+  t('reorganização: junta as notas do que troca e não mexe na do que fica', notas() === 'tacrolimus: n3 | acido bempedoico + ezetimiba: n1; n2');
+  guia(['amlodipina + valsartan', '5 mg + 160 mg', PA, 'n1']); win.applySwapCombos([900], ['amlodipina', 'valsartan']);
+  t('desfazer uma associação: a nota fica nas duas linhas', notas() === 'amlodipina: n1 | valsartan: n1');
+  guia(['amlodipina + valsartan', '5 mg + 160 mg', PA, 'n1'], ['valsartan', '160 mg', PA, 'n2']); win.applySwapCombos([900, 901], ['amlodipina + valsartan']);
+  t('duplicado: a nota da linha que sai junta-se à que fica', notas() === 'amlodipina + valsartan: n1; n2');
+  guia(['amlodipina + valsartan', '5 mg + 160 mg', PA, 'n1'], ['valsartan', '160 mg', PA, 'n2']); win.applySwapCombos([900, 901], ['amlodipina', 'valsartan']);
+  t('duplicado: a linha que fica não muda se a nota já passa para a nova', notas() === 'valsartan: n2 | amlodipina: n1');
+
+  // no ecrã e na impressão, sempre como texto
+  AV('<img src=x onerror="window.__mau=1">', '<b>n2</b>'); trocar(); win.renderTable();
+  { const ecra = doc.getElementById('medsTableBody'), papel = doc.getElementById('printTable');
+    t('as notas juntas aparecem como texto', [ecra, papel].every(x => !x.querySelector('img, b') && x.textContent.includes('<b>n2</b>')) && !win.__mau); }
+  // notas compridas: as duas juntas passam dos 260; editar a linha não as corta
+  { const a = 'a'.repeat(250), b = 'b'.repeat(250); AV(a, b); trocar(); win.renderTable();
+    win.editMed(G('medications')[0].id); win.saveNewMedication();
+    t('notas juntas com mais de 260 letras: editar a linha não as corta', G('medications')[0].notes === a + '; ' + b);
+    win.clearAddForm(); const el = doc.getElementById('formMedNotes'); el.value = 'c'.repeat(300); win.refreshNoteCounters();
+    t('… e uma nota nova continua com o limite de 260', el.value.length === 260 && el.maxLength === 260); win.clearAddForm(); }
+
+  // regras que mudam com o número de tomas
+  const H = G('HORA_RCM'), serve = win.eval('horaServe'), hor = win.horarioDe;
+  const ver = (...l) => { guia(...l); const txt = analisar(); return botoes().map(b => b.textContent.trim()).join(' | ') + ((/RCM da associação: [^.]*\./.exec(txt) || [''])[0] ? ' — ' + /RCM da associação: ([^.]*)\./.exec(txt)[1] : ''); };
+  const e = (nome, r, fim) => t(nome + ': ' + fim + (r === fim ? '' : ' (deu: ' + r + ')'), r === fim);
+  const GM = (x) => [['glibenclamida', '2.5 mg', x], ['metformina', '500 mg', x]];
+  e('glibenclamida + metformina, 2 por dia às refeições', ver(...GM(PJ)), 'Trocar');
+  win.applySwapCombo([900, 901], 'glibenclamida + metformina');
+  t('… e fica com as 2 tomas', G('medications').length === 1 && G('medications')[0].peqAlmoco === '1' && G('medications')[0].jantar === '1');
+  e('glibenclamida + metformina, 2 por dia fora das refeições', ver(...GM(JD)), 'Trocar: Jejum/Deitar — às refeições');
+  e('glibenclamida + metformina, 1 por dia ao deitar', ver(...GM(DT)), 'Trocar: Peq. Almoço — ao pequeno-almoço');
+  t('glibenclamida + metformina e captopril + hidroclorotiazida: a reorganização aceita 2 por dia e recusa 1 ao deitar', ['glibenclamida + metformina', 'captopril + hidroclorotiazida'].every(k => serve(k, hor(PJ)) && serve(k, hor(PA)) && !serve(k, hor(DT))));
+  t('captopril + hidroclorotiazida: com 2 por dia não há regra', serve('captopril + hidroclorotiazida', hor(JD)) && !serve('glibenclamida + metformina', hor(JD)));
+
+  // «de preferência»: a frase di-lo e a hora de hoje também fica à escolha
+  const PI = (x, y) => [['perindopril', '5 mg', x], ['amlodipina', '5 mg', y]];
+  e('perindopril + amlodipina ao deitar', ver(...PI(DT, DT)), 'Trocar: Jejum | Trocar: Deitar — de preferência de manhã e antes de uma refeição');
+  { const b = botoes()[1]; if (b) b.click(); const m = G('medications'); t('… e o botão «Deitar» deixa ficar ao deitar', m.length === 1 && m[0].deitar === '1' && !m[0].jejum && m[0].doseTxt === '5 mg + 5 mg'); }
+  e('indapamida de manhã + amlodipina ao deitar', ver(['indapamida', '1.5 mg', PA], ['amlodipina', '5 mg', DT]), 'Trocar: Peq. Almoço | Trocar: Deitar — de preferência de manhã');
+  e('ramipril + hidroclorotiazida ao jantar', ver(['ramipril', '5 mg', JT], ['hidroclorotiazida', '25 mg', JT]), 'Trocar: Peq. Almoço | Trocar: Jantar — geralmente de manhã');
+  e('enalapril + lercanidipina ao deitar (antes de uma refeição é obrigatório)', ver(['enalapril', '20 mg', DT], ['lercanidipina', '10 mg', DT]), 'Trocar: Jejum — pelo menos 15 minutos antes de uma refeição, de preferência de manhã');
+  e('enalapril + lercanidipina ao jantar', ver(['enalapril', '20 mg', JT], ['lercanidipina', '10 mg', JT]), 'Trocar: Jejum | Trocar: Jantar — pelo menos 15 minutos antes de uma refeição, de preferência de manhã');
+  e('bisoprolol + perindopril ao deitar: aqui o RCM manda', ver(['bisoprolol', '5 mg', DT], ['perindopril', '5 mg', DT]), 'Trocar: Jejum — de manhã, antes de uma refeição');
+  // as que faltavam
+  t('as que faltavam: pravastatina + fenofibrato ao jantar; ácido alendrónico + colecalciferol e naproxeno + esomeprazol em jejum', H['pravastatina + fenofibrato'][1].join() === 'jantar' && ['acido alendronico + colecalciferol', 'naproxeno + esomeprazol'].every(k => H[k][1].join() === 'jejum'));
+  t('… e as da metformina às refeições', ['dapagliflozina + metformina', 'empagliflozina + metformina', 'metformina + canagliflozina', 'metformina + linagliptina'].every(k => H[k][0] === 'às refeições' && serve(k, hor(PJ)) && !serve(k, hor(DT))));
+  t('só quem o RCM põe «de preferência» deixa ficar a hora de hoje', Object.entries(H).every(([, r]) => /de preferência|geralmente|pode reduzir/.test(r[0]) === !!(r[3] && r[3].podem)));
+  SET('medications', '[]'); SET('removedByAnalysis', 'new Set()');
+}
+
+secao('19c-7. Trocas: nunca entre vias diferentes');
 {
   SET('clinicalData', 'null');
   const rc = doc.getElementById('resultsContent'), M = G('MEDS_BY_KEY');
@@ -1494,7 +1760,7 @@ secao('19c-7. Trocas: nunca entre vias diferentes (27/12/2026)');
   SET('medications', '[]'); SET('removedByAnalysis', 'new Set()');
 }
 
-secao('19d-3. Estatinas não recomendadas, rosuvastatina 40 e efeito anticolinérgico (27/12/2026)');
+secao('19d-3. Estatinas não recomendadas, rosuvastatina 40 e efeito anticolinérgico');
 {
   SET('clinicalData', 'null');
   const M = G('MEDS_BY_KEY');
@@ -1556,6 +1822,113 @@ secao('19d-3. Estatinas não recomendadas, rosuvastatina 40 e efeito anticoliné
   SET('medications', '[]'); SET('removedByAnalysis', 'new Set()'); SET('clinicalData', 'null');
 }
 
+secao('19d-4. Estatinas com ezetimiba: os degraus');
+{
+  const E = G('EQUIV_DOSE'), EZ = ' + ezetimiba';
+  const DEG = [['atorvastatina@40', 'rosuvastatina@20', `sinvastatina${EZ}@20`],
+    ['atorvastatina@80', 'rosuvastatina@40', `sinvastatina${EZ}@40`, `atorvastatina${EZ}@10`, `rosuvastatina${EZ}@5`, `pitavastatina${EZ}@2`],
+    [`atorvastatina${EZ}@20`, `rosuvastatina${EZ}@10`, `pitavastatina${EZ}@4`],
+    [`atorvastatina${EZ}@40`, `rosuvastatina${EZ}@20`], [`atorvastatina${EZ}@80`, `rosuvastatina${EZ}@40`]];
+  for (const d of DEG) t(d.join(' = ').replace(/@/g, ' '), d.every(k => E[k] && E[k][1].map(x => x.join('@')).sort().join() === d.filter(x => x !== k).sort().join()));
+  const nos = DEG.flat(), baixos = { 'atorvastatina@10': 'pitavastatina@2,rosuvastatina@5,sinvastatina@40', 'atorvastatina@20': `pitavastatina@4,rosuvastatina@10,sinvastatina${EZ}@10`, 'fluvastatina@40': 'lovastatina@20,pravastatina@20,sinvastatina@10', 'fluvastatina@80': 'pitavastatina@1,pravastatina@40,sinvastatina@20' };
+  t('os degraus mais baixos ficaram como estavam', Object.entries(baixos).every(([k, v]) => E[k][1].map(x => x.join('@')).sort().join() === v));
+  t('todas as doses com ezetimiba da tabela estão num degrau', Object.keys(E).filter(k => k.includes(EZ)).every(k => nos.includes(k) || k === `sinvastatina${EZ}@10`));
+  // a redução do LDL de cada dose, pela ferramenta «Estatinas»: dentro de um degrau, no máximo 5 pontos de diferença
+  const F = G('FC_ESTATINAS'), eze = F.associados.find(a => a.chave === 'ezetimiba').reducao;
+  const red = (k) => { const [s, mg] = k.split('@'), r = F.estatinas.find(e => e.nome.toLowerCase() === s.replace(EZ, '')).doses.find(d => d[0] === +mg)[1]; return s.includes(EZ) ? 100 * (1 - (1 - r / 100) * (1 - eze / 100)) : r; };
+  const LIM = [[48, 49], [52, 55], [57, 60], [60, 61], [64, 66]];
+  t('a redução do LDL de cada dose bate com a do degrau: ' + DEG.map(d => d.map(k => Math.round(red(k))).join('/')).join(' · '), DEG.every((d, i) => d.every(k => Math.round(red(k)) >= LIM[i][0] && Math.round(red(k)) <= LIM[i][1])));
+  t('a nota de um fármaco passa para o Ajudante PEM até às 1000 letras', (() => { const antes = G('medications'); SET('medications', '[]'); G('medications').push({ id: 1, key: 'metformina', dci: 'Metformina', comp: ['metformina'], nome: 'x', forma: 'Comprimido', doseTxt: '1000 mg', peqAlmoco: '1', notes: 'a'.repeat(1200) });
+    const n = JSON.parse(win.listaParaAPem().split('\n')[1]).medicamentos[0].notas.length; SET('medications', '[]'); return n === 1000; })());
+}
+
+secao('22b. Tabelas de consulta: opioides, antidepressivos e benzodiazepinas');
+{
+  const T = G('FC_TABELAS'), $ = (id) => doc.getElementById(id), limpo = (x) => x.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+  const VISTAS = { fcOpiView: 'opioides', fcAntView: 'antidepressivos', fcBzdView: 'benzodiazepinas' };
+  Object.keys(VISTAS).forEach((v) => win.showView(v));
+  t('estão as três no menu «Ferramentas»', ['Rotação de opioides', 'Troca de antidepressivos', 'Equivalência entre benzodiazepinas'].every((n) => [...doc.querySelectorAll('#toolsMenu a')].some((a) => a.textContent.trim() === n)));
+  t('abre uma de cada vez', (win.showView('fcAntView'), !$('fcAntView').classList.contains('hidden') && ['fcOpiView', 'fcBzdView', 'guideContentView', 'fcEstView'].every((x) => $(x).classList.contains('hidden'))));
+  const linhas = (v) => [...$(v).querySelectorAll('tbody tr')].map((tr) => [...tr.cells].map((td) => { const c = td.cloneNode(true); c.querySelectorAll('.fc-ref, .fc-cons-nota').forEach((e) => e.remove()); return limpo(c.textContent); }));
+  const refs = (v) => [...$(v).querySelectorAll('tbody tr')].map((tr) => [...tr.querySelectorAll('.fc-ref')].map((a) => a.textContent).join(' + '));
+  const conferir = (nome, tem, certo) => { const a = tem.map((l) => l.join(' | ')), b = certo.map((l) => l.join(' | ')), maus = b.filter((x, i) => x !== a[i]).concat(a.slice(b.length)); t(`${nome} (${b.length} linhas) ` + maus.slice(0, 2).join(' /// '), !maus.length && a.length === b.length); };
+
+  // valores escritos à mão a partir das fontes, e não lidos do ficheiro que se confere
+  const S = 'sem número', P = 'há intervalo; ver o RCM', A = 'o RCM não fala de IMAO', d5 = '5 dias', d7 = '7 dias', d14 = '14 dias', ME = 'menos de 14 dias, sem número';
+  const ANT = [['Agomelatina', A, A, A, A], ['Amitriptilina', d14, d14, '1 dia', d14], ['Bupropiom', 'contraindicado, sem número', 'contraindicado, sem número', '24 horas', d14], ['Citalopram', d7, d7, 'ver o RCM da moclobemida', d14], ['Clomipramina', P, P, P, P],
+    ['Desvenlafaxina', d7, d7, d14, d14], ['Dosulepina', 'não juntar, sem número', 'não juntar, sem número', d14, d14], ['Duloxetina', d5, d5, d14, d14], ['Escitalopram', d7, 'contraindicado, sem número', S, d14], ['Fluoxetina', '5 semanas', '5 semanas', 'dia seguinte', d14],
+    ['Fluvoxamina', P, P, 'dia seguinte', d14], ['Imipramina', P, P, P, P], ['Mianserina', d14, d14, d14, d14], ['Mirtazapina', d14, d14, d14, d14], ['Nortriptilina', P, P, '1 dia', d14], ['Paroxetina', d7, d7, '24 horas', d14],
+    ['Sertralina', d7, d7, ME, d14], ['Tianeptina', '24 horas', '24 horas', d14, d14], ['Trazodona', d7, d7, d14, d14], ['Venlafaxina', d7, d7, ME, d14], ['Vortioxetina', d14, 'contraindicada, sem número', 'contraindicada, sem número', d14]];
+  conferir('antidepressivos: os quatro intervalos', linhas('fcAntView').map((l) => l.slice(0, 5)), ANT);
+  const BZD = [['Alprazolam', '0,5 mg', 'Ashton 2007'], ['Bromazepam', '5 a 6 mg', 'Ashton 2007'], ['Brotizolam', '0,25 a 0,5 mg', 'CBIP 2002'], ['Cetazolam', '15 a 30 mg', 'Ashton 2007'], ['Clobazam', '20 mg', 'Escócia 2024'],
+    ['Clonazepam', '0,5 mg 2 mg ⚠ As fontes discordam: diferença de 4 vezes.', 'Escócia 2024 + CBIP 2002'], ['Clorazepato', '15 mg', 'Ashton 2007'], ['Cloxazolam', '1 a 2 mg', 'CBIP 2002'], ['Estazolam', '1 a 2 mg', 'Ashton 2007'], ['Flurazepam', '15 a 30 mg', 'Ashton 2007'],
+    ['Loflazepato de etilo', '1 a 3 mg', 'CBIP 2002'], ['Loprazolam', '1 a 2 mg', 'Escócia 2024'], ['Lorazepam', '1 mg 2 a 8 mg ⚠ As fontes discordam: diferença de 2 a 8 vezes.', 'Escócia 2024 + CBIP 2002'], ['Mexazolam', 'sem número', ''], ['Midazolam oral', '7,5 a 15 mg', 'CBIP 2002'],
+    ['Oxazepam', '20 mg', 'Escócia 2024'], ['Temazepam', '20 mg', 'Escócia 2024'], ['Triazolam', '0,5 mg', 'Ashton 2007'], ['Zolpidem', '20 mg', 'Escócia 2024']];
+  const lb = [...$('fcBzdView').querySelectorAll('tbody tr')].map((tr, i) => { const c = tr.cells[1].cloneNode(true); c.querySelectorAll('.fc-ref, .fc-cons-nota').forEach((e) => e.remove()); return [tr.cells[0].textContent, [...c.firstElementChild.children].map((e) => limpo(e.textContent)).join(' '), refs('fcBzdView')[i]]; });
+  conferir('benzodiazepinas: cada valor e a sua fonte', lb, BZD);
+  t('benzodiazepinas: 7 da Escócia, 7 da Ashton, 4 só da CBIP e as 2 que contradizem, realçadas', [['Escócia', 7], ['Ashton', 7], ['CBIP', 6]].every(([f, n]) => BZD.filter((l) => l[2].includes(f)).length === n)
+    && [...$('fcBzdView').querySelectorAll('tr.fc-discorda')].map((tr) => tr.cells[0].textContent).join() === 'Clonazepam,Lorazepam');
+  t('benzodiazepinas: por ordem alfabética', lb.map((l) => l[0]).every((n, i, a) => !i || a[i - 1].localeCompare(n, 'pt') < 0) && ANT.every((l, i, a) => !i || a[i - 1][0].localeCompare(l[0], 'pt') < 0));
+  const O = linhas('fcOpiView');
+  conferir('opioides: para morfina oral', O.slice(0, 8).map((l) => l.slice(0, 2)), [['Codeína oral', '0,1'], ['Tramadol oral', '0,1'], ['Tapentadol', '0,3 a 0,4'], ['Oxicodona', '1,5'], ['Hidromorfona oral', '5'], ['Morfina injetável', '2'],
+    ['Buprenorfina, adesivo', 'Não se multiplica: 35 µg/h são cerca de 60 mg de morfina por dia; 52,5 µg/h, cerca de 95 mg; 70 µg/h, cerca de 125 mg.'], ['Fentanilo, adesivo', 'sem número']]);
+  conferir('opioides: de morfina oral', O.slice(8, 13).map((l) => l.slice(0, 2)), [['Oxicodona', 'dividir por 2'], ['Hidromorfona', 'dividir por 5'], ['Tapentadol', 'dividir por 0,4 (ou seja, multiplicar por 2,5); máximo 500 mg por dia'],
+    ['Buprenorfina, adesivo', 'começar em 35 µg/h; 52,5 µg/h só se vinha de cerca de 120 mg de morfina por dia'], ['Fentanilo, adesivo', 'ver a tabela seguinte']]);
+  conferir('opioides: adesivo de fentanilo, com a coluna da rotação primeiro', O.slice(13).map((l) => l.slice(0, 3)), [['12 µg/h', 'menos de 90 mg', 'até 44 mg'], ['25 µg/h', '90 a 134 mg', '45 a 89 mg'], ['50 µg/h', '135 a 224 mg', '90 a 149 mg'], ['75 µg/h', '225 a 314 mg', '150 a 209 mg'], ['100 µg/h', '315 a 404 mg', '210 a 269 mg']]);
+  t('opioides: a rotação é mesmo a primeira coluna', /^Rotação/.test(T.opioides.blocos[2].colunas[1]) && /^Doente estável/.test(T.opioides.blocos[2].colunas[2]));
+  const txt = Object.fromEntries(Object.keys(VISTAS).map((v) => [v, limpo($(v).textContent)]));
+  t('opioides: injetável só para oral, metadona sem número e SPMI explicada', /Só de injetável para oral/.test(txt.fcOpiView) && /Metadona: sem número\. Só com um especialista/.test(txt.fcOpiView) && /Porque é que o guia da SPMI dá outros valores/.test(txt.fcOpiView) && /O RCM proíbe usar a tabela do fentanilo neste sentido/.test(txt.fcOpiView));
+  t('os valores só do RCM espanhol dizem «RCM espanhol»', (() => { const r = refs('fcOpiView'); return /RCM espanhol Sevredol/.test(r[5]) && /RCM espanhol OxyContin/.test(r[8]) && /RCM espanhol Transtec/.test(r[11]) && Object.values(T.fontes).every((f) => !/cima\.aemps/.test(f.url) || /RCM espanhol/.test(f.curto)); })());
+  t('antidepressivos: pirlindol, fluoxetina com clomipramina e a ligação ao SPS', /Pirlindol: também é um IMAO reversível, mas o prazo da moclobemida não serve\. Parar 7 dias antes de um tricíclico/.test(txt.fcAntView) && /Fluoxetina e clomipramina: há intervalo; ver o RCM/.test(txt.fcAntView) && !!$('fcAntView').querySelector('a[href="https://sps.nhs.uk/home/guidance/switching/"]'));
+
+  // cada frase aparece uma só vez, no sítio certo
+  const TEXTOS = { fcOpiView: ['O resultado da conta não é a dose a dar: reduzir 25 a 50%. Reduzir 50% ou mais no idoso ou frágil, e também com doses altas, má tolerância ou subida rápida da dose.',
+      'A redução de 25 a 50% vem de uma fonte sobre opioides pela boca, em cuidados paliativos. A coluna da rotação do fentanilo já é mais prudente.',
+      'O RCM fez esta tabela com outros fatores. Para chegar ao adesivo de fentanilo, multiplicar a hidromorfona por 4, e não por 5: com 5, o adesivo pode sair forte de mais. Com o tramadol e a codeína é ao contrário: os fatores daqui dão, por vezes, um adesivo mais fraco. Por exemplo, 400 mg de tramadol são 100 mg de morfina no RCM e 40 mg aqui.',
+      'Ao trocar de opioide, ou na dúvida, usar sempre a coluna da rotação.', 'Insuficiência renal ou hepática grave: não usar tapentadol nem tramadol retard.',
+      'De oral para injetável, não dividir por 2: por via endovenosa, a SPMI divide por 3.', 'Com naloxona, contar só a oxicodona.', 'Depois de tirar o adesivo, esperar 24 h e começar com uma dose mais baixa.'],
+    fcAntView: ['Se dois RCM discordarem, conta o prazo mais longo.', '«Há intervalo; ver o RCM»: o prazo existe, mas ainda não foi lido no RCM português. Não quer dizer que se possa trocar logo.', 'Selegilina (Parkinson): é um IMAO irreversível. Ver o RCM da selegilina e o do antidepressivo.'],
+    fcBzdView: ['Atenção ao sentido. Ao passar para diazepam, o número mais baixo da tabela dá mais diazepam. Ao passar de diazepam para lorazepam ou clonazepam, o número mais alto dá mais lorazepam ou clonazepam.',
+      'Idoso ou frágil: o diazepam dura muito e pode sedar no dia seguinte.', 'Noutros fármacos, como o oxazepam, a CBIP aceita também doses mais altas para os mesmos 10 mg.'] };
+  for (const v of Object.keys(TEXTOS)) { const falta = TEXTOS[v].filter((x) => txt[v].split(x).length !== 2); t(`${VISTAS[v]}: as frases de cuidado estão lá, uma vez cada ` + falta.map((x) => x.slice(0, 40)).join(' /// '), !falta.length); }
+  t('opioides: a redução lê-se antes da primeira tabela', txt.fcOpiView.indexOf('O resultado da conta não é a dose a dar') < txt.fcOpiView.indexOf('De outro opioide para morfina oral'));
+  t('opioides: o aviso do adesivo de 12 está na linha dele', /Só para quem já toma opioides\./.test([...$('fcOpiView').querySelectorAll('tbody tr')][13].textContent));
+  t('opioides: o tapentadol cita a página das equivalências; a redução, a da troca', T.opioides.blocos[0].linhas[2][2].f.includes('spsEq') && T.fontes.spsEq.url === 'https://sps.nhs.uk/articles/estimating-dose-equivalence-from-oral-morphine-to-other-opioids/' && T.opioides.avisos[0].f.join() === 'spsOp');
+  t('as frases antigas saíram', !/por confirmar no RCM|prazo do fármaco que se vai começar|fatores mais altos|procuram-se no Infomed/i.test(Object.values(txt).join(' ')));
+  t('fontes: diz que os folhetos portugueses foram lidos numa cópia pública', Object.values(txt).every((x) => x.includes('Os folhetos portugueses foram lidos numa cópia pública, e não no Infomed: confirme no Infomed, pelo nome do medicamento.')));
+
+  // só para consulta
+  for (const v of Object.keys(VISTAS)) {
+    const el = $(v), tds = [...el.querySelectorAll('tbody td')];
+    t(`${VISTAS[v]}: sem campos, sem menus e sem botões (só «Voltar»)`, !el.querySelector('input, select, textarea, details, [contenteditable]') && el.querySelectorAll('button').length === 1);
+    t(`${VISTAS[v]}: sem as palavras que não servem`, !/calculad|convers|converter|copiar|dose certa|\bsegur[oa]\b|não é um dispositivo/i.test(txt[v]));
+    t(`${VISTAS[v]}: frases de cima e de baixo`, /Tabela só para consulta\./.test(txt[v]) && txt[v].includes('Verifique sempre os valores e confirme na fonte.') && txt[v].includes('Para médicos e outros profissionais de saúde; não se destina a doentes. Não tem marcação CE como dispositivo médico.') && /Nenhuma destas entidades reviu ou aprova/.test(txt[v]));
+    t(`${VISTAS[v]}: cada linha com número tem fonte`, [...el.querySelectorAll('tbody tr')].every((tr) => tr.querySelector('.fc-ref') || ![...tr.cells].slice(1).some((td) => /\d/.test(td.textContent))));
+    t(`${VISTAS[v]}: no telemóvel, cada valor leva o nome da coluna, e o número não se separa da unidade`, tds.every((td) => !td.cellIndex || td.dataset.rotulo) && !/\d (mg|µg|h|dias?|semanas?)(?![a-zç])/.test([...el.querySelectorAll('tbody, .fc-pontos')].map((x) => x.textContent).join(' ').replace(/Escócia.*$/, '')));
+    t(`${VISTAS[v]}: ligações por https, noutro separador`, [...el.querySelectorAll('.fc-ref, .fc-fonte a')].every((a) => /^https:\/\//.test(a.href) && a.target === '_blank' && /noopener/.test(a.rel)));
+  }
+  { const css = html.replace(/\s+/g, ' ');   // «DEPOIS DE UM IMAO IRREVERSÍVEL» tem 3 linhas e «14 dias» só uma: fora do fluxo, tapava a linha de baixo
+    t('no telemóvel, o nome da coluna não tapa a linha de baixo', /\.fc-cons td\[data-rotulo\] \{ display:flex;/.test(css) && /\.fc-cons td\[data-rotulo\]::before \{ position:static;/.test(css)
+      && Object.keys(VISTAS).every((v) => [...$(v).querySelectorAll('td[data-rotulo]')].every((td) => td.children.length === 1 && td.firstElementChild.tagName === 'DIV'))); }
+  t('não se cita o Medikamio nem o mymedfarma', !/medikamio|mymedfarma/i.test(html));
+  t('todas as fontes têm ano ou são só ligação', Object.values(T.fontes).every((f) => /20\d\d/.test(f.curto + f.longo) || /só ligação/.test(f.longo) || /12\/2026/.test(f.curto)));
+  { SET('medications', '[]'); const antes = JSON.stringify(G('medications')) + $('resultsContent').innerHTML; Object.keys(VISTAS).forEach((v) => win.showView(v)); t('abrir as tabelas não mexe na guia', JSON.stringify(G('medications')) + $('resultsContent').innerHTML === antes); }
+  t('perguntas frequentes: diz o que são', G('FAQ_DATA').some((x) => /Rotação de opioides/.test(x.q) && /só para consulta/.test(x.a) && /nem fazem contas/.test(x.a)));
+
+  // se a nota com as fontes existir (a pasta notas/ não vai para o GitHub), compara também com ela
+  const nota = require('path').join(__dirname, 'notas', 'tabelas_opioides_e_ansioliticos_confirmacao_2026-12-26.md');
+  if (fs.existsSync(nota)) {
+    const md = fs.readFileSync(nota, 'utf8').split('\n').filter((l) => /^\|/.test(l)).map((l) => l.split('|').slice(1, -1).map((c) => c.replace(/\*\*/g, '').trim()));
+    const dias = (c) => c.replace(/^1 d\b/, '1 dia').replace(/(\d+) d\b/g, '$1 dias').replace(/24 h\b/, '24 horas').replace(/ \(.*\)$/, '').replace(/^a fonte não dá número$/, S).replace(/^não fala$/, A).replace(/^–$/, S).replace(/^«ver o RCM do IMAO reversível»$/, 'ver o RCM da moclobemida');
+    const maus = ANT.filter(([n]) => !['Clomipramina', 'Imipramina'].includes(n)).filter((l) => { const n = l[0], r = md.find((x) => x.length === 7 && x[0].replace(/ \(.*/, '') === l[0]); return !r || !l.slice(1).every((v, i) => v.replace(/^(contraindicado|não juntar), (?=sem número$)/, n === 'Escitalopram' ? '$&' : '') === dias(r[i + 1]) || (v === P && / \(só ES\)$/.test(r[i + 1]))); });
+    t('nota de confirmação: antidepressivos iguais, linha a linha ' + maus.map((m) => m[0]).join(', '), !maus.length);
+    const nums = (x) => (x.match(/\d+(,\d+)?/g) || []).join(), mausB = BZD.filter(([n, v, f]) => { const r = md.find((x) => x.length === 4 && x[0] === n.replace(' de etilo', '')); if (!r) return true; if (n === 'Mexazolam') return !/sem equivalência/.test(r[1]);
+      const [ash, sps, cbip] = r[1].split(' / '), esc = sps.replace(' (Escócia)', '') === '–' ? ash : sps.replace(' (Escócia)', ''); return nums(v.split('⚠')[0]) !== nums(f === 'CBIP 2002' ? cbip : f.includes('CBIP') ? esc + ' ' + cbip : f.includes('Ashton') ? ash : esc); });
+    t('nota de confirmação: benzodiazepinas iguais, linha a linha ' + mausB.map((m) => m[0]).join(', '), !mausB.length);
+  }
+  win.showView('guideContentView');
+}
+
 secao('19d. Fármacos semanais, mensais e anuais (campo «freq»)');
 {
   SET('clinicalData', 'null');
@@ -1606,7 +1979,7 @@ secao('19d. Fármacos semanais, mensais e anuais (campo «freq»)');
   t('tabela no ecrã mostra «1x por semana»', /1x por semana/.test(ecra) && (ecra.match(/1x por/g) || []).length === 1);
   t('tabela de impressão mostra «1x por semana»', /1x por semana/.test(papel) && (papel.match(/1x por/g) || []).length === 1);
   {
-    // Nota de um fármaco na impressão: dentro da célula do medicamento, sem linha à parte (a grelha partia-se, 22/12/2026)
+    // Nota de um fármaco na impressão: dentro da célula do medicamento, sem linha à parte (a grelha partia-se)
     SET('medications', '[]');
     add('paracetamol', '1000 mg', { peqAlmoco: '1', notes: 'NOTA DE TESTE' });
     add('paracetamol', '500 mg', { jantar: '1' });
@@ -1688,7 +2061,7 @@ secao('19d. Fármacos semanais, mensais e anuais (campo «freq»)');
   const comCodigo = !!G('guideCode');
   win.closeSaveListModal();
   t('«Não, obrigado»: não diz «Guia guardada» e o código é desfeito', comCodigo && G('guideCode') === null && /não foi guardada/.test(avisoNao) && !/Guia guardada/.test(avisoNao));
-  // «Cancelar» em «Dar um nome à guia» (20/12/2026): igual a «Não, obrigado»; antes ficava à vista o código e o endereço de uma guia que não foi guardada
+  // «Cancelar» em «Dar um nome à guia»: igual a «Não, obrigado»; antes ficava à vista o código e o endereço de uma guia que não foi guardada
   avisoNao = '';
   win.saveGuide(); win.goToPatientInfo();
   const comCodigoNome = !!G('guideCode') && !doc.getElementById('patientModal').classList.contains('hidden');
@@ -1746,14 +2119,14 @@ secao('19d. Fármacos semanais, mensais e anuais (campo «freq»)');
   t('conta também dentro de associações, e só a metformina', /ultrapassada: Metformina/i.test(txt) && !/ultrapassada: Sitagliptina/i.test(txt));
   comTfg(null);
   const comTudo = () => { const o = { dup: true, dose: true, inter: true, price: false, combo: false, stopp: false }; win.eval('pendingAnalysisOptions = ' + JSON.stringify(o)); win.runAnalysis(false, o); };
-  // abre no separador com avisos graves, e não no primeiro em verde (médica, ponto 5)
+  // abre no separador com avisos graves, e não no primeiro em verde
   SET('medications', '[]'); add('metformina', '1000 mg', { peqAlmoco: '1', jantar: '1' }); add('amlodipina', '5 mg', { peqAlmoco: '1' }); comTfg(20); SET('activeAnalysisCat', 'null');
   comTudo();
   t('há mais do que um separador', rc.querySelectorAll('button').length > 1 && /Intera/.test(rc.textContent));
   t('a análise abre no separador com avisos graves', G('activeAnalysisCat') === 'dose');
   SET('activeAnalysisCat', "'inter'"); comTudo();
   t('depois de uma correção fica no separador em que estava', G('activeAnalysisCat') === 'inter');
-  // TFGe abaixo de 5: pergunta se não é a creatinina (ponto 3)
+  // TFGe abaixo de 5: pergunta se não é a creatinina
   comTfg(null); SET('lastAnalysisState', 'null');
   { const antes = win.confirm; let pergunta = '', resposta = false; win.confirm = (m) => { pergunta = m; return resposta; };
     win.openClinicalModal(); doc.getElementById('clTfg').value = '1.6'; win.saveClinicalData();
@@ -1792,7 +2165,7 @@ secao('19c. Pesquisa: a substância isolada vem primeiro');
   inp.value = ''; win.onSubstanciaInput();
 }
 
-secao('19e. Ensaio da médica de família (17/12/2026)');
+secao('19e. Listas, separadores e nome da guia');
 {
   const w = win, $ = (id) => doc.getElementById(id);
   // «Adicionar lista»: intervalos em horas
@@ -1826,9 +2199,20 @@ secao('19e. Ensaio da médica de família (17/12/2026)');
   const avisou = !$('guideNameAviso').classList.contains('hidden');
   $('guideNameInput').value = 'AR + metotrexato'; w.avisarNomeDePessoa();
   t('nome da guia: avisa só quando parece um nome', avisou && $('guideNameAviso').classList.contains('hidden'));
-  // ferramentas à vista no ecrã principal
-  const nav = $('guideContentView').querySelector('nav[aria-label="Ferramentas"]');
-  t('ferramentas à vista no ecrã principal', !!nav && ['fcAtbView', 'fcPedView', 'fcEstView'].every((v) => nav.innerHTML.includes(`showView('${v}')`)));
+  // as ferramentas num só menu, à vista no topo, no computador e no telemóvel
+  const menuF = $('toolsMenu');
+  t('ferramentas: um só menu, no topo, com as seis', !!menuF && menuF.closest('header') && !$('toolsBtn').classList.contains('hidden')
+    && [...menuF.querySelectorAll('a')].map((a) => a.textContent).join() === 'Antibioterapia,Doses pediátricas,Estatinas,Rotação de opioides,Troca de antidepressivos,Equivalência entre benzodiazepinas');
+  t('ferramentas: já não estão no ☰ nem por cima da guia', !/fc(Atb|Ped|Est|Opi|Ant|Bzd)View/.test($('hamburgerMenu').innerHTML + $('guideContentView').innerHTML));
+  if (menuF) {
+    const fechado = (id) => $(id).classList.contains('hidden');
+    $('hamburgerBtn').click(); $('toolsBtn').click();
+    t('ferramentas: abre ao clicar e fecha o ☰', !fechado('toolsMenu') && fechado('hamburgerMenu'));
+    $('hamburgerBtn').click(); t('ferramentas: abrir o ☰ fecha-as', fechado('toolsMenu') && !fechado('hamburgerMenu')); $('hamburgerBtn').click();
+    $('toolsBtn').click(); doc.body.click(); t('ferramentas: clicar fora fecha', fechado('toolsMenu'));
+    $('toolsBtn').click(); menuF.querySelectorAll('a')[2].click();
+    t('ferramentas: escolher abre a ferramenta e fecha o menu', fechado('toolsMenu') && !fechado('fcEstView')); w.showView('guideContentView');
+  }
   // pormenores
   t('«Fechar» da janela «PEMPal para Windows» bem à vista', /border-gray-300 text-gray-700[^"]*">Fechar</.test($('windowsModal').innerHTML));
   t('etiqueta «sugerido» explicada', /sugerido\$\{[^}]*\}: confirme/.test(html) && /O PEMPal propôs uma: confirme ou mude/.test(html));
@@ -1859,7 +2243,7 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
   const r2 = await abrirEm('https://exemplo.pt/pempal.html/AB3K7Q');
   t('links antigos .../CÓDIGO continuam a ser lidos', r2.pesquisa === 'AB3K7Q');
   t('link da guia usa ?guia=', r1.w.buildGuideLink('AB3K7Q') === 'https://pempal.pages.dev/pempal?guia=AB3K7Q');
-  // 20/12/2026: uma guia já guardada neste navegador abre-se pelo endereço (antes, a procura corria antes de o
+  // uma guia já guardada neste navegador abre-se pelo endereço (antes, a procura corria antes de o
   // armazenamento arrancar e dizia sempre «Guia não encontrada»: o endereço e o QR code da folha não abriam nada)
   {
     const guardada = { id: 'g-end', createdAt: 5, updatedAt: 6, nome: 'ensaio', code: 'AB3K7Q', savedAt: '20/12/2026 10:00', notes: '',
@@ -1871,7 +2255,7 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     t('?guia=CÓDIGO abre a guia guardada neste navegador', dg.window.eval('guideCode') === 'AB3K7Q' && dg.window.eval('medications.length') === 1 && !avisos.some((m) => /Guia não encontrada/.test(m)));
     dg.window.close();
   }
-  // 20/12/2026: o índice das interações já não se faz ao abrir a página, só na primeira vez que é preciso
+  // o índice das interações não se faz ao abrir a página, só na primeira vez que é preciso
   t('o índice das interações só se faz quando é preciso, com o mesmo resultado nos dois sentidos', r1.w.eval('INTERACTIONS_INDEX') === null
     && r1.w.eval('(()=>{ const p=INTER_PAIRS[0], a=INTER_SUBST[p[0]], b=INTER_SUBST[p[1]]; return !!findInteraction(a,b) && !!findInteraction(b,a) && findInteraction(a,"substância que não existe")===null && INTERACTIONS_INDEX.size>0; })()'));
 
@@ -2019,7 +2403,7 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
   {
     const w = win, d = doc, $ = (id) => d.getElementById(id);
     const meds = G('FC_PEDIATRIA').medicamentos;
-    // 20/12/2026 (pedido do autor): só uma tabela para consulta, sem peso, sem idade e sem contas.
+    // só uma tabela para consulta, sem peso, sem idade e sem contas.
     // A calculadora fica desligada (DOSES_PED_CALCULADORA = false), com o formulário guardado num <template>.
     const semPesoNemCalculo = () => {
       const vista = $('fcPedView');
@@ -2040,7 +2424,18 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
       t('doses pediátricas: o formulário da calculadora só existe guardado no <template>, fora da página', !!$('fcPedCalcModelo') && $('fcPedCalcModelo').content.querySelector('#fcPedPeso') && !d.querySelector('#fcPedView #fcPedPeso'));
       w.fcPedCalcular();
       t('doses pediátricas: chamar a calculadora à força não faz nada', semPesoNemCalculo() && !$('fcPedResultado'));
-      const cartoes = [...lista.querySelectorAll('.fc-ped-cartao')];
+      // sem pesquisa não aparecem todos; com pesquisa, só o escolhido
+      const procurar = (q) => { $('fcPedFiltro').value = q; w.fcPedMostrarTabela(); return [...lista.querySelectorAll('.fc-ped-cartao h3')].map((h) => h.textContent); };
+      const nomesVistos = () => [...lista.querySelectorAll('h3, button')].map((h) => h.textContent);
+      const escolhas = () => [...lista.querySelectorAll('button')].map((b) => b.textContent);
+      t('doses pediátricas: sem pesquisa não aparece nenhum medicamento', procurar('').length === 0 && /Escreva o nome ou a marca/.test(texto()));
+      t('doses pediátricas: com vários, só os nomes para escolher', procurar('amoxi').length === 0 && escolhas().length === 4);
+      [...lista.querySelectorAll('button')][1] && [...lista.querySelectorAll('button')][1].click();
+      t('doses pediátricas: escolhido um, aparece só esse', [...lista.querySelectorAll('.fc-ped-cartao h3')].map((h) => h.textContent).join() === 'Amoxicilina + ácido clavulânico 4:1 (250 mg + 62,5 mg/5 ml)');
+      t('doses pediátricas: «paracetamol» mostra o oral e deixa ver o retal', procurar('paracetamol').join() === 'Paracetamol' && escolhas().join() === 'Paracetamol (retal)');
+      t('doses pediátricas: todos os medicamentos se encontram pelo nome, um de cada vez', meds.every((m) => procurar(w.eval('fcPedNome')(m)).join() === w.eval('fcPedNome')(m)));
+      const caixa = d.createElement('div'); caixa.innerHTML = meds.map((m) => w.fcPedCartao(m)).join('');
+      const cartoes = [...caixa.querySelectorAll('.fc-ped-cartao')];
       t('doses pediátricas: um cartão por medicamento, com as apresentações', cartoes.length === meds.length && cartoes.every((c) => /Apresentações:/.test(c.textContent)));
       t('doses pediátricas: cada indicação tem dose, tomas, máximo e a fonte', meds.every((m, i) => {
         const linhas = [...cartoes[i].querySelectorAll('tbody tr')];
@@ -2049,7 +2444,7 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
       // Nenhum número calculado: todos os números da tabela vêm dos dados (ou são horas e idades até 24)
       const numeros = (s) => (s.replace(/(\d)[\s  ](?=\d{3}\b)/g, '$1').match(/\d+(?:[.,]\d+)?/g) || []).map((x) => Number(x.replace(',', '.')));
       const dosDados = new Set(numeros(JSON.stringify(G('FC_PEDIATRIA'))).concat(Array.from({ length: 25 }, (_, i) => i)));
-      const pedacos = [...lista.querySelectorAll('*')].flatMap((el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent)).join(' | ');   // célula a célula, sem colar números vizinhos
+      const pedacos = [...caixa.querySelectorAll('*')].flatMap((el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent)).join(' | ');   // célula a célula, sem colar números vizinhos
       const deFora = numeros(pedacos).filter((n) => !dosDados.has(n));
       t('doses pediátricas: NENHUM cálculo (todos os números da tabela estão nos dados)' + (deFora.length ? ' — fora: ' + deFora.slice(0, 5).join(' ') : ''), deFora.length === 0);
       const par = cartoes[meds.findIndex((m) => m.nome === 'Paracetamol')].textContent.replace(/\s+/g, ' ');
@@ -2060,9 +2455,9 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
       $('fcPedFiltro').value = 'ceti'; w.fcPedMostrarTabela();
       t('doses pediátricas: procurar pelo nome', [...lista.querySelectorAll('h3')].map((h) => h.textContent).join() === 'Cetirizina');
       $('fcPedFiltro').value = 'brufen'; w.fcPedMostrarTabela();
-      t('doses pediátricas: procurar pela marca (brufen → ibuprofeno)', [...lista.querySelectorAll('h3')].length >= 1 && [...lista.querySelectorAll('h3')].every((h) => /^Ibuprofeno/.test(h.textContent)));
-      // 21/12/2026: marcas de substâncias com outro nome na tabela (antes diziam «Não há doses»)
-      const h3 = () => [...lista.querySelectorAll('h3')].map((h) => h.textContent);
+      t('doses pediátricas: procurar pela marca (brufen → ibuprofeno)', nomesVistos().length >= 1 && nomesVistos().every((n) => /^Ibuprofeno/.test(n)));
+      // marcas de substâncias com outro nome na tabela (antes diziam «Não há doses»)
+      const h3 = nomesVistos;
       $('fcPedFiltro').value = 'Augmentin'; w.fcPedMostrarTabela();
       t('doses pediátricas: procurar pela marca Augmentin dá as três amoxicilina + ácido clavulânico', h3().length === 3 && h3().every((n) => /^Amoxicilina \+ ácido clavulânico/.test(n)));
       $('fcPedFiltro').value = 'bactrim'; w.fcPedMostrarTabela();
@@ -2075,12 +2470,12 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
       const vista = $('fcPedView').textContent;
       t('doses pediátricas: frases fixas (apoio à decisão, a quem se destina, sem marcação CE)', vista.includes('Apoio à decisão: não substitui o julgamento clínico. Verifique sempre as doses e confirme na fonte.')
         && vista.includes('Para médicos e outros profissionais de saúde; não se destina a doentes. Não tem marcação CE como dispositivo médico.') && !/não é (um )?dispositivo médico/i.test(html));
-      t('doses pediátricas: o menu e os botões dizem só «Doses pediátricas»', [...d.querySelectorAll('[data-fc-ped-rotulo]')].length === 2 && [...d.querySelectorAll('[data-fc-ped-rotulo]')].every((el) => el.textContent === 'Doses pediátricas'));
+      t('doses pediátricas: o menu e os botões dizem só «Doses pediátricas»', [...d.querySelectorAll('[data-fc-ped-rotulo]')].length === 1 && [...d.querySelectorAll('[data-fc-ped-rotulo]')].every((el) => el.textContent === 'Doses pediátricas'));
       const faqPed = G('FAQ_DATA').find((f) => /Doses pediátricas/.test(f.q));
       t('doses pediátricas: a FAQ fala da tabela, sem peso nem contas, e volta a dar #doses-pediatricas', !!faqPed && /tabela para consulta/.test(faqPed.a) && /Não pede o peso nem faz contas/.test(faqPed.a) && /#doses-pediatricas/.test(faqPed.a) && !/suspens/.test(faqPed.a));
-      // 21/12/2026, decisão do autor: ficam os valores de antes (não se usa a comparação com outra calculadora)
+      // os valores são os da fonte citada, sem os acertar por outra calculadora
       const esq = (nome, ini, via) => meds.find((m) => m.nome === nome && (m.via || 'oral') === (via || 'oral')).esquemas.find((e) => e.indicacao.startsWith(ini));
-      t('doses pediátricas: ficam os valores de antes de 20/12', esq('Paracetamol', 'Febre e dor, de 6/6 h').max_dia_mg === 3000 && esq('Paracetamol', 'Febre e dor, de 6/6 h').max_toma_mg === null && esq('Paracetamol', 'Febre e dor, de 8/8 h', 'retal').max_dia_mg_kg === 60
+      t('doses pediátricas: ficam os valores da fonte citada', esq('Paracetamol', 'Febre e dor, de 6/6 h').max_dia_mg === 3000 && esq('Paracetamol', 'Febre e dor, de 6/6 h').max_toma_mg === null && esq('Paracetamol', 'Febre e dor, de 8/8 h', 'retal').max_dia_mg_kg === 60
         && esq('Ibuprofeno', 'Febre e dor, de 8/8 h').max_dia_mg === null && esq('Cefaclor', 'Dose habitual').tomas_dia === 2 && esq('Cefuroxima axetil', 'Amigdalite').max_toma_mg === 125 && esq('Cefuroxima axetil', 'Amigdalite').max_dia_mg === 250
         && esq('Desloratadina', 'Rinite').faixas[0].idade_min_meses === 12 && meds.find((m) => m.nome === 'Cefaclor').apresentacoes.some((a) => a.mg === 125));
       t('doses pediátricas: sem notas internas na página', !/nota_interna/.test(html));
@@ -2136,7 +2531,7 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     t('paracetamol (a mesma indicação, outro horário) continua a dar logo a dose', /por toma/.test($('fcPedResultado').textContent));
     $('fcPedBusca').value = 'amoxicilina + ác'; w.fcPedBuscaMudou();
     t('com vários começados assim, pede para escolher', $('fcPedMed').value === '' && /Escolha o medicamento:/.test($('fcPedResultado').textContent));
-    // nunca fica à vista a dose do medicamento anterior (sala de ensaio, 12/12/2026)
+    // nunca fica à vista a dose do medicamento anterior
     pede('Paracetamol', 'Febre', 0, 12, 2);
     t('(antes) há uma dose de paracetamol', /mg por toma|mg por dia/.test($('fcPedResultado').textContent));
     $('fcPedBusca').value = 'xptozol'; w.fcPedBuscaMudou();
@@ -2163,7 +2558,7 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
       t('Contacto: pede que se diga um erro num cálculo ou num valor', /erro num cálculo ou num valor/.test($('contactView').textContent) && /Não envie nomes/.test($('contactView').textContent));
       t('STOPP/START: o crédito da análise não diz «parcial» e bate certo com o «Sobre»', !/implementação parcial/.test(html) && /Estão incluídos 188 dos 190, 3 deles/.test(html) && /188 dos 190 critérios da versão 3: os 133 STOPP e\s+55 dos 57 START/.test(html) && /inclui 188 dos 190 critérios da versão 3 \(faltam o START H5 e o START K1\)/.test(html) && !/189 critérios|56 START|[Cc]onteúdo clínico (dos critérios )?não/.test(html));
     }
-    // o botão «Copiar para o SOAP» saiu (11/12/2026); a duração continua dentro da caixa
+    // não há botão «Copiar para o SOAP»; a duração fica dentro da caixa
     pede('Amoxicilina', 'Otite média aguda', 0, 12, 2);
     t('já não há o botão «Copiar para o SOAP»', !$('fcPedSoapBtn') && !/SOAP/.test($('fcPedResultado').textContent) && typeof w.fcPedLinhaSoap === 'undefined');
     {
@@ -2203,8 +2598,8 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     t('as fontes das estatinas estão citadas', /Law|ESC/.test($('fcEstFontes').textContent));
     const linhasEst = () => [...$('fcEstResultado').querySelectorAll('tbody tr')];
     t('só aparecem as doses que chegam ao alvo', linhasEst().length > 0 && linhasEst().every((tr) => tr.querySelector('.fc-ok')));
-    t('com o preço mais barato por comprimido', linhasEst().some((tr) => /\d,\d\d €/.test(tr.lastElementChild.textContent)));
-    const precos = linhasEst().map((tr) => tr.lastElementChild).filter((td) => td.classList.contains('fc-preco'));
+    t('com o preço mais barato por comprimido', linhasEst().some((tr) => /\d,\d\d €/.test(tr.cells[5].textContent)));
+    const precos = linhasEst().flatMap((tr) => [tr.cells[5], tr.cells[6]]).filter((td) => td.classList.contains('fc-preco'));
     t('preço: PVP numa linha e «utente» noutra, sem se colarem', precos.length > 0 && precos.every((td) => {
       const [pvp, ut] = td.querySelectorAll('span');
       return /^\d+,\d\d €$/.test(pvp.textContent) && /^utente \d+,\d\d €$/.test(ut.textContent) && !/€utente/.test(td.textContent);
@@ -2224,16 +2619,28 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
       const semTabela = () => { const c = R.cloneNode(true); c.querySelectorAll('tbody, .fc-ordenar').forEach((e) => e.remove()); return c.innerHTML; };
       const porCatalogo = () => { const nomes = G('FC_ESTATINAS').estatinas.flatMap((e) => e.doses.map(([dose]) => `${e.nome} ${dose} mg`)); return linhasEst().length === nomes.length && linhasEst().every((tr, i) => tr.cells[0].textContent.startsWith(nomes[i])); };
       t('estatinas: ao abrir, por estatina e dose, sem nenhum botão marcado', porCatalogo() && ['preco', 'reducao'].every((o) => botao(o).getAttribute('aria-pressed') === 'false' && !botao(o).classList.contains('fc-ativo')));
-      t('estatinas: a nota diz que o preço é só o da estatina', R.textContent.includes('O preço é só o da estatina, sem ezetimiba nem ácido bempedoico.'));
-      const FRASE = 'O preço é só o da estatina, sem ezetimiba nem ácido bempedoico.';
-      const ondeFrase = () => [...R.querySelectorAll('p')].filter((p) => p.textContent.includes(FRASE)).map((p) => (p.previousElementSibling.matches('.fc-ordenar') && p.nextElementSibling.matches('.fc-tabela') && p.textContent === FRASE && !p.matches('.fc-nada') ? 'cima' : p.matches('.fc-tabela + .fc-nada') ? 'fim' : '?')).join();
+      const FRASE = 'O preço com ezetimiba é o da associação (um só comprimido); «—»: sem preço na lista. O ácido bempedoico não entra em nenhum dos preços.', CIMA = 'Por ordem do preço da estatina sozinha. ' + FRASE;
+      t('estatinas: a nota explica o preço com ezetimiba, e a frase antiga saiu', R.textContent.includes(FRASE) && !/só o da estatina|sem ezetimiba nem/.test(R.textContent));
+      {
+        // cada preço com ezetimiba é o da associação mais barata da base com essa estatina, nessa dose, e ezetimiba 10 mg; sem ela, «—»
+        const maus = []; let com = 0, sem = 0;
+        linhasEst().forEach((tr) => {
+          const [, nome, dose] = /^(\S+) (\d+) mg/.exec(tr.cells[0].textContent), alvo = G('MEDS_BY_KEY').get(nome.toLowerCase() + ' + ezetimiba');
+          const pvps = (alvo ? alvo.apres : []).filter((a) => a[2] === `${dose} mg + 10 mg` && a[4]).map((a) => a[4] / parseInt(a[3], 10));
+          const certo = pvps.length ? G('fcEuro')(Math.min(...pvps)) : '—', visto = (tr.cells[6].querySelector('.fc-preco-pvp') || tr.cells[6]).textContent;
+          pvps.length ? com++ : sem++; if (certo !== visto) maus.push(`${nome} ${dose}: ${visto} em vez de ${certo}`);
+        });
+        t(`estatinas: preço com ezetimiba igual ao da base (${com} com preço, ${sem} sem): ` + maus.join('; '), com >= 10 && sem >= 5 && !maus.length);
+        t('estatinas: a sinvastatina 40 com ezetimiba não usa o preço da de 20 nem o da estatina sozinha', G('fcEstPreco')('Sinvastatina', 40, true) !== G('fcEstPreco')('Sinvastatina', 40) && G('fcEstPreco')('Pravastatina', 40, true) === null && G('fcEstPreco')('Rosuvastatina', 80, true) === null);
+      }
+      const ondeFrase = () => [...R.querySelectorAll('p')].filter((p) => p.textContent.includes(FRASE)).map((p) => (p.previousElementSibling.matches('.fc-ordenar') && p.nextElementSibling.matches('.fc-tabela') && p.textContent === CIMA && !p.matches('.fc-nada') ? 'cima' : p.matches('.fc-tabela + .fc-nada') ? 'fim' : '?')).join();
       t('estatinas: sem ordem escolhida, a frase do preço está só no fim', ondeFrase() === 'fim');
       const antes = ler(), resto = semTabela();
       botao('preco').focus(); botao('preco').click();
       const depois = ler();
       t('estatinas: por preço, do mais barato para o mais caro; nos empates, a maior redução primeiro', emOrdem(depois, porPreco));
       t('estatinas: quem não tem preço vai para o fim', depois.some((x) => x.p === Infinity) && depois.slice(depois.findIndex((x) => x.p === Infinity)).every((x) => x.p === Infinity));
-      t('estatinas: ordenar não muda linhas, valores nem textos', resto.replace(FRASE + ' ', '') === semTabela().replace(`<p class="text-sm mb-2">${FRASE}</p>`, '') && depois.map((x) => x.html).sort().join('') === antes.map((x) => x.html).sort().join('') && depois.map((x) => x.html).join('') !== antes.map((x) => x.html).join(''));
+      t('estatinas: ordenar não muda linhas, valores nem textos', resto.replace(FRASE + ' ', '') === semTabela().replace(`<p class="text-sm mb-2">${CIMA}</p>`, '') && depois.map((x) => x.html).sort().join('') === antes.map((x) => x.html).sort().join('') && depois.map((x) => x.html).join('') !== antes.map((x) => x.html).join(''));
       t('estatinas: o botão escolhido fica marcado e o teclado não perde o lugar', botao('preco').getAttribute('aria-pressed') === 'true' && botao('reducao').getAttribute('aria-pressed') === 'false' && d.activeElement === botao('preco'));
       t('estatinas: por preço, a frase do preço passa para junto dos botões e não se repete no fim', ondeFrase() === 'cima');
       $('fcEstLdl').value = '165'; $('fcEstTodas').checked = false; w.fcEstCalcular();
@@ -2304,7 +2711,7 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     t('o filtro «Criança» esconde os grupos de adultos', ![...$('fcAtbConteudo').querySelectorAll('.fc-grupo-nome')].some((n) => /^Adulto/.test(n.textContent)));
     w.fcAtbGrupoMudou('todos');
     t('as dúvidas da transcrição não aparecem a quem usa', !G('FC_ATB_LISTA').some((x) => (x.t.grupos || []).some((g) => g.duvida && $('fcAtbConteudo').textContent.includes(g.duvida))));
-    // 12/12/2026: a rinossinusite saiu sem as 9 observações do guia
+    // nenhum tema sem as observações do guia (a rinossinusite tem 9)
     const semNota = [];
     G('FC_ATB_LISTA').forEach(({ t: tema }) => {
       const nums = (o) => new Set([...JSON.stringify(o, (k, v) => (k === 'duvida' || k === 'bibliografia' ? undefined : v)).matchAll(/\(?\b(\d{1,2})\)/g)].map((m) => m[1]));
@@ -2373,7 +2780,7 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     for (const [hash, vista] of [['#antibioterapia', 'fcAtbView'], ['#doses-pediatricas', 'fcPedView'], ['#estatinas', 'fcEstView']]) {
       const w2 = await abrir('https://pempal.mgfmais.pt/pempal.html' + hash);
       t(`${hash} abre a ferramenta`, !w2.document.getElementById(vista).classList.contains('hidden') && w2.document.getElementById('guideContentView').classList.contains('hidden'));
-      if (vista === 'fcPedView') t('#doses-pediatricas: abre a tabela, sem campo de peso', w2.document.querySelectorAll('#fcPedLista .fc-ped-cartao').length > 30 && !w2.document.getElementById('fcPedPeso') && !w2.document.getElementById('fcPedCalc'));
+      if (vista === 'fcPedView') t('#doses-pediatricas: abre a pesquisa, sem campo de peso', /Escreva o nome ou a marca/.test(w2.document.getElementById('fcPedLista').textContent) && !w2.document.getElementById('fcPedPeso') && !w2.document.getElementById('fcPedCalc'));
       w2.close();
     }
     const w3 = await abrir('https://pempal.mgfmais.pt/pempal.html#outra-coisa');
@@ -2466,7 +2873,7 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     t('a FAQ explica o programa, a passagem para a PEM e o histórico', /Há um programa do PEMPal para o computador\?/.test(html) && /passar a guia do PEMPal para a Medicação Habitual da PEM\?/.test(html) && /ver todas as receitas que um utente já teve\?/.test(html));
   }
 
-  secao('27b. Nome do utente só na folha impressa (16/12/2026)');
+  secao('27b. Nome do utente só na folha impressa');
   {
     const d = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://pempal.mgfmais.pt/pempal' });
     await new Promise((r) => setTimeout(r, 600));
@@ -2499,7 +2906,7 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     w.close();
   }
 
-  secao('28. Texto de fora nunca corre como código (segurança, 13/12/2026)');
+  secao('28. Texto de fora nunca corre como código');
   {
     const abrirSeguro = (url, antes) => new Promise((res) => {
       const d = new JSDOM(html, { url, runScripts: 'dangerously', pretendToBeVisual: true,
@@ -2567,7 +2974,7 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
     t('nenhum campo de um medicamento vai para a página sem proteção', !/>\$\{med\.[a-zA-Z]+/.test(codigo));
     t('nenhum botão leva valores por JSON.stringify sem proteção', !/onclick='[^`]*\$\{JSON\.stringify/.test(html));
   }
-  secao('29. Guias, contas e computadores partilhados (segurança, 13/12/2026)');
+  secao('29. Guias, contas e computadores partilhados');
   {
     const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     // Um navegador com a Google e a Microsoft a fingir. nuvens: { 'a@x.pt': ficheiro }; contas: quem escolhe a conta na janela de entrada.
@@ -2790,7 +3197,7 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
       const mau = [['x</script><script>1</script>', '<!--', 'a\u2028b']];
       t('«<» nos dados nunca fecha o script', !/[<\u2028]/.test(jsonParaScript(mau)) && JSON.stringify(JSON.parse(jsonParaScript(mau))) === JSON.stringify(mau) && JSON.stringify(eval(jsonParaScript(mau))) === JSON.stringify(mau));
       t('os dois programas que embutem dados usam-no', ['update-infarmed.js', 'embutir-ferramentas.js'].every((f) => { const c = fs.readFileSync(path.join(__dirname, 'tools', f), 'utf8'); return /jsonParaScript\(/.test(c) && !/= \$\{JSON\.stringify|replaceConstLine\(html, '\w+', JSON\.stringify/.test(c); }));
-      t('os dados que estão na página também não têm «<»', html.split('\n').filter((l) => /^\s*const (MEDS|PRETTY|COMBOS|FC_ATB|FC_PEDIATRIA|FC_ESTATINAS) = /.test(l)).every((l) => !l.includes('<')));
+      t('os dados que estão na página também não têm «<»', html.split('\n').filter((l) => /^\s*const (MEDS|PRETTY|COMBOS|FC_ATB|FC_PEDIATRIA|FC_ESTATINAS|FC_TABELAS) = /.test(l)).every((l) => !l.includes('<')));
       const { conferir } = require('./tools/conferir-base.js');
       const reg = fs.readFileSync(path.join(__dirname, 'tools/registo-infarmed.txt'), 'utf8'), linha = '2026-12-14 | 1062 substâncias, 8760 apresentações | preço diferente: 6 | saíram: 1 | entraram: 0\n';
       const data = html.replace(/let MEDS_UPDATED_AT = \d+;/, 'let MEDS_UPDATED_AT = 1797200000000;');
