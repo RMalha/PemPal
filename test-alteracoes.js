@@ -1051,6 +1051,103 @@ secao('19. Equivalências: revisão de potência');
   t('pravastatina 10 mg e rosuvastatina 40 mg + ezetimiba não têm equivalente', !E['pravastatina@10'] && !E['rosuvastatina + ezetimiba@40']);
 }
 
+secao('19d-1. Trocas de estatina que o RCM não deixa; benzodiazepinas e tricíclicos completos (26/12/2026)');
+{
+  SET('clinicalData', 'null');
+  const opts = { dup: false, dose: false, inter: false, price: true, combo: true, stopp: true };
+  const guia = (...linhas) => { SET('removedByAnalysis', 'new Set()'); SET('medications', '[]'); linhas.forEach(([key, doseTxt], i) => {
+    const e = G('MEDS_BY_KEY').get(key), a = e.apres.find(x => x[2] === doseTxt) || e.apres[0];
+    G('medications').push({ id: 700 + i, key, dci: e.dci, comp: e.comp, nome: a[0], forma: a[1], doseTxt: a[2], put: a[5],
+      jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', notes: '' }); }); };
+  const correr = (idoso) => { win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts)); win.runAnalysis(!!idoso, opts); return G('lastAnalysisItems'); };
+  // o que «Equivalências» propõe para esta guia (curta ou «todas»: são as mesmas linhas)
+  const trocas = (...linhas) => { guia(...linhas); return correr().filter(i => i.equiv).flatMap(i => i.equiv.rows.map(r => r.label)); };
+  const da = (lista, re) => lista.filter(x => re.test(x)).join(' | ');
+
+  t('atorvastatina 10 sozinha: a sinvastatina 40 continua a aparecer', da(trocas(['atorvastatina', '10 mg']), /^Sinvastatina 40/) !== '');
+  for (const k of ['amlodipina', 'amiodarona', 'verapamilo', 'diltiazem']) {
+    t(`atorvastatina 10 + ${k}: não propõe sinvastatina 40`, da(trocas(['atorvastatina', '10 mg'], [k]), /^Sinvastatina/) === '');
+    t(`atorvastatina 80 + ${k}: não propõe sinvastatina 40 + ezetimiba`, da(trocas(['atorvastatina', '80 mg'], [k]), /^Sinvastatina/) === '');
+    t(`pravastatina 40 + ${k}: sinvastatina 20 continua a aparecer`, da(trocas(['pravastatina', '40 mg'], [k]), /^Sinvastatina 20/) !== '');
+  }
+  for (const k of ['claritromicina', 'itraconazol', 'ciclosporina', 'gemfibrozil'])
+    t(`rosuvastatina 5 e pravastatina 20 + ${k}: nenhuma sinvastatina`, da([...trocas(['rosuvastatina', '5 mg'], [k]), ...trocas(['pravastatina', '20 mg'], [k])], /^Sinvastatina/) === '');
+  for (const k of ['fenofibrato', 'bezafibrato', 'gemfibrozil']) {
+    t(`atorvastatina 80 + ${k}: não propõe rosuvastatina 40`, da(trocas(['atorvastatina', '80 mg'], [k]), /^Rosuvastatina 40/) === '');
+    t(`atorvastatina 40 + ${k}: rosuvastatina 20 continua a aparecer`, da(trocas(['atorvastatina', '40 mg'], [k]), /^Rosuvastatina 20/) !== '');
+  }
+  t('atorvastatina 10 e 80 + ciclosporina: nenhuma rosuvastatina', da([...trocas(['atorvastatina', '10 mg'], ['ciclosporina']), ...trocas(['atorvastatina', '80 mg'], ['ciclosporina'])], /rosuvastatina/i) === '');
+  t('o que trava pode vir dentro de uma associação (valsartan + amlodipina)', da(trocas(['atorvastatina', '10 mg'], ['amlodipina + valsartan', '5 mg + 80 mg']), /^Sinvastatina/) === '');
+  t('cremes, champôs e pastas não contam (cetoconazol, eritromicina)', ['cetoconazol', 'eritromicina'].every(k => da(trocas(['atorvastatina', '10 mg'], [k]), /^Sinvastatina 40/) !== ''));
+  t('uma guia sem a forma do fármaco conta como tomada pela boca', (guia(['atorvastatina', '10 mg'], ['cetoconazol']), G('medications')[1].forma = '', correr().filter(i => i.equiv).every(i => !i.equiv.rows.some(r => /^Sinvastatina/.test(r.label)))));
+  {
+    // varrimento: todas as estatinas à venda na tabela × todos os fármacos com regra
+    const maus = []; let vistas = 0;
+    const SIM0 = ['claritromicina', 'itraconazol', 'ciclosporina', 'gemfibrozil'], SIM20 = ['amlodipina', 'amiodarona', 'verapamilo', 'diltiazem'], FIB = ['fenofibrato', 'bezafibrato', 'gemfibrozil'];
+    const produtos = G('MEDS').filter(m => m[2].some(c => /statina$/.test(c) && c !== 'nistatina')).flatMap(m => [...new Set(m[3].map(a => a[2]))].map(d => [m[0], d]));
+    for (const p of produtos) for (const k of [...SIM0, ...SIM20, ...FIB]) {
+      if (p[0].split(' + ').includes(k)) continue;
+      for (const l of trocas(p, [k])) {
+        vistas++;
+        const s = /sinvastatina ([\d.,]+)/i.exec(l), r = /rosuvastatina ([\d.,]+)/i.exec(l);
+        if ((s && (SIM0.includes(k) || (SIM20.includes(k) && +s[1] > 20))) || (r && (k === 'ciclosporina' || (FIB.includes(k) && +r[1] > 20)))) maus.push(`${p.join(' ')} + ${k} → ${l}`);
+      }
+    }
+    t(`todas as estatinas à venda com todos os que travam (${produtos.length} produtos, ${vistas} propostas): ` + maus.slice(0, 4).join('; '), produtos.length > 40 && vistas > 500 && !maus.length);
+  }
+
+  // todas as benzodiazepinas e tricíclicos da base estão na classe
+  const base = [...new Set(G('MEDS').flatMap(m => m[2]))];
+  const naBase = (k) => G('MEDS_BY_KEY').has(k), aNoite = !!process.env.GITHUB_ACTIONS;   // à noite, um fármaco que entra ou sai do mercado não pára a atualização
+  const falta = (re, cls) => base.filter(k => re.test(k) && !G('DRUG_CLASSES')[cls].includes(k)).join(', ');
+  const faltaBzd = falta(/zepam$|zolam$|azepato|clobazam|diazepoxido/, 'Benzodiazepinas');
+  t('as benzodiazepinas da base estão todas na classe: ' + faltaBzd, faltaBzd === '' || aNoite);
+  const faltaTri = falta(/triptilina$|ipramina$|dosulepina|doxepina|maprotilina/, 'Antidepressivos tricíclicos');
+  t('os tricíclicos da base estão todos na classe: ' + faltaTri, faltaTri === '' || aNoite);
+  if (aNoite && (faltaBzd || faltaTri)) console.log('::warning::PEMPal: fármacos novos fora da classe: ' + [faltaBzd, faltaTri].filter(Boolean).join(', '));
+  const stopp = (k, dx) => { guia([k]); SET('clinicalData', JSON.stringify({ idade: 80, dx, duracoes: {} })); const r = correr(true).filter(i => i.cat === 'stopp').map(i => i.title).join(' | '); SET('clinicalData', 'null'); return r; };
+  for (const k of ['temazepam', 'clorazepato dipotassico', 'loflazepato de etilo', 'mexazolam', 'cetazolam', 'clorodiazepoxido + brometo de clidinio'].filter(naBase))
+    t(`${k}: STOPP D8/D10, e K1 com quedas`, /STOPP D8\/D10/.test(stopp(k, {})) && /STOPP K1/.test(stopp(k, { quedas: true })));
+  if (naBase('dosulepina')) t('dosulepina: STOPP D1/D2, e D1 com glaucoma', /STOPP D1\/D2 — Antidepressivos tricíclicos/.test(stopp('dosulepina', {})) && /STOPP D1 — Tricíclicos/.test(stopp('dosulepina', { glaucoma: true })));
+  t('nenhuma classe tem nomes repetidos', Object.values(G('DRUG_CLASSES')).every(v => new Set(v).size === v.length));
+  SET('medications', '[]'); SET('removedByAnalysis', 'new Set()'); SET('clinicalData', 'null');
+}
+
+secao('19d-2. Estatinas: os outros limites dos RCM; dosulepina (26/12/2026)');
+{
+  SET('clinicalData', 'null');
+  const opts = { dup: false, dose: false, inter: false, price: true, combo: false, stopp: false }, M = G('MEDS_BY_KEY');
+  const linha = (id, key, doseTxt) => { const e = M.get(key), a = e.apres.find(x => x[2] === doseTxt) || e.apres[0];
+    return { id, key, dci: e.dci, comp: e.comp, nome: a[0], forma: a[1], doseTxt: a[2], put: a[5], jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', freq: '', notes: '' }; };
+  // as doses de «estatina» propostas (sozinha ou em associação) para todas as estatinas da base, com «outro» na guia
+  const estatinas = G('MEDS').filter(m => m[2].some(c => /statina$/.test(c) && c !== 'nistatina')).flatMap(m => [...new Set(m[3].map(a => a[2]))].map(d => [m[0], d]));
+  const cache = new Map();
+  const propostas = (outro) => { if (!cache.has(outro)) cache.set(outro, estatinas.filter(([k]) => !outro || !k.split(' + ').includes(outro)).flatMap(([k, d]) => {
+    SET('removedByAnalysis', 'new Set()'); SET('medications', '[]'); G('medications').push(linha(700, k, d)); if (outro) G('medications').push(linha(701, outro));
+    win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts)); win.runAnalysis(false, opts);
+    return G('lastAnalysisItems').filter(i => i.equiv).flatMap(i => i.equiv.rows.map(r => `${k} ${d} → ${r.label}`)); })); return cache.get(outro); };
+  const doses = (outro, est) => [...new Set(propostas(outro).map(l => new RegExp('(?:^|[ +])' + est + ' ([\\d.,]+)', 'i').exec(l.split(' → ')[1])).filter(Boolean).map(x => +x[1].replace(',', '.')))].sort((a, b) => a - b);
+  for (const [est, ate, ...outros] of [
+    ['lovastatina', 0, 'itraconazol', 'claritromicina'],
+    ['pitavastatina', 0, 'ciclosporina'],
+    ['rosuvastatina', 0, 'ledipasvir', 'voxilaprevir'],
+    ['rosuvastatina', 10, 'leflunomida', 'velpatasvir', 'ticagrelor', 'roxadustate'],
+    ['atorvastatina', 10, 'ciclosporina'],
+    ['atorvastatina', 20, 'voxilaprevir'],
+    ['sinvastatina', 10, 'bezafibrato'],
+    ['sinvastatina', 20, 'ranolazina', 'acido bempedoico', 'acido bempedoico + ezetimiba']]) for (const c of outros) {
+    const k = M.has(c) ? c : [...M.keys()].find(x => x.split(' + ').includes(c));   // o sofosbuvir + velpatasvir só existe em associação
+    if (!k) { t(`${c}: não está na base`, !!process.env.GITHUB_ACTIONS); continue; }
+    const sem = doses('', est), com = doses(k, est);
+    t(`${est} com ${k}: ${ate ? 'só até ' + ate + ' mg' : 'nunca'} (sem ele ${sem.join('/')}; com ele ${com.join('/') || 'nenhuma'})`, sem.some(d => d > ate) && com.every(d => d <= ate) && (!ate || com.length > 0));
+  }
+  t('a estatina que já está na guia não se mexe', (() => { SET('medications', '[]'); G('medications').push(linha(700, 'sinvastatina', '40 mg'), linha(701, 'bezafibrato')); const f = JSON.stringify(G('medications')); win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts)); win.runAnalysis(false, opts); return JSON.stringify(G('medications')) === f; })());
+  t('nenhum dos fármacos destas regras fica de fora pela forma', G('MEDS').filter(m => m[2].some(c => /^(ledipasvir|voxilaprevir|velpatasvir|leflunomida|ticagrelor|roxadustate|ciclosporina|bezafibrato|ciprofibrato|ranolazina|acido bempedoico|itraconazol|claritromicina)$/.test(c)))
+    .every(m => m[3].every(a => !G('FORMA_LOCAL').test(a[1]))));
+  t('dosulepina: efeito anticolinérgico e QTc', ['Fármacos com efeito anticolinérgico', 'Fármacos que prolongam o intervalo QTc'].every(c => G('DRUG_CLASSES')[c].includes('dosulepina')));
+  SET('medications', '[]'); SET('removedByAnalysis', 'new Set()');
+}
+
 secao('19b. Gravidade das interações (DDInter, 14 grupos ATC)');
 {
   const S = G('INTER_SUBST'), P = G('INTER_PAIRS');
@@ -1162,6 +1259,301 @@ secao('19c-2. Associações: só com as mesmas doses e os mesmos horários');
     return vistas+'|'+maus.length; })()`);
   t('em todas as associações da base, a dose proposta é a prescrita (' + erradas + ')', /^[1-9]\d*\|0$/.test(erradas));
   SET('medications', '[]'); SET('removedByAnalysis', 'new Set()');
+}
+
+secao('19c-5. Trocas: o que fica não muda, e nenhuma muda a libertação (26/12/2026)');
+{
+  SET('clinicalData', 'null');
+  const rc = doc.getElementById('resultsContent'), M = G('MEDS_BY_KEY');
+  const opts = { dup: true, dose: false, inter: false, price: true, combo: true, stopp: false };
+  const lib = (f) => /libertação (prolongada|modificada)/i.test(f) ? 'LP' : /gastrorresist/i.test(f) ? 'GR' : 'N';
+  // [chave, dose, libertação ou marca, resto da linha]
+  const guia = (...linhas) => { SET('removedByAnalysis', 'new Set()'); SET('medications', '[]'); linhas.forEach(([key, doseTxt, qual, resto], i) => {
+    const e = M.get(key), a = e.apres.find(x => x[2] === doseTxt && (!qual || lib(x[1]) === qual || x[0] === qual)) || (() => { throw new Error('não há ' + key + ' ' + doseTxt + ' ' + qual); })();
+    G('medications').push(Object.assign({ id: 900 + i, key, dci: e.dci, comp: e.comp, nome: a[0], forma: a[1], doseTxt, put: a[5],
+      jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', freq: '', notes: '' }, resto)); }); };
+  const analisar = () => { win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts)); win.runAnalysis(false, opts); return G('lastAnalysisItems'); };
+  const botao = (re) => [...rc.querySelectorAll('button')].find(b => re.test(b.getAttribute('onclick') || ''));
+  const foto = (m) => JSON.stringify(m), linha = (k) => G('medications').filter(m => m.key === k);
+  const preco = (m) => { const a = M.get(m.key).apres.find(x => x[0] === m.nome && x[1] === m.forma && x[2] === m.doseTxt && x[5] === m.put); return a[5] / parseInt(a[3].match(/\d+/)[0], 10); };
+  const NILEMDO = [['acido bempedoico', '180 mg'], ['ezetimiba', '10 mg']], NUSTENDI = 'acido bempedoico + ezetimiba';
+
+  // a reorganização
+  guia(...NILEMDO, ['tacrolimus', '5 mg', 'Advagraf', { peqAlmoco: '', jejum: '1', notes: 'tomar em jejum' }]);
+  let antes = foto(G('medications')[2]), obj = G('medications')[2];
+  let plano = (analisar().find(i => i.plan) || {}).plan;
+  { const b = botao(/applySwapCombos/); if (b) b.click(); }
+  t('reorganização: o Advagraf com nota fica exatamente como estava, na mesma linha', !!plano && linha('tacrolimus').length === 1 && foto(linha('tacrolimus')[0]) === antes && linha('tacrolimus')[0] === obj && linha(NUSTENDI).length === 1 && G('medications').length === 2);
+  t('… e o total mostrado é o do que fica na guia', !!plano && Math.abs(plano.newTotal - G('medications').reduce((s, m) => s + preco(m), 0)) < 1e-6 && Math.abs(plano.curTotal - plano.newTotal - plano.diff) < 1e-6);
+  {
+    const a = M.get('valsartan').apres.filter(x => x[2] === '160 mg' && x[5] > 0).sort((x, y) => y[5] / parseInt(y[3].match(/\d+/)[0], 10) - x[5] / parseInt(x[3].match(/\d+/)[0], 10))[0];
+    guia(...NILEMDO, ['valsartan', '160 mg', a[0]]); plano = (analisar().find(i => i.plan) || {}).plan;
+    { const b = botao(/applySwapCombos/); if (b) b.click(); }
+    t('… também quando o que fica não é a marca mais barata', !!plano && linha('valsartan')[0].nome === a[0] && Math.abs(plano.newTotal - G('medications').reduce((s, m) => s + preco(m), 0)) < 1e-6);
+  }
+  {
+    // varrimento: todas as substâncias da base, em cada dose e cada forma
+    const maus = [], outraLib = new Set(); let vistas = 0, duas = 0;
+    for (const [key, , comp, apres] of G('MEDS')) {
+      if (comp.length > 1 || ['acido bempedoico', 'ezetimiba'].includes(key)) continue;
+      const formas = new Map(); apres.forEach(a => formas.set(a[1] + '|' + a[2], a));
+      for (const a of formas.values()) {
+        guia(...NILEMDO); const l = { id: 990, key, dci: M.get(key).dci, comp, nome: a[0], forma: a[1], doseTxt: a[2], put: a[5], jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', freq: '', notes: 'nota ' + key };
+        G('medications').push(l); const f = foto(l);
+        win.applySwapCombos([900, 901, 990], [NUSTENDI, key]); vistas++;
+        if (linha(NUSTENDI).length === 1) duas++;
+        if (linha(key).length !== 1 || lib(linha(key)[0].forma) !== lib(a[1])) outraLib.add(key + ' ' + a[2]);
+        if (linha(key).length !== 1 || foto(linha(key)[0]) !== f) maus.push(key + ' ' + a[2] + ' ' + a[1]);
+      }
+    }
+    t('reorganização: nenhuma muda a libertação: ' + outraLib.size + ' ' + [...outraLib].join('; '), !outraLib.size);
+    t(`reorganização: nenhuma substância da base muda de apresentação nem perde a nota (${vistas}, ${duas} trocas): ` + maus.length + ' ' + maus.slice(0, 3).join('; '), vistas > 1000 && duas > 900 && !maus.length);
+  }
+  guia(...NILEMDO, ['quetiapina', '50 mg', 'LP', { notes: 'a' }], ['quetiapina', '200 mg', 'LP', { notes: 'b' }]);
+  antes = foto(G('medications')); analisar();
+  t('a mesma substância em duas linhas com doses diferentes: não reorganiza', !botao(/applySwapCombos/));
+  win.applySwapCombos([900, 901, 902, 903], [NUSTENDI, 'quetiapina']);
+  t('… nem chamando a troca diretamente se perde ou repete uma linha', foto(G('medications')) === antes);
+
+  // desfazer uma associação
+  const desfaz = (key, dose, qual) => { guia([key, dose, qual]); const e = G('COMBOS').find(c => c[0] === key)[1].parts; win.applySwapCombos([900], e);
+    return G('medications').map(m => m.key === key ? 'fica' : m.key + ' ' + lib(m.forma)).join(' | '); };
+  for (const [key, dose, qual, fim] of [
+    ['felodipina + ramipril', '5 mg + 5 mg', 'LP', 'felodipina LP | ramipril N'],
+    ['dutasterida + tansulosina', '0.5 mg + 0.4 mg', 'N', 'dutasterida N | tansulosina LP'],
+    ['rosuvastatina + acido acetilsalicilico', '10 mg + 100 mg', 'N', 'rosuvastatina N | acido acetilsalicilico N'],
+    ['bisoprolol + acido acetilsalicilico', '10 mg + 100 mg', 'N', 'bisoprolol N | acido acetilsalicilico N'],
+    ['diclofenac + misoprostol', '50 mg + 0.2 mg', 'N', 'diclofenac GR | misoprostol N'],
+    ['naproxeno + esomeprazol', '500 mg + 20 mg', 'LP', 'fica'],
+    ['metformina + sitagliptina', '1000 mg + 100 mg', 'LP', 'fica']])
+    { const r = desfaz(key, dose, qual); t(`desfazer ${key} (${qual}): ${fim}` + (r === fim ? '' : ' — ficou ' + r), r === fim); }
+
+  // juntar
+  const junta = (k, ...l) => { guia(...l); const n = analisar().filter(i => i.fix && i.fix.type === 'swapCombo' && i.fix.comboKey === k).length; win.applySwapCombo(l.map((x, i) => 900 + i), k); return n + '/' + linha(k).length; };
+  t('AAS gastrorresistente + rosuvastatina: não propõe o Aspifox', junta('rosuvastatina + acido acetilsalicilico', ['rosuvastatina', '10 mg'], ['acido acetilsalicilico', '100 mg', 'GR']) === '0/0');
+  t('AAS normal + rosuvastatina: continua a propor', junta('rosuvastatina + acido acetilsalicilico', ['rosuvastatina', '10 mg'], ['acido acetilsalicilico', '100 mg', 'N']) === '1/1');
+  t('diclofenac 50 gastrorresistente + misoprostol: continua a propor o Arthrotec', junta('diclofenac + misoprostol', ['diclofenac', '50 mg', 'GR'], ['misoprostol', '0.2 mg']) === '1/1');
+  t('diclofenac 50 normal + misoprostol: não propõe', junta('diclofenac + misoprostol', ['diclofenac', '50 mg', 'N'], ['misoprostol', '0.2 mg']) === '0/0');
+  {
+    // varrimento: em cada associação e dose, só uma combinação de libertações dos fármacos separados pode dar a troca
+    const maus = [], voltas = []; let vistas = 0;
+    for (const [ck, { parts }] of G('COMBOS')) {
+      const e = M.get(ck); if (!e || !parts.every(p => M.has(p))) continue;
+      for (const dose of new Set(e.apres.map(a => a[2]))) {
+        const ds = dose.split(/\s*\+\s*/); if (ds.length !== parts.length) continue;
+        const op = parts.map((p, i) => [...new Map(M.get(p).apres.filter(b => win.mesmaDose(b[2], ds[i])).map(b => [lib(b[1]), b])).values()]);
+        if (op.some(o => !o.length)) continue;
+        const aceites = new Map();
+        op.reduce((l, o) => l.flatMap(c => o.map(x => [...c, x])), [[]]).forEach(c => {
+          const r = win.apresentacaoIgual(ck, win.prescritoPorSubstancia(c.map((b, i) => ({ id: i, key: parts[i], comp: [parts[i]], nome: b[0], forma: b[1], doseTxt: b[2], peqAlmoco: '1' })))); vistas++;
+          if (r) { const f = lib(r.apres[1]); aceites.set(f, (aceites.get(f) || new Set()).add(c.map(b => lib(b[1])).join('+'))); }
+        });
+        aceites.forEach((s, f) => { if (s.size > 1) maus.push(`${ck} ${dose} (${f}): ${[...s].join(' e ')}`); });
+        // desfazer e voltar a juntar dá a mesma associação, com a mesma libertação
+        for (const a of new Map(e.apres.filter(a => a[2] === dose).map(a => [lib(a[1]), a])).values()) {
+          const p = win.prescritoPorSubstancia([{ id: 1, key: ck, comp: e.comp, nome: a[0], forma: a[1], doseTxt: dose, peqAlmoco: '1' }]), sos = parts.map(k => win.apresentacaoIgual(k, p));
+          if (sos.some(x => !x)) continue;
+          const r = win.apresentacaoIgual(ck, win.prescritoPorSubstancia(sos.map((x, i) => ({ id: i, key: parts[i], comp: [parts[i]], nome: x.apres[0], forma: x.apres[1], doseTxt: x.apres[2], peqAlmoco: '1' }))));
+          if (!r || lib(r.apres[1]) !== lib(a[1])) voltas.push(ck + ' ' + dose);
+        }
+      }
+    }
+    t(`juntar: nenhuma associação serve para duas libertações diferentes (${vistas} vistas): ` + maus.length + ' ' + maus.slice(0, 3).join('; '), vistas > 150 && !maus.length);
+    t('desfazer e voltar a juntar dá a mesma associação: ' + voltas.length + ' ' + voltas.slice(0, 3).join('; '), !voltas.length);
+  }
+
+  // duplicados (também chama applySwapCombos)
+  const caro = (k, dose) => { const l = M.get(k).apres.filter(a => a[2] === dose && a[5] > 0); return l.sort((a, b) => b[5] / parseInt(b[3].match(/\d+/)[0], 10) - a[5] / parseInt(a[3].match(/\d+/)[0], 10))[0]; };
+  const VAL = caro('valsartan', '160 mg')[0];
+  guia(['amlodipina + valsartan', '5 mg + 160 mg'], ['valsartan', '160 mg', VAL, { notes: 'a minha nota' }]);
+  antes = foto(G('medications')[1]);
+  let dup = analisar().find(i => i.cat === 'dup' && i.fix && i.fix.type === 'swapCombos');
+  t('duplicado: propõe', !!dup);
+  if (dup && !dup.fix.addKeys.includes('valsartan')) t(`… mais barato sem a linha de ${VAL}: fica só a associação que já lá estava`, dup.fix.addKeys.join() === 'amlodipina + valsartan');
+  win.applySwapCombos([900, 901], ['amlodipina', 'valsartan']);
+  t('duplicado: a linha que fica não muda de marca nem perde a nota', linha('valsartan').length === 1 && foto(linha('valsartan')[0]) === antes && linha('amlodipina').length === 1 && G('medications').length === 2);
+  guia(['valsartan', '160 mg', VAL, { notes: 'x' }], ['valsartan', '160 mg', VAL], ['amlodipina + valsartan', '5 mg + 160 mg']);
+  antes = foto(G('medications')[0]); win.applySwapCombos([900, 901, 902], ['amlodipina', 'valsartan']);
+  t('duplicado com a mesma substância em duas linhas: fica a primeira, uma só vez', linha('valsartan').length === 1 && foto(linha('valsartan')[0]) === antes && G('medications').length === 2);
+  guia(['rosuvastatina + acido acetilsalicilico', '10 mg + 100 mg'], ['acido acetilsalicilico', '100 mg', 'GR']);
+  dup = analisar().filter(i => i.cat === 'dup'); antes = foto(G('medications')); win.applySwapCombos([900, 901], ['rosuvastatina', 'acido acetilsalicilico']);
+  t('duplicado com libertações diferentes: avisa, mas não troca', dup.length > 0 && !dup.some(i => i.fix && i.fix.type === 'swapCombos') && foto(G('medications')) === antes);
+  {
+    // o preço mostrado é o do que fica: varre as associações de dois com um dos fármacos também sozinho, na apresentação mais cara
+    const maus = []; let vistas = 0;
+    for (const [ck, { parts }] of G('COMBOS')) {
+      const e = M.get(ck); if (!e || parts.length !== 2 || !parts.every(p => M.has(p))) continue;
+      const ds = e.apres[0][2].split(/\s*\+\s*/), a = M.get(parts[0]).apres.find(b => win.mesmaDose(b[2], ds[0]) && b[5] > 0); if (!a) continue;
+      guia([ck, e.apres[0][2]], [parts[0], a[2], caro(parts[0], a[2])[0]]);
+      const d = analisar().find(i => i.cat === 'dup' && i.fix && i.fix.type === 'swapCombos'); if (!d) continue;
+      const txt = +(/≈([\d.,]+)\s*€\/dose/.exec(d.text) || [])[1].replace(',', '.');
+      win.applySwapCombos(d.fix.removeIds, d.fix.addKeys);
+      if (G('medications').some(m => !(m.put > 0))) continue;   // sem preço na base
+      vistas++;
+      const real = G('medications').reduce((s, m) => s + preco(m), 0);
+      if (Math.abs(txt - real) > 0.0051) maus.push(`${ck}: ${txt} em vez de ${real.toFixed(2)}`);
+    }
+    t(`duplicados: o preço mostrado é o do que fica na guia (${vistas}): ` + maus.length + ' ' + maus.slice(0, 3).join('; '), vistas > 20 && !maus.length);
+  }
+
+  // equivalências: a linha troca de fármaco no lugar; a hora, a nota e o acompanhante ficam (só o ezetimiba entra ou sai, pela tabela das estatinas)
+  {
+    const maus = []; let vistas = 0;
+    const deEquiv = new Set(Object.keys(G('EQUIV_DOSE')).map(k => k.split('@')[0]));
+    const de = (k, a) => { const e = M.get(k), cc = e.comp.length > 1 ? e.comp : [k], ds = a[2].split(/\s*\+\s*/); return cc.slice(1).map((c, i) => c + ' ' + (win.mgPorUnidade(ds[i + 1]) ?? '')).filter(x => !/^ezetimiba/.test(x)).sort().join(); };
+    for (const k of deEquiv) { const e = M.get(k); if (!e) continue;
+      for (const a of new Map(e.apres.map(x => [lib(x[1]) + x[2], x])).values()) {
+        const base = { id: 900, key: k, dci: e.dci, comp: e.comp, nome: a[0], forma: a[1], doseTxt: a[2], put: a[5], jejum: '', peqAlmoco: '', almoco: '', lanche: '', jantar: '1', deitar: '', sos: '', freq: '', notes: 'n1' };
+        const correr = () => { SET('removedByAnalysis', 'new Set()'); SET('medications', '[]'); G('medications').push({ ...base }); win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts)); win.runAnalysis(false, opts); return G('lastAnalysisItems').filter(i => i.equiv).flatMap(i => i.equiv.rows); };
+        for (const r of correr().filter(r => r.fix && r.fix.toKey)) {
+          correr(); win.applySwapSubstanceDose([900], r.fix.toKey, r.fix.toDose); vistas++;
+          const m = G('medications')[0], n = M.get(m.key).apres.find(x => x[0] === m.nome && x[2] === m.doseTxt);
+          if (G('medications').length !== 1 || m.jantar !== '1' || m.notes !== 'n1' || de(k, a) !== de(m.key, n)) maus.push(`${k} ${a[2]} → ${m.key} ${m.doseTxt}`);
+        }
+      } }
+    t(`equivalências: a hora, a nota e o acompanhante ficam (${vistas} trocas): ` + maus.length + ' ' + maus.slice(0, 3).join('; '), vistas > 100 && !maus.length);
+  }
+  SET('medications', '[]'); SET('removedByAnalysis', 'new Set()');
+}
+
+secao('19c-7. Trocas: nunca entre vias diferentes (27/12/2026)');
+{
+  SET('clinicalData', 'null');
+  const rc = doc.getElementById('resultsContent'), M = G('MEDS_BY_KEY');
+  const opts = { dup: true, dose: false, inter: false, price: true, combo: true, stopp: false };
+  // a via de cada forma, escrita aqui à parte para conferir a do programa
+  const VIA = (f) => /implante/i.test(f) ? 'implante' : /intrauterino/i.test(f) ? 'útero' : /retal|supositório/i.test(f) ? 'reto' : /vaginal|óvulo/i.test(f) ? 'vagina' : /colírio|oftálmic/i.test(f) ? 'olhos'
+    : /auricular/i.test(f) ? 'ouvidos' : /nasal|nasais/i.test(f) ? 'nariz' : /inalação/i.test(f) ? 'inalada' : /injetável|perfusão/i.test(f) ? 'injetada' : /sublingual|película bucal/i.test(f) ? 'sublingual'
+    : /bucal|dental|dentífrica|gargarejar|lavagem da boca|pastilha|goma/i.test(f) ? 'boca' : /intestinal/i.test(f) ? 'intestino' : /transdérmic/i.test(f) ? 'adesivo'
+    : /comprimido|cápsula|orais|oral|xarope|granulado/i.test(f) ? 'engolida' : /creme|pomada|gel|cutâne|champô|espuma|verniz|emplastro|penso/i.test(f) ? 'pele' : '?';
+  const linha = (id, key, a, resto) => Object.assign({ id, key, dci: M.get(key).dci, comp: M.get(key).comp, nome: a[0], forma: a[1], doseTxt: a[2], put: a[5], jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '1', deitar: '', sos: '', freq: '', notes: '' }, resto);
+  const ap = (key, dose, v) => M.get(key).apres.find(a => a[2] === dose && VIA(a[1]) === v);
+  const guia = (...l) => { SET('removedByAnalysis', 'new Set()'); SET('medications', '[]'); l.forEach(([key, dose, v, resto], i) => { const a = ap(key, dose, v); if (!a) throw new Error('não há ' + key + ' ' + dose + ' ' + v); G('medications').push(linha(900 + i, key, a, resto)); }); };
+  const analisar = () => { win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts)); win.runAnalysis(false, opts); return G('lastAnalysisItems'); };
+  const foto = () => JSON.stringify(G('medications')), trocas = (l) => l.filter(i => i.fix && /^swapCombos?$/.test(i.fix.type));
+  const formas = [...new Set(G('MEDS').flatMap(m => m[3].map(a => a[1])))];
+
+  { const sem = formas.filter(f => VIA(f) === '?'); t('todas as formas da base têm via: ' + sem.join('; '), !sem.length || !!process.env.GITHUB_ACTIONS); }
+  if (win.eval('typeof via') === 'function') {
+    const de = new Map(); formas.forEach(f => { const k = VIA(f); de.set(k, (de.get(k) || new Set()).add(win.eval('via')(f))); });
+    const maus = [...de].filter(([, s]) => s.size > 1).map(([k]) => k);
+    t(`a via do programa é a mesma, forma a forma (${formas.length} formas, ${de.size} vias): ` + maus.join(', '), !maus.length && new Set([...de.values()].map(s => [...s][0])).size === de.size);
+  } else t('a via do programa é a mesma, forma a forma', false);
+
+  // asma com rinite: o nasal não se mexe
+  {
+    const ck = 'fluticasona + salmeterol', [f, s] = ck.split(' + ');
+    const nasal = M.get(f).apres.find(a => a[0] === 'Flutaide'), seretaide = M.get(ck).apres.find(a => a[0] === 'Seretaide Inalador' && a[2].startsWith('50 '));
+    t('a base tem o caso (Flutaide nasal 50 e Seretaide Inalador 50 + 25)', !!nasal && !!seretaide && VIA(nasal[1]) === 'nariz' && VIA(seretaide[1]) === 'inalada');
+    SET('removedByAnalysis', 'new Set()'); SET('medications', '[]'); G('medications').push(linha(900, f, nasal, { notes: 'rinite' }), linha(901, ck, seretaide));
+    let antes = foto(); const n = trocas(analisar()).length;
+    t(`asma com rinite (${nasal[0]} + ${seretaide[0]}): nenhuma troca`, n === 0);
+    win.applySwapCombos([900, 901], [ck]); win.applySwapCombos([900, 901], [f, s]);
+    t('… nem chamando a troca diretamente se apaga o nasal', foto() === antes);
+    const ser = M.get(s) && M.get(s).apres.find(a => VIA(a[1]) === 'inalada');
+    if (ser) { SET('medications', '[]'); G('medications').push(linha(900, f, nasal), linha(901, s, ser)); antes = foto(); const n2 = trocas(analisar()).length; win.applySwapCombo([900, 901], ck); t('fluticasona nasal + salmeterol inalado: não propõe o inalador dos dois', n2 === 0 && foto() === antes); }
+  }
+
+  // supositório e comprimido
+  guia(['paracetamol', '500 mg', 'reto'], ['ibuprofeno', '200 mg', 'engolida']);
+  { const n = trocas(analisar()).length, antes = foto(); win.applySwapCombo([900, 901], 'ibuprofeno + paracetamol', 900); t('supositório de paracetamol + ibuprofeno: não propõe o comprimido dos dois', n === 0 && foto() === antes); }
+  guia(['paracetamol', '500 mg', 'engolida'], ['ibuprofeno', '200 mg', 'engolida']);
+  t('os dois em comprimidos: continua a propor', trocas(analisar()).length > 0);
+  // sem a forma escrita e com mais de uma via possível nessa dose: não se sabe, não se troca
+  G('medications')[0].forma = ''; t('sem a forma escrita e com supositórios na mesma dose: não propõe', trocas(analisar()).length === 0);
+
+  {
+    // varrimento 1: juntar. Cada associação com todas as vias possíveis dos fármacos separados
+    // varrimento 2: desfazer. varrimento 3: duplicados (a associação e um dos fármacos por outra via)
+    const m1 = [], m2 = [], m3 = []; let n1 = 0, n2 = 0, n3 = 0, boas = 0;
+    const p1 = (l) => win.prescritoPorSubstancia(l);
+    for (const [ck, { parts }] of G('COMBOS')) {
+      const e = M.get(ck); if (!e || !parts.every(p => M.has(p))) continue;
+      for (const a of new Map(e.apres.map(x => [x[1] + x[2], x])).values()) {
+        const ds = a[2].split(/\s*\+\s*/); if (ds.length !== parts.length) continue;
+        const op = parts.map((p, i) => [...new Map(M.get(p).apres.filter(b => win.mesmaDose(b[2], ds[i])).map(b => [VIA(b[1]) + win.eval('libertacao')(b[1]), b])).values()]);
+        const r2 = parts.map(p => win.apresentacaoIgual(p, p1([linha(1, ck, a)]))); 
+        if (r2.every(Boolean)) { n2++; if (r2.some(x => VIA(x.apres[1]) !== VIA(a[1]))) m2.push(`${ck} ${a[1]} → ${r2.map(x => x.apres[1]).join(' + ')}`); }
+        parts.forEach((p, i) => op[i].filter(b => VIA(b[1]) !== VIA(a[1])).forEach(b => { n3++; const pr = p1([linha(1, ck, a), linha(2, p, b)]); if (win.apresentacaoIgual(ck, pr) || win.apresentacaoIgual(p, pr)) m3.push(`${ck} ${a[1]} e ${p} ${b[1]}`); }));
+        if (op.some(o => !o.length)) continue;
+        op.reduce((l, o) => l.flatMap(c => o.map(x => [...c, x])), [[]]).forEach(c => {
+          const r = win.apresentacaoIgual(ck, p1(c.map((b, i) => linha(i, parts[i], b)))); n1++; if (!r) return; boas++;
+          if (c.some(b => VIA(b[1]) !== VIA(r.apres[1]))) m1.push(`${c.map(b => b[1]).join(' + ')} → ${ck} ${r.apres[1]}`);
+        });
+      }
+    }
+    t(`juntar nunca muda a via (${n1} vistas, ${boas} propostas): ${m1.length} ` + m1.slice(0, 4).join('; '), n1 > 200 && boas > 150 && !m1.length);
+    t(`desfazer nunca muda a via (${n2}): ${m2.length} ` + m2.slice(0, 4).join('; '), n2 > 150 && !m2.length);
+    t(`duplicados: a mesma substância por outra via não se troca (${n3}): ${m3.length} ` + m3.slice(0, 4).join('; '), n3 > 10 && !m3.length);
+  }
+  {
+    const E = G('EQUIV_DOSE'), k = new Set(Object.entries(E).flatMap(([a, r]) => [a.split('@')[0], ...r[1].map(x => x[0])]));
+    const outras = [...k].filter(x => M.has(x)).flatMap(x => M.get(x).apres.filter(a => VIA(a[1]) !== 'engolida').map(a => x + ' ' + a[1]));
+    t(`equivalências: todos os fármacos da tabela se tomam pela boca (${k.size}): ` + outras.join('; '), k.size > 15 && !outras.length);
+  }
+  SET('medications', '[]'); SET('removedByAnalysis', 'new Set()');
+}
+
+secao('19d-3. Estatinas não recomendadas, rosuvastatina 40 e efeito anticolinérgico (27/12/2026)');
+{
+  SET('clinicalData', 'null');
+  const M = G('MEDS_BY_KEY');
+  let opts = { dup: false, dose: false, inter: false, price: true, combo: false, stopp: false };
+  const linha = (id, key, doseTxt) => { const e = M.get(key), a = e.apres.find(x => x[2] === doseTxt) || e.apres.find(x => /comprimido|cápsula/i.test(x[1])) || e.apres[0];
+    return { id, key, dci: e.dci, comp: e.comp, nome: a[0], forma: a[1], doseTxt: a[2], put: a[5], jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', freq: '', notes: '' }; };
+  const analisar = (idoso) => { win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts)); win.runAnalysis(!!idoso, opts); return G('lastAnalysisItems'); };
+  const estatinas = G('MEDS').filter(m => m[2].some(c => /statina$/.test(c) && c !== 'nistatina')).flatMap(m => [...new Set(m[3].map(a => a[2]))].map(d => [m[0], d]));
+  const cache = new Map();
+  const propostas = (outro) => { if (!cache.has(outro)) cache.set(outro, estatinas.filter(([k]) => !outro || !k.split(' + ').some(x => outro.split(' + ').includes(x))).flatMap(([k, d]) => {
+    SET('removedByAnalysis', 'new Set()'); SET('medications', '[]'); G('medications').push(linha(700, k, d)); if (outro) G('medications').push(linha(701, outro));
+    return analisar().filter(i => i.equiv).flatMap(i => i.equiv.rows.map(r => r.label)); })); return cache.get(outro); };
+  const doses = (outro, est, eze) => [...new Set(propostas(outro).filter(l => !eze || /ezetimiba/i.test(l)).map(l => new RegExp('(?:^|[ +])' + est + ' ([\\d.,]+)', 'i').exec(l)).filter(Boolean).map(x => +x[1].replace(',', '.')))].sort((a, b) => a - b);
+  const FIB = ['bezafibrato', 'fenofibrato'];
+  for (const [est, ate, ...outros] of [
+    ['pitavastatina', 0, 'claritromicina', 'azitromicina', 'espiramicina'],
+    ['atorvastatina', 0, 'itraconazol'],
+    ['atorvastatina', 10, 'claritromicina'],
+    ['sinvastatina', 0, 'voxilaprevir'], ['lovastatina', 0, 'voxilaprevir'], ['fluvastatina', 0, 'voxilaprevir'], ['pitavastatina', 0, 'voxilaprevir'],
+    ['pravastatina', 0, ...FIB],
+    ['sinvastatina', 0, ...FIB, 'eze'], ['atorvastatina', 0, ...FIB, 'eze']]) {
+    const eze = outros[outros.length - 1] === 'eze' && !!outros.pop();
+    for (const c of outros) {
+      const k = M.has(c) ? c : [...M.keys()].find(x => x.split(' + ').includes(c)); if (!k) { t(c + ': não está na base', !!process.env.GITHUB_ACTIONS); continue; }
+      const sem = doses('', est, eze), com = doses(k, est, eze);
+      t(`${est}${eze ? ' + ezetimiba' : ''} com ${k}: ${ate ? 'só até ' + ate + ' mg' : 'nunca'} (sem ele ${sem.join('/')}; com ele ${com.join('/') || 'nenhuma'})`, sem.some(d => d > ate) && com.every(d => d <= ate) && (!ate || com.length > 0));
+    }
+  }
+  t('eritromicina pela boca e gemfibrozil também (não há à venda cá)', (() => { const L = G('ESTATINA_LIMITES'), trava = (e, c) => L.some(l => l[0] === e && l[1] === 0 && l[2].test(c)); return trava('pitavastatina', 'eritromicina') && ['pravastatina', 'sinvastatina + ezetimiba', 'atorvastatina + ezetimiba'].every(e => trava(e, 'gemfibrozil') && trava(e, 'ciprofibrato')); })());
+  { SET('removedByAnalysis', 'new Set()'); SET('medications', '[]'); const c = M.get('azitromicina').apres.find(a => /colírio/i.test(a[1]));
+    G('medications').push(linha(700, 'atorvastatina', '20 mg'), Object.assign(linha(701, 'azitromicina'), { nome: c[0], forma: c[1], doseTxt: c[2], put: c[5] }));
+    t('azitromicina em colírio não conta', analisar().filter(i => i.equiv).flatMap(i => i.equiv.rows).some(r => /^Pitavastatina/.test(r.label))); }
+  t('atorvastatina sozinha com fenofibrato continua a aparecer', doses('fenofibrato', 'atorvastatina').length > 0);
+
+  // rosuvastatina 40
+  t('rosuvastatina 40 nunca se propõe (sozinha: ' + doses('', 'rosuvastatina').join('/') + ')', doses('', 'rosuvastatina').join() === '5,10,20' && [...cache.keys()].every(k => !doses(k, 'rosuvastatina').includes(40)));
+  opts = { ...opts, combo: true, dup: true };
+  const rosu = () => { SET('removedByAnalysis', 'new Set()'); SET('medications', '[]'); };
+  rosu(); G('medications').push(linha(700, 'rosuvastatina', '40 mg'));
+  { const f = JSON.stringify(G('medications')); analisar(); t('quem já toma rosuvastatina 40 não é tocado', JSON.stringify(G('medications')) === f); }
+  const R40 = 'rosuvastatina + ezetimiba', tem40 = M.has(R40) && M.get(R40).apres.some(a => a[2] === '40 mg + 10 mg');
+  if (tem40) { rosu(); G('medications').push(linha(700, 'rosuvastatina', '40 mg'), linha(701, 'ezetimiba', '10 mg')); const i = analisar().filter(x => x.fix && x.fix.type === 'swapCombo' && x.fix.comboKey === R40);
+    win.applySwapCombo([700, 701], R40); t('rosuvastatina 40 + ezetimiba 10 separadas: a associação com as mesmas doses continua a propor-se', i.length === 1 && G('medications').length === 1 && G('medications')[0].doseTxt === '40 mg + 10 mg'); }
+  else t('não há rosuvastatina 40 + ezetimiba na base', !!process.env.GITHUB_ACTIONS || !tem40);
+  rosu(); G('medications').push(linha(700, 'pravastatina + fenofibrato')); { const f = JSON.stringify(G('medications')); analisar(); t('quem já toma pravastatina + fenofibrato não é tocado', JSON.stringify(G('medications')) === f); }
+
+  // efeito anticolinérgico
+  const novos = [['clorodiazepoxido + brometo de clidinio', 'brometo de clidinio', /clid[ií]nio/i], ['imipramina', 'imipramina', /imipramina/i], ['clomipramina', 'clomipramina', /clomipramina/i]];
+  t('clidínio, imipramina e clomipramina estão na lista', novos.every(([, c]) => G('DRUG_CLASSES')['Fármacos com efeito anticolinérgico'].includes(c)));
+  opts = { dup: true, dose: false, inter: false, price: false, combo: false, stopp: true };
+  const stopp = (dx, ...ks) => { rosu(); ks.forEach((k, i) => G('medications').push(linha(700 + i, k))); SET('clinicalData', dx ? JSON.stringify({ idade: 80, dx, duracoes: {} }) : 'null'); const r = analisar(true); SET('clinicalData', 'null'); return r; };
+  for (const [k, , re] of novos) { if (!M.has(k)) { console.log('  (sem ' + k + ' na base)'); continue; }
+    const so = stopp({}, k), dem = stopp({ demencia: true }, k), dois = stopp(null, k, 'oxibutinina');
+    t(`${k}: com demência, STOPP D14`, dem.some(i => /STOPP D14/.test(i.title) && re.test(i.text)));
+    t(`${k} + oxibutinina: STOPP M1, com os dois`, dois.some(i => /STOPP M1/.test(i.title) && /^2 /.test(i.text) && re.test(i.text) && /oxibutinina/i.test(i.text)));
+    t(`${k} sozinho, sem demência: nem M1 nem D14`, !so.some(i => /STOPP (M1|D14)/.test(i.title)));
+    t(`${k}: nenhum aviso repetido`, [dem, dois].every(l => { const x = l.map(i => i.title + i.text); return new Set(x).size === x.length; })); }
+  t('os antimuscarínicos inalados não entram na lista', !G('DRUG_CLASSES')['Fármacos com efeito anticolinérgico'].some(c => /aclidinio|umeclidinio|tiotropio|glicopirronio/.test(c)));
+  SET('medications', '[]'); SET('removedByAnalysis', 'new Set()'); SET('clinicalData', 'null');
 }
 
 secao('19d. Fármacos semanais, mensais e anuais (campo «freq»)');
