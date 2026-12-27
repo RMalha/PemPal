@@ -355,6 +355,18 @@ partilha nos mesmos termos. Por isso os dados de interações dentro do `pempal.
 dos fármacos corrigida em 24 frases-tipo e herança de interações por sais e ésteres.
 Nenhuma destas fontes subscreve o PEMPal.
 
+**Rotação de opioides** — tabela própria (`tools/ferramentas/opioides.json`), com a fonte em cada linha.
+Contém informação do setor público com a [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+© NHS Specialist Pharmacy Service, nos textos do NHS SPS.
+Nenhuma das entidades citadas reviu ou aprova esta tabela.
+
+**Troca de antidepressivos** — escrito por nós a partir das fontes indicadas em cada resultado
+(`tools/ferramentas/antidepressivos.json`): Taylor DM, Barnes TRE, Young AH.
+*The Maudsley Prescribing Guidelines in Psychiatry.* 14.ª ed. Wiley-Blackwell; 2021. Tabela 3.7, pp. 338-341
+([página do livro](https://www.maudsley-prescribing-guidelines.co.uk/)); © NHS Specialist Pharmacy Service, nos textos
+do NHS SPS; RCM e folhetos. Os autores e a editora do livro e o NHS SPS não reviram nem aprovam esta página.
+As regras da troca de antidepressivos não estão sob nenhuma licença Creative Commons. Os direitos sobre as obras citadas são dos seus titulares.
+
 A atribuição completa está na página **Sobre** da aplicação e no painel STOPP/START dos
 resultados da análise.
 

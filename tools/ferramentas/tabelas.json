@@ -1,16 +1,5 @@
 {
- "atualizado": "2026-12-27",
  "fontes": {
-  "spmi": {
-   "curto": "SPMI 2021",
-   "longo": "Sociedade Portuguesa de Medicina Interna, Guia Prático do Controlo Sintomático, 2021, pp. 29 a 33 e 202",
-   "url": "https://www.spmi.pt/wp-content/uploads/2021/10/Guia-Pratico-Controlo-Sintomatico_v2.pdf"
-  },
-  "eapc": {
-   "curto": "EAPC 2012",
-   "longo": "Caraceni e colaboradores, recomendações da EAPC para a dor oncológica, 2012",
-   "url": "https://wl.uwm.edu.pl/sites/default/files/download/202502/caraceni.pdf"
-  },
   "escDor": {
    "curto": "Escócia 2026",
    "longo": "Governo da Escócia, Quality prescribing for chronic pain, 2026-2029, tabela 19",
@@ -21,15 +10,20 @@
    "longo": "INFARMED, modelo de RCM do fentanilo transdérmico, secção 4.2",
    "url": "https://www.infarmed.pt/documents/15786/1886316/Fentanilo_RCM_v2.doc/f8bdd2b2-251a-42db-9be6-7c8a2ad8cfbe"
   },
-  "durogesic": {
-   "curto": "EMA Durogesic 12/2026",
-   "longo": "EMA, Durogesic (fentanilo), anexo III, secções 4.2 e 4.4",
-   "url": "https://www.ema.europa.eu/pt/documents/referral/durogesic-article-30-referral-annex-iii_pt.pdf"
+  "spmi": {
+   "curto": "SPMI 2021",
+   "longo": "Sociedade Portuguesa de Medicina Interna, Guia Prático do Controlo Sintomático, 2021, pp. 29 a 33 e 202",
+   "url": "https://www.spmi.pt/wp-content/uploads/2021/10/Guia-Pratico-Controlo-Sintomatico_v2.pdf"
   },
-  "oxyES": {
-   "curto": "RCM espanhol OxyContin 12/2026",
-   "longo": "RCM espanhol do OxyContin (AEMPS, 68605), secção 4.2",
-   "url": "https://cima.aemps.es/cima/dochtml/ft/68605/FT_68605.html"
+  "spsEq": {
+   "curto": "NHS SPS 2025, equivalências",
+   "longo": "NHS Specialist Pharmacy Service, Estimating dose equivalence from oral morphine to other opioids, abril de 2025",
+   "url": "https://sps.nhs.uk/articles/estimating-dose-equivalence-from-oral-morphine-to-other-opioids/"
+  },
+  "eapc": {
+   "curto": "EAPC 2012",
+   "longo": "Caraceni e colaboradores, recomendações da EAPC para a dor oncológica, 2012",
+   "url": "https://wl.uwm.edu.pl/sites/default/files/download/202502/caraceni.pdf"
   },
   "sevredolES": {
    "curto": "RCM espanhol Sevredol 12/2026",
@@ -46,10 +40,25 @@
    "longo": "RCM espanhol do Transtec (AEMPS, 64684), secções 4.2 e 5.1",
    "url": "https://cima.aemps.es/cima/dochtml/ft/64684/FT_64684.html"
   },
+  "durogesic": {
+   "curto": "EMA Durogesic 12/2026",
+   "longo": "EMA, Durogesic (fentanilo), anexo III, secções 4.2 e 4.4",
+   "url": "https://www.ema.europa.eu/pt/documents/referral/durogesic-article-30-referral-annex-iii_pt.pdf"
+  },
+  "oxyES": {
+   "curto": "RCM espanhol OxyContin 12/2026",
+   "longo": "RCM espanhol do OxyContin (AEMPS, 68605), secção 4.2",
+   "url": "https://cima.aemps.es/cima/dochtml/ft/68605/FT_68605.html"
+  },
   "palexia": {
    "curto": "Folheto Palexia retard 12/2026",
    "longo": "Folheto português do Palexia retard (tapentadol)",
    "url": "https://extranet.infarmed.pt/INFOMED-fo/"
+  },
+  "spsOp": {
+   "curto": "NHS SPS 2025",
+   "longo": "NHS Specialist Pharmacy Service, Switching between morphine and other opioids in palliative care, abril de 2025",
+   "url": "https://sps.nhs.uk/articles/switching-between-morphine-and-other-opioids-in-palliative-care/"
   },
   "transtec": {
    "curto": "Folheto Transtec 12/2026",
@@ -61,55 +70,145 @@
    "longo": "Folheto português do Tramal retard (tramadol)",
    "url": "https://extranet.infarmed.pt/INFOMED-fo/"
   },
-  "spsOp": {
-   "curto": "NHS SPS 2025",
-   "longo": "NHS Specialist Pharmacy Service, Switching between morphine and other opioids in palliative care, abril de 2025",
-   "url": "https://sps.nhs.uk/articles/switching-between-morphine-and-other-opioids-in-palliative-care/"
-  },
-  "spsEq": {
-   "curto": "NHS SPS 2025, equivalências",
-   "longo": "NHS Specialist Pharmacy Service, Estimating dose equivalence from oral morphine to other opioids, abril de 2025",
-   "url": "https://sps.nhs.uk/articles/estimating-dose-equivalence-from-oral-morphine-to-other-opioids/"
-  },
   "fpm": {
    "curto": "FPM",
    "longo": "Faculty of Pain Medicine, Opioids Aware (só ligação)",
    "url": "https://www.fpm.ac.uk/opioids-aware-structured-approach-opioid-prescribing/dose-equivalents-and-changing-opioids"
   },
-  "modelo": {
-   "curto": "RCM, INFARMED 12/2026",
-   "longo": "INFARMED, modelos de RCM (fluoxetina, sertralina, paroxetina, citalopram, escitalopram, venlafaxina e mirtazapina), secções 4.3 a 4.5",
-   "url": "https://www.infarmed.pt/web/infarmed/modelos-de-rcm-e-fi"
+  "maudsley": {
+   "curto": "Maudsley, 14.ª ed., 2021, tabela 3.7",
+   "longo": "Taylor DM, Barnes TRE, Young AH. The Maudsley Prescribing Guidelines in Psychiatry. 14.ª ed. Wiley-Blackwell; 2021. Tabela 3.7, pp. 338-341",
+   "url": "https://www.maudsley-prescribing-guidelines.co.uk/"
   },
-  "prozac": {
-   "curto": "EMA Prozac 12/2026",
-   "longo": "EMA, Prozac (fluoxetina), anexos I a III",
-   "url": "https://www.ema.europa.eu/pt/documents/referral/prozac-article-6-12-referral-annex-i-ii-iii_pt.pdf"
+  "NHS SPS: https://sps.nhs.uk/articles/ssris-to-other-antidepressants-switching-in-adults/": {
+   "curto": "NHS SPS",
+   "longo": "NHS Specialist Pharmacy Service, troca de ISRS para outros antidepressivos, em inglês",
+   "url": "https://sps.nhs.uk/articles/ssris-to-other-antidepressants-switching-in-adults/"
   },
-  "saroten": {
-   "curto": "EMA Saroten 12/2026",
-   "longo": "EMA, Saroten (amitriptilina), anexo III, secção 4.3",
-   "url": "https://www.ema.europa.eu/pt/documents/referral/saroten-article-30-referral-annex-iii_pt.pdf"
+  "NHS SPS: https://sps.nhs.uk/articles/vortioxetine-to-other-antidepressants-switching-in-adults/": {
+   "curto": "NHS SPS",
+   "longo": "NHS Specialist Pharmacy Service, troca de vortioxetina para outros antidepressivos, em inglês",
+   "url": "https://sps.nhs.uk/articles/vortioxetine-to-other-antidepressants-switching-in-adults/"
+  },
+  "NHS SPS: https://sps.nhs.uk/articles/snris-to-other-antidepressants-switching-in-adults/": {
+   "curto": "NHS SPS",
+   "longo": "NHS Specialist Pharmacy Service, troca de IRSN para outros antidepressivos, em inglês",
+   "url": "https://sps.nhs.uk/articles/snris-to-other-antidepressants-switching-in-adults/"
+  },
+  "NHS SPS: https://sps.nhs.uk/articles/mirtazapine-to-other-antidepressants-switching-in-adults/": {
+   "curto": "NHS SPS",
+   "longo": "NHS Specialist Pharmacy Service, troca de mirtazapina para outros antidepressivos, em inglês",
+   "url": "https://sps.nhs.uk/articles/mirtazapine-to-other-antidepressants-switching-in-adults/"
+  },
+  "NHS SPS: https://sps.nhs.uk/articles/trazodone-to-other-antidepressants-switching-in-adults/": {
+   "curto": "NHS SPS",
+   "longo": "NHS Specialist Pharmacy Service, troca de trazodona para outros antidepressivos, em inglês",
+   "url": "https://sps.nhs.uk/articles/trazodone-to-other-antidepressants-switching-in-adults/"
+  },
+  "NHS SPS: https://sps.nhs.uk/articles/agomelatine-to-other-antidepressants-switching-in-adults/": {
+   "curto": "NHS SPS",
+   "longo": "NHS Specialist Pharmacy Service, troca de agomelatina para outros antidepressivos, em inglês",
+   "url": "https://sps.nhs.uk/articles/agomelatine-to-other-antidepressants-switching-in-adults/"
+  },
+  "NHS SPS: https://sps.nhs.uk/articles/tricyclics-to-other-antidepressants-switching-in-adults/": {
+   "curto": "NHS SPS",
+   "longo": "NHS Specialist Pharmacy Service, troca de tricíclicos para outros antidepressivos, em inglês",
+   "url": "https://sps.nhs.uk/articles/tricyclics-to-other-antidepressants-switching-in-adults/"
+  },
+  "NHS SPS: https://sps.nhs.uk/articles/moclobemide-to-other-antidepressants-switching-in-adults/": {
+   "curto": "NHS SPS",
+   "longo": "NHS Specialist Pharmacy Service, troca de moclobemida para outros antidepressivos, em inglês",
+   "url": "https://sps.nhs.uk/articles/moclobemide-to-other-antidepressants-switching-in-adults/"
   },
   "cymbalta": {
    "curto": "EMA Cymbalta 12/2026",
    "longo": "EMA, Cymbalta (duloxetina), secções 4.3 e 4.5 e folheto",
    "url": "https://www.ema.europa.eu/pt/documents/product-information/cymbalta-epar-product-information_pt.pdf"
   },
+  "modelo": {
+   "curto": "RCM, INFARMED 12/2026",
+   "longo": "INFARMED, modelos de RCM (fluoxetina, sertralina, paroxetina, citalopram, escitalopram, venlafaxina e mirtazapina), secções 4.3 a 4.5",
+   "url": "https://www.infarmed.pt/web/infarmed/modelos-de-rcm-e-fi"
+  },
+  "triticum": {
+   "curto": "Folheto Triticum 12/2026",
+   "longo": "Folheto português do Triticum (trazodona)",
+   "url": "https://extranet.infarmed.pt/INFOMED-fo/"
+  },
+  "AEMPS 68615": {
+   "curto": "RCM espanhol do bupropiom",
+   "longo": "RCM espanhol do bupropiom (AEMPS, 68615)",
+   "url": "https://cima.aemps.es/cima/dochtml/ft/68615/FT_68615.html"
+  },
+  "AEMPS 59169": {
+   "curto": "RCM espanhol da moclobemida",
+   "longo": "RCM espanhol da moclobemida (AEMPS, 59169)",
+   "url": "https://cima.aemps.es/cima/dochtml/ft/59169/FT_59169.html"
+  },
   "brintellix": {
    "curto": "EMA Brintellix 12/2026",
    "longo": "EMA, Brintellix (vortioxetina), secções 4.2, 4.3 e 4.5",
    "url": "https://www.ema.europa.eu/pt/documents/product-information/brintellix-epar-product-information_pt.pdf"
+  },
+  "AEMPS 44656": {
+   "curto": "RCM espanhol da clomipramina",
+   "longo": "RCM espanhol da clomipramina (AEMPS, 44656)",
+   "url": "https://cima.aemps.es/cima/dochtml/ft/44656/FT_44656.html"
+  },
+  "protiadene": {
+   "curto": "RCM Protiadene 2011",
+   "longo": "RCM português do Protiadene (dosulepina), aprovado em 18/01/2011, secção 4.3",
+   "url": "https://extranet.infarmed.pt/INFOMED-fo/"
+  },
+  "AEMPS 57233": {
+   "curto": "RCM espanhol da fluvoxamina",
+   "longo": "RCM espanhol da fluvoxamina (AEMPS, 57233)",
+   "url": "https://cima.aemps.es/cima/dochtml/ft/57233/FT_57233.html"
   },
   "valdoxan": {
    "curto": "EMA Valdoxan 12/2026",
    "longo": "EMA, Valdoxan (agomelatina), secções 4.2 e 4.3",
    "url": "https://www.ema.europa.eu/pt/documents/product-information/valdoxan-epar-product-information_pt.pdf"
   },
-  "bupropiom": {
-   "curto": "EMA bupropiom 12/2026",
-   "longo": "EMA, bupropiom, anexo III em português, secção 4.3",
-   "url": "https://www.ema.europa.eu/en/medicines/human/referrals/bupropion-hydrochloride"
+  "saroten": {
+   "curto": "EMA Saroten 12/2026",
+   "longo": "EMA, Saroten (amitriptilina), anexo III, secção 4.3",
+   "url": "https://www.ema.europa.eu/pt/documents/referral/saroten-article-30-referral-annex-iii_pt.pdf"
+  },
+  "AEMPS 48463": {
+   "curto": "RCM espanhol da nortriptilina",
+   "longo": "RCM espanhol da nortriptilina (AEMPS, 48463)",
+   "url": "https://cima.aemps.es/cima/dochtml/ft/48463/FT_48463.html"
+  },
+  "prozac": {
+   "curto": "EMA Prozac 12/2026",
+   "longo": "EMA, Prozac (fluoxetina), anexos I a III",
+   "url": "https://www.ema.europa.eu/pt/documents/referral/prozac-article-6-12-referral-annex-i-ii-iii_pt.pdf"
+  },
+  "AEMPS 31004": {
+   "curto": "RCM espanhol da imipramina",
+   "longo": "RCM espanhol da imipramina (AEMPS, 31004)",
+   "url": "https://cima.aemps.es/cima/dochtml/ft/31004/FT_31004.html"
+  },
+  "fasilex": {
+   "curto": "Folheto Fasilex 12/2026",
+   "longo": "Folheto português do Fasilex (desvenlafaxina)",
+   "url": "https://extranet.infarmed.pt/INFOMED-fo/"
+  },
+  "tolvon": {
+   "curto": "Folheto Tolvon 12/2026",
+   "longo": "Folheto português do Tolvon (mianserina)",
+   "url": "https://extranet.infarmed.pt/INFOMED-fo/"
+  },
+  "tianeptina": {
+   "curto": "Folheto Tianeptina Generis 12/2026",
+   "longo": "Folheto português da Tianeptina Generis",
+   "url": "https://extranet.infarmed.pt/INFOMED-fo/"
+  },
+  "implementor": {
+   "curto": "Folheto Implementor 12/2026",
+   "longo": "Folheto português do Implementor (pirlindol)",
+   "url": "https://extranet.infarmed.pt/INFOMED-fo/"
   },
   "azilect": {
    "curto": "EMA Azilect 12/2026",
@@ -121,980 +220,161 @@
    "longo": "EMA, Xadago (safinamida), secção 4.4",
    "url": "https://www.ema.europa.eu/pt/documents/product-information/xadago-epar-product-information_pt.pdf"
   },
+  "bupropiom": {
+   "curto": "EMA bupropiom 12/2026",
+   "longo": "EMA, bupropiom, anexo III em português, secção 4.3",
+   "url": "https://www.ema.europa.eu/en/medicines/human/referrals/bupropion-hydrochloride"
+  },
   "dumyrox": {
    "curto": "Folheto Dumyrox 12/2026",
    "longo": "Folheto português do Dumyrox (fluvoxamina)",
-   "url": "https://extranet.infarmed.pt/INFOMED-fo/"
-  },
-  "fasilex": {
-   "curto": "Folheto Fasilex 12/2026",
-   "longo": "Folheto português do Fasilex (desvenlafaxina)",
    "url": "https://extranet.infarmed.pt/INFOMED-fo/"
   },
   "norterol": {
    "curto": "Folheto Norterol 12/2026",
    "longo": "Folheto português do Norterol (nortriptilina)",
    "url": "https://extranet.infarmed.pt/INFOMED-fo/"
-  },
-  "tolvon": {
-   "curto": "Folheto Tolvon 12/2026",
-   "longo": "Folheto português do Tolvon (mianserina)",
-   "url": "https://extranet.infarmed.pt/INFOMED-fo/"
-  },
-  "triticum": {
-   "curto": "Folheto Triticum 12/2026",
-   "longo": "Folheto português do Triticum (trazodona)",
-   "url": "https://extranet.infarmed.pt/INFOMED-fo/"
-  },
-  "tianeptina": {
-   "curto": "Folheto Tianeptina Generis 12/2026",
-   "longo": "Folheto português da Tianeptina Generis",
-   "url": "https://extranet.infarmed.pt/INFOMED-fo/"
-  },
-  "protiadene": {
-   "curto": "RCM Protiadene 2011",
-   "longo": "RCM português do Protiadene (dosulepina), aprovado em 18/01/2011, secção 4.3",
-   "url": "https://extranet.infarmed.pt/INFOMED-fo/"
-  },
-  "implementor": {
-   "curto": "Folheto Implementor 12/2026",
-   "longo": "Folheto português do Implementor (pirlindol)",
-   "url": "https://extranet.infarmed.pt/INFOMED-fo/"
-  },
-  "spsAd": {
-   "curto": "NHS SPS",
-   "longo": "NHS Specialist Pharmacy Service, Switching antidepressants (só ligação)",
-   "url": "https://sps.nhs.uk/home/guidance/switching/"
   }
  },
  "opioides": {
-  "cima": [
-   "Tabela só para consulta. Os valores são aproximados e as fontes nem sempre concordam. A dose decide-se doente a doente.",
-   "O resultado da conta não é a dose a dar: reduzir 25 a 50%. Reduzir 50% ou mais no idoso ou frágil, e também com doses altas, má tolerância ou subida rápida da dose."
+  "ligado": true,
+  "cima": "Tabela só para consulta. Os valores são aproximados e as fontes nem sempre concordam. A dose decide-se doente a doente.",
+  "sempre": [
+   "Não é a dose a dar: reduzir 25 a 50%. Idoso ou frágil, dose alta, má tolerância ou subida rápida: 50% ou mais.",
+   "Ler só no sentido da seta. Entre dois valores, usar o da esquerda. Abaixo do primeiro, não usar.",
+   "Para começar um adesivo (fentanilo ou buprenorfina): não aplicar a redução. Não usar a régua para sair do fentanilo."
   ],
-  "blocos": [
+  "notas_a_mais": [
    {
-    "titulo": "De outro opioide para morfina oral (mg em 24 h)",
-    "colunas": [
-     "De",
-     "Multiplicar por",
-     "Fonte"
-    ],
-    "linhas": [
-     [
-      "Codeína oral",
-      {
-       "v": "0,1",
-       "n": "Para a dor, só há à venda com paracetamol."
-      },
-      {
-       "v": "",
-       "f": [
-        "escDor"
-       ]
-      }
-     ],
-     [
-      "Tramadol oral",
-      {
-       "v": "0,1"
-      },
-      {
-       "v": "",
-       "f": [
-        "escDor"
-       ]
-      }
-     ],
-     [
-      "Tapentadol",
-      {
-       "v": "0,3 a 0,4"
-      },
-      {
-       "v": "",
-       "f": [
-        "rcmFent",
-        "spmi",
-        "spsEq"
-       ]
-      }
-     ],
-     [
-      "Oxicodona",
-      {
-       "v": "1,5",
-       "n": "Com naloxona, contar só a oxicodona."
-      },
-      {
-       "v": "",
-       "f": [
-        "rcmFent",
-        "eapc",
-        "spmi"
-       ]
-      }
-     ],
-     [
-      "Hidromorfona oral",
-      {
-       "v": "5"
-      },
-      {
-       "v": "",
-       "f": [
-        "eapc",
-        "spmi"
-       ]
-      }
-     ],
-     [
-      "Morfina injetável",
-      {
-       "v": "2",
-       "n": "Só de injetável para oral. De oral para injetável, não dividir por 2: por via endovenosa, a SPMI divide por 3."
-      },
-      {
-       "v": "",
-       "f": [
-        "sevredolES",
-        "mstES"
-       ]
-      }
-     ],
-     [
-      "Buprenorfina, adesivo",
-      {
-       "v": "Não se multiplica: 35 µg/h são cerca de 60 mg de morfina por dia; 52,5 µg/h, cerca de 95 mg; 70 µg/h, cerca de 125 mg.",
-       "n": "É uma estimativa (75 para 1). O RCM avisa que há pouca informação sobre a dose inicial do opioide seguinte. Depois de tirar o adesivo, esperar 24 h e começar com uma dose mais baixa."
-      },
-      {
-       "v": "",
-       "f": [
-        "eapc",
-        "transtecES"
-       ]
-      }
-     ],
-     [
-      "Fentanilo, adesivo",
-      {
-       "v": "sem número",
-       "n": "O RCM proíbe usar a tabela do fentanilo neste sentido.",
-       "sem": 1
-      },
-      {
-       "v": "",
-       "f": [
-        "rcmFent",
-        "durogesic"
-       ]
-      }
-     ]
-    ],
-    "nota": "Metadona: sem número. Só com um especialista."
-   },
-   {
-    "titulo": "De morfina oral para outro opioide (mg em 24 h)",
-    "colunas": [
-     "Para",
-     "Regra",
-     "Fonte"
-    ],
-    "linhas": [
-     [
-      "Oxicodona",
-      {
-       "v": "dividir por 2",
-       "n": "É o valor mais prudente: a EAPC e a SPMI dividem por 1,5, o que dá mais oxicodona."
-      },
-      {
-       "v": "",
-       "f": [
-        "oxyES"
-       ]
-      }
-     ],
-     [
-      "Hidromorfona",
-      {
-       "v": "dividir por 5"
-      },
-      {
-       "v": "",
-       "f": [
-        "eapc",
-        "spmi"
-       ]
-      }
-     ],
-     [
-      "Tapentadol",
-      {
-       "v": "dividir por 0,4 (ou seja, multiplicar por 2,5); máximo 500 mg por dia",
-       "n": "Não usar na doença renal ou hepática grave."
-      },
-      {
-       "v": "",
-       "f": [
-        "spmi",
-        "palexia"
-       ]
-      }
-     ],
-     [
-      "Buprenorfina, adesivo",
-      {
-       "v": "começar em 35 µg/h; 52,5 µg/h só se vinha de cerca de 120 mg de morfina por dia",
-       "n": "35 µg/h são cerca de 60 mg de morfina por dia. No máximo, 2 adesivos ao mesmo tempo."
-      },
-      {
-       "v": "",
-       "f": [
-        "transtecES",
-        "eapc"
-       ]
-      }
-     ],
-     [
-      "Fentanilo, adesivo",
-      {
-       "v": "ver a tabela seguinte"
-      },
-      {
-       "v": "",
-       "f": [
-        "rcmFent",
-        "durogesic"
-       ]
-      }
-     ]
-    ]
-   },
-   {
-    "titulo": "De morfina oral para adesivo de fentanilo",
-    "colunas": [
-     "Adesivo de fentanilo",
-     "Rotação, ou doente menos estável: morfina oral por dia",
-     "Doente estável e a tolerar bem: morfina oral por dia",
-     "Fonte"
-    ],
-    "linhas": [
-     [
-      "12 µg/h",
-      {
-       "v": "menos de 90 mg",
-       "n": "Só para quem já toma opioides."
-      },
-      {
-       "v": "até 44 mg"
-      },
-      {
-       "v": "",
-       "f": [
-        "rcmFent",
-        "durogesic"
-       ]
-      }
-     ],
-     [
-      "25 µg/h",
-      {
-       "v": "90 a 134 mg"
-      },
-      {
-       "v": "45 a 89 mg"
-      },
-      {
-       "v": "",
-       "f": [
-        "rcmFent",
-        "durogesic"
-       ]
-      }
-     ],
-     [
-      "50 µg/h",
-      {
-       "v": "135 a 224 mg"
-      },
-      {
-       "v": "90 a 149 mg"
-      },
-      {
-       "v": "",
-       "f": [
-        "rcmFent",
-        "durogesic"
-       ]
-      }
-     ],
-     [
-      "75 µg/h",
-      {
-       "v": "225 a 314 mg"
-      },
-      {
-       "v": "150 a 209 mg"
-      },
-      {
-       "v": "",
-       "f": [
-        "rcmFent",
-        "durogesic"
-       ]
-      }
-     ],
-     [
-      "100 µg/h",
-      {
-       "v": "315 a 404 mg"
-      },
-      {
-       "v": "210 a 269 mg"
-      },
-      {
-       "v": "",
-       "f": [
-        "rcmFent",
-        "durogesic"
-       ]
-      }
-     ]
-    ],
-    "nota": [
-     "Ao trocar de opioide, ou na dúvida, usar sempre a coluna da rotação.",
-     "Só neste sentido: não serve para passar de fentanilo para outro opioide. O adesivo de 12 também se vende como 12,5.",
-     "O RCM fez esta tabela com outros fatores. Para chegar ao adesivo de fentanilo, multiplicar a hidromorfona por 4, e não por 5: com 5, o adesivo pode sair forte de mais. Com o tramadol e a codeína é ao contrário: os fatores daqui dão, por vezes, um adesivo mais fraco. Por exemplo, 400 mg de tramadol são 100 mg de morfina no RCM e 40 mg aqui."
-    ]
+    "sentido": "da_morfina",
+    "farmaco": "Fentanilo, adesivo",
+    "texto": "Adesivo de 100 µg/h: 315 a 404 mg de morfina."
    }
   ],
-  "avisos": [
+  "linhas_sem_numero": [
    {
-    "v": "A redução de 25 a 50% vem de uma fonte sobre opioides pela boca, em cuidados paliativos. A coluna da rotação do fentanilo já é mais prudente.",
-    "f": [
-     "spsOp"
-    ]
+    "sentido": "da_morfina",
+    "farmaco": "Metadona",
+    "texto": "sem número: só com um especialista",
+    "fontes": []
    },
    {
-    "v": "Adesivo de fentanilo: só em quem já toma e tolera opioides. Avaliar só às 24 h; pôr um adesivo novo às 72 h. Depois de o tirar, o fentanilo no sangue demora 20 h ou mais a descer para metade: começar o opioide seguinte com dose baixa e subir devagar.",
-    "f": [
-     "rcmFent"
-    ]
+    "sentido": "para_morfina",
+    "farmaco": "Fentanilo, adesivo",
+    "texto": "sem número: o RCM não permite",
+    "fontes": ["rcmFent","durogesic"]
    },
    {
-    "v": "Adesivo de buprenorfina: manter o medicamento anterior nas primeiras 12 h (exceto se era um adesivo). Avaliar às 24 h; pôr um adesivo novo, no máximo, às 96 h. Depois de o tirar, não dar outro opioide nas 24 h seguintes.",
-    "f": [
-     "transtecES"
-    ]
-   },
-   {
-    "v": "Calor e febre aumentam a absorção dos dois adesivos.",
-    "f": [
-     "durogesic",
-     "transtec"
-    ]
-   },
-   {
-    "v": "Dose de resgate: 1/10 a 1/6 da dose diária. Com mais de 2 resgates por dia, rever a dose.",
-    "f": [
-     "spmi"
-    ]
-   },
-   {
-    "v": "Insuficiência renal: o fentanilo e a buprenorfina são alternativas à morfina; com morfina, reduzir a dose ou espaçar as tomas.",
-    "f": [
-     "spmi"
-    ]
-   },
-   {
-    "v": "Insuficiência renal ou hepática grave: não usar tapentadol nem tramadol retard.",
-    "f": [
-     "palexia",
-     "tramal"
-    ]
-   },
-   {
-    "v": "Oxicodona na doença renal ou hepática: começar com uma dose mais baixa (RCM espanhol: metade).",
-    "f": [
-     "oxyES"
-    ]
-   },
-   {
-    "v": "Fentanilo sublingual, bucal ou nasal: não há equivalência com os outros opioides. Buprenorfina sublingual de 2 e 8 mg: é para a dependência, não entra nesta tabela."
+    "sentido": "para_morfina",
+    "farmaco": "Metadona",
+    "texto": "sem número: só com um especialista",
+    "fontes": []
    }
   ],
-  "notas": [
+  "detalhes": [
    {
-    "v": "Porque é que o guia da SPMI dá outros valores: conta mais morfina pelo tramadol (1 para 5) e pela codeína (1 para 6). Para a oxicodona, divide a morfina por 1,5. No fentanilo, usa a relação do doente estável (100 para 1). Depois manda tirar um terço à dose.",
-    "f": [
-     "spmi"
+    "titulo": "Adesivos: pôr, tirar e trocar",
+    "pontos": [
+     {"t":"Adesivo de fentanilo:","v":"só em quem já toma e tolera opioides. Avaliar só às 24 h; pôr um adesivo novo às 72 h. Depois de o tirar, o fentanilo no sangue demora 20 h ou mais a descer para metade: começar o opioide seguinte com dose baixa e subir devagar.","f":["rcmFent"]},
+     {"t":"Adesivo de buprenorfina:","v":"manter o medicamento anterior nas primeiras 12 h (exceto se era um adesivo). Avaliar às 24 h; pôr um adesivo novo, no máximo, às 96 h. Depois de o tirar, não dar outro opioide nas 24 h seguintes.","f":["transtecES"]},
+     {"t":"Calor e febre","v":"aumentam a absorção dos dois adesivos.","f":["durogesic","transtec"]},
+     {"t":"Buprenorfina para a morfina:","v":"é uma estimativa (75 para 1). O RCM avisa que há pouca informação sobre a dose inicial do opioide seguinte. Depois de tirar o adesivo, esperar 24 h e começar com uma dose mais baixa.","f":["eapc","transtecES"]},
+     {"v":"O adesivo de 12 também se vende como 12,5."}
     ]
    },
    {
-    "v": "Para ler mais:",
-    "f": [
-     "spsOp",
-     "fpm"
+    "titulo": "Rim e fígado",
+    "pontos": [
+     {"t":"Insuficiência renal:","v":"o fentanilo e a buprenorfina são alternativas à morfina; com morfina, reduzir a dose ou espaçar as tomas.","f":["spmi"]},
+     {"t":"Insuficiência renal ou hepática grave:","v":"não usar tapentadol nem tramadol retard.","f":["palexia","tramal"]},
+     {"t":"Oxicodona na doença renal ou hepática:","v":"começar com uma dose mais baixa (RCM espanhol: metade).","f":["oxyES"]}
+    ]
+   },
+   {
+    "titulo": "Resgate e outras formas",
+    "pontos": [
+     {"t":"Dose de resgate:","v":"1/10 a 1/6 da dose diária. Com mais de 2 resgates por dia, rever a dose.","f":["spmi"]},
+     {"t":"Fentanilo sublingual, bucal ou nasal:","v":"não há equivalência com os outros opioides. Buprenorfina sublingual de 2 e 8 mg: é para a dependência, não entra nesta régua."}
+    ]
+   },
+   {
+    "titulo": "De onde vêm os números",
+    "pontos": [
+     {"v":"A redução de 25 a 50% vem de uma fonte sobre opioides pela boca, em cuidados paliativos. Os valores dos adesivos (fentanilo e buprenorfina) já são os do RCM para começar: não aplicar a redução.","f":["spsOp","rcmFent","transtecES"]},
+     {"t":"Da morfina para:","v":"oxicodona, dividir por 2; hidromorfona, dividir por 5; tapentadol, dividir por 0,4 (ou seja, multiplicar por 2,5); máximo 500 mg por dia."},
+     {"t":"Para a morfina, multiplicar por:","v":"codeína e tramadol, 0,1; tapentadol, 0,3 a 0,4; oxicodona, 1,5; hidromorfona, 4; morfina injetável, 2."},
+     {"t":"Oxicodona, a partir da morfina:","v":"é o valor mais prudente: a EAPC e a SPMI dividem por 1,5, o que dá mais oxicodona.","f":["oxyES"]},
+     {"t":"O RCM do fentanilo usa outros fatores para o tramadol e a codeína:","v":"os daqui dão, por vezes, um adesivo mais fraco. Por exemplo, 400 mg de tramadol são 100 mg de morfina no RCM e 40 mg aqui.","f":["rcmFent","durogesic"]},
+     {"t":"Porque é que o guia da SPMI dá outros valores:","v":"conta mais morfina pelo tramadol (1 para 5) e pela codeína (1 para 6). Para a oxicodona, divide a morfina por 1,5. No fentanilo, usa a relação do doente estável (100 para 1). Depois manda tirar um terço à dose.","f":["spmi"]},
+     {"v":"Para ler mais:","f":["spsOp","fpm"]}
     ]
    }
   ]
  },
  "antidepressivos": {
-  "cima": [
-   "Tabela só para consulta. Mostra os dias de intervalo que o RCM indica. «Sem número»: o RCM não diz quantos dias.",
-   "«Antes de»: tempo a esperar entre parar o antidepressivo e começar o IMAO. «Depois de»: tempo a esperar entre parar o IMAO e começar o antidepressivo."
+  "ligado": true,
+  "cima": "Resumo nosso. Onde as fontes discordam, segue o Maudsley e não o RCM. Confirme no RCM e adapte ao doente.",
+  "sempre": [
+   "Com sintomas de privação, ir mais devagar. Sem dose indicada, começar pela dose inicial do RCM.",
+   "Agitação, tremor, suores, diarreia, febre ou rigidez: pensar em síndrome serotoninérgica."
   ],
-  "blocos": [
-   {
-    "titulo": "Intervalos com os IMAO",
-    "colunas": [
-     "Antidepressivo",
-     "Antes de um IMAO irreversível",
-     "Antes da moclobemida",
-     "Depois da moclobemida",
-     "Depois de um IMAO irreversível",
-     "Fonte"
-    ],
-    "linhas": [
-     [
-      "Agomelatina",
-      {
-       "v": "o RCM não fala de IMAO",
-       "sem": 1
-      },
-      {
-       "v": "o RCM não fala de IMAO",
-       "sem": 1
-      },
-      {
-       "v": "o RCM não fala de IMAO",
-       "sem": 1
-      },
-      {
-       "v": "o RCM não fala de IMAO",
-       "sem": 1
-      },
-      {
-       "v": "",
-       "f": [
-        "valdoxan"
-       ]
-      }
-     ],
-     [
-      "Amitriptilina",
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "1 dia"
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "",
-       "f": [
-        "saroten"
-       ]
-      }
-     ],
-     [
-      "Bupropiom",
-      {
-       "v": "contraindicado, sem número",
-       "sem": 1
-      },
-      {
-       "v": "contraindicado, sem número",
-       "sem": 1
-      },
-      {
-       "v": "24 horas"
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "",
-       "f": [
-        "bupropiom"
-       ]
-      }
-     ],
-     [
-      "Citalopram",
-      {
-       "v": "7 dias"
-      },
-      {
-       "v": "7 dias"
-      },
-      {
-       "v": "ver o RCM da moclobemida",
-       "sem": 1
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "",
-       "f": [
-        "modelo"
-       ]
-      }
-     ],
-     [
-      "Clomipramina",
-      {
-       "v": "há intervalo; ver o RCM",
-       "sem": 1
-      },
-      {
-       "v": "há intervalo; ver o RCM",
-       "sem": 1
-      },
-      {
-       "v": "há intervalo; ver o RCM",
-       "sem": 1
-      },
-      {
-       "v": "há intervalo; ver o RCM",
-       "sem": 1
-      },
-      {
-       "v": ""
-      }
-     ],
-     [
-      "Desvenlafaxina",
-      {
-       "v": "7 dias"
-      },
-      {
-       "v": "7 dias"
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "",
-       "f": [
-        "fasilex"
-       ]
-      }
-     ],
-     [
-      "Dosulepina",
-      {
-       "v": "não juntar, sem número",
-       "sem": 1
-      },
-      {
-       "v": "não juntar, sem número",
-       "sem": 1
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "",
-       "f": [
-        "protiadene"
-       ]
-      }
-     ],
-     [
-      "Duloxetina",
-      {
-       "v": "5 dias"
-      },
-      {
-       "v": "5 dias"
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "",
-       "f": [
-        "cymbalta"
-       ]
-      }
-     ],
-     [
-      "Escitalopram",
-      {
-       "v": "7 dias"
-      },
-      {
-       "v": "contraindicado, sem número",
-       "sem": 1
-      },
-      {
-       "v": "sem número",
-       "sem": 1
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "",
-       "f": [
-        "modelo"
-       ]
-      }
-     ],
-     [
-      "Fluoxetina",
-      {
-       "v": "5 semanas",
-       "n": "Mais, com dose alta ou uso prolongado."
-      },
-      {
-       "v": "5 semanas"
-      },
-      {
-       "v": "dia seguinte"
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "",
-       "f": [
-        "modelo",
-        "prozac"
-       ]
-      }
-     ],
-     [
-      "Fluvoxamina",
-      {
-       "v": "há intervalo; ver o RCM",
-       "sem": 1
-      },
-      {
-       "v": "há intervalo; ver o RCM",
-       "sem": 1
-      },
-      {
-       "v": "dia seguinte"
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "",
-       "f": [
-        "dumyrox"
-       ]
-      }
-     ],
-     [
-      "Imipramina",
-      {
-       "v": "há intervalo; ver o RCM",
-       "sem": 1
-      },
-      {
-       "v": "há intervalo; ver o RCM",
-       "sem": 1
-      },
-      {
-       "v": "há intervalo; ver o RCM",
-       "sem": 1
-      },
-      {
-       "v": "há intervalo; ver o RCM",
-       "sem": 1
-      },
-      {
-       "v": ""
-      }
-     ],
-     [
-      "Mianserina",
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "",
-       "f": [
-        "tolvon"
-       ]
-      }
-     ],
-     [
-      "Mirtazapina",
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "",
-       "f": [
-        "modelo"
-       ]
-      }
-     ],
-     [
-      "Nortriptilina",
-      {
-       "v": "há intervalo; ver o RCM",
-       "sem": 1
-      },
-      {
-       "v": "há intervalo; ver o RCM",
-       "sem": 1
-      },
-      {
-       "v": "1 dia"
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "",
-       "f": [
-        "norterol"
-       ]
-      }
-     ],
-     [
-      "Paroxetina",
-      {
-       "v": "7 dias"
-      },
-      {
-       "v": "7 dias"
-      },
-      {
-       "v": "24 horas"
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "",
-       "f": [
-        "modelo"
-       ]
-      }
-     ],
-     [
-      "Sertralina",
-      {
-       "v": "7 dias"
-      },
-      {
-       "v": "7 dias"
-      },
-      {
-       "v": "menos de 14 dias, sem número",
-       "sem": 1
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "",
-       "f": [
-        "modelo"
-       ]
-      }
-     ],
-     [
-      "Tianeptina",
-      {
-       "v": "24 horas"
-      },
-      {
-       "v": "24 horas"
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "",
-       "f": [
-        "tianeptina"
-       ]
-      }
-     ],
-     [
-      "Trazodona",
-      {
-       "v": "7 dias"
-      },
-      {
-       "v": "7 dias"
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "",
-       "f": [
-        "triticum"
-       ]
-      }
-     ],
-     [
-      "Venlafaxina",
-      {
-       "v": "7 dias"
-      },
-      {
-       "v": "7 dias"
-      },
-      {
-       "v": "menos de 14 dias, sem número",
-       "sem": 1
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "",
-       "f": [
-        "modelo"
-       ]
-      }
-     ],
-     [
-      "Vortioxetina",
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "contraindicada, sem número",
-       "sem": 1
-      },
-      {
-       "v": "contraindicada, sem número",
-       "sem": 1
-      },
-      {
-       "v": "14 dias"
-      },
-      {
-       "v": "",
-       "f": [
-        "brintellix"
-       ]
-      }
-     ]
-    ],
-    "nota": [
-     "«Há intervalo; ver o RCM»: o prazo existe, mas ainda não foi lido no RCM português. Não quer dizer que se possa trocar logo.",
-     "Se dois RCM discordarem, conta o prazo mais longo."
-    ]
-   }
+  "titulo": "Uma forma de fazer a troca",
+  "nota": "Escrito por nós a partir das fontes indicadas. Os autores e a editora do livro e o NHS SPS não reviram nem aprovam esta página.",
+  "sem_regra": [
+   "As fontes consultadas não dizem como a fazer.",
+   "Não quer dizer que se possa trocar logo: veja o RCM dos dois."
   ],
-  "avisos": [
-   {
-    "v": "Pirlindol: também é um IMAO reversível, mas o prazo da moclobemida não serve. Parar 7 dias antes de um tricíclico; não juntar com outro IMAO.",
-    "f": [
-     "implementor"
-    ]
-   },
-   {
-    "v": "Rasagilina: começar só 5 semanas depois da fluoxetina; parar 14 dias antes de fluoxetina ou fluvoxamina.",
-    "f": [
-     "azilect"
-    ]
-   },
-   {
-    "v": "Selegilina (Parkinson): é um IMAO irreversível. Ver o RCM da selegilina e o do antidepressivo."
-   },
-   {
-    "v": "Safinamida: ponderar esperar 5 semividas do ISRS anterior.",
-    "f": [
-     "xadago"
-    ]
-   }
-  ],
-  "avisosTitulo": "Outros IMAO",
-  "notasTitulo": "Outras trocas com regra no RCM",
-  "notas": [
-   {
-    "v": "ISRS ou IRSN para agomelatina: começar logo a agomelatina, enquanto se reduz o anterior.",
-    "f": [
-     "valdoxan"
-    ]
-   },
-   {
-    "v": "Fluvoxamina com agomelatina ou com duloxetina: contraindicado.",
-    "f": [
-     "valdoxan",
-     "cymbalta"
-    ]
-   },
-   {
-    "v": "Fluoxetina para um tricíclico: dose mais baixa do tricíclico, também nas 5 semanas depois de parar a fluoxetina.",
-    "f": [
-     "prozac"
-    ]
-   },
-   {
-    "v": "Fluoxetina, paroxetina ou bupropiom com vortioxetina: ponderar uma dose mais baixa de vortioxetina.",
-    "f": [
-     "brintellix"
-    ]
-   },
-   {
-    "v": "Paroxetina ou bupropiom com um tricíclico: sobem os níveis do tricíclico.",
-    "f": [
-     "modelo",
-     "bupropiom"
-    ]
-   },
-   {
-    "v": "Fluoxetina e clomipramina: há intervalo; ver o RCM."
-   },
-   {
-    "v": "As trocas do dia a dia (entre ISRS, ou de um ISRS para um IRSN, mirtazapina ou trazodona) não têm regra no RCM. Veja, em inglês:",
-    "f": [
-     "spsAd"
-    ]
-   }
-  ]
+  "imao": {
+   "titulo": "Intervalos com os IMAO do Parkinson: selegilina, rasagilina, safinamida",
+   "pontos": [
+    {
+     "t": "Selegilina (Parkinson):",
+     "v": "é um IMAO irreversível. Ver o RCM da selegilina e o do antidepressivo."
+    },
+    {
+     "t": "Rasagilina:",
+     "v": "começar só pelo menos 5 semanas depois da fluoxetina; parar pelo menos 14 dias antes de fluoxetina ou fluvoxamina.",
+     "f": ["azilect"]
+    },
+    {"t":"Safinamida:","v":"ponderar esperar 5 semividas do ISRS anterior.","f":["xadago"]}
+   ],
+   "legenda": "«Antes de»: tempo a esperar entre parar o antidepressivo e começar o IMAO irreversível. «Depois de»: tempo a esperar entre parar o IMAO irreversível e começar o antidepressivo.",
+   "colunas": ["Antidepressivo","Antes de um IMAO irreversível","Depois de um IMAO irreversível"],
+   "linhas": [
+    {
+     "farmaco": "Agomelatina",
+     "antes": "o RCM não fala de IMAO",
+     "depois": "o RCM não fala de IMAO",
+     "f": ["valdoxan"]
+    },
+    {"farmaco":"Amitriptilina","antes":"14 dias","depois":"14 dias","f":["saroten"]},
+    {"farmaco":"Bupropiom","antes":"2 semanas","depois":"14 dias","f":["bupropiom","maudsley"]},
+    {"farmaco":"Citalopram","antes":"7 dias","depois":"14 dias","f":["modelo"]},
+    {"farmaco":"Clomipramina","antes":"3 semanas","depois":"3 semanas","f":["maudsley","AEMPS 44656"]},
+    {"farmaco":"Desvenlafaxina","antes":"7 dias","depois":"14 dias","f":["fasilex"]},
+    {"farmaco":"Dosulepina","antes":"2 semanas","depois":"14 dias","f":["protiadene","maudsley"]},
+    {"farmaco":"Duloxetina","antes":"1 semana","depois":"14 dias","f":["cymbalta","maudsley"]},
+    {"farmaco":"Escitalopram","antes":"7 dias","depois":"14 dias","f":["modelo"]},
+    {
+     "farmaco": "Fluoxetina",
+     "antes": "5 a 6 semanas",
+     "nota": "Mais, com dose alta ou uso prolongado.",
+     "depois": "14 dias",
+     "f": ["modelo","prozac","maudsley"]
+    },
+    {"farmaco":"Fluvoxamina","antes":"7 dias","depois":"14 dias","f":["dumyrox","AEMPS 57233"]},
+    {"farmaco":"Imipramina","antes":"3 semanas","depois":"3 semanas","f":["maudsley","AEMPS 31004"]},
+    {"farmaco":"Mianserina","antes":"14 dias","depois":"14 dias","f":["tolvon"]},
+    {"farmaco":"Mirtazapina","antes":"14 dias","depois":"14 dias","f":["modelo"]},
+    {"farmaco":"Nortriptilina","antes":"14 dias","depois":"14 dias","f":["norterol","AEMPS 48463"]},
+    {"farmaco":"Paroxetina","antes":"7 dias","depois":"14 dias","f":["modelo"]},
+    {"farmaco":"Sertralina","antes":"7 dias","depois":"14 dias","f":["modelo"]},
+    {"farmaco":"Tianeptina","antes":"24 horas","depois":"14 dias","f":["tianeptina"]},
+    {"farmaco":"Trazodona","antes":"7 dias","depois":"14 dias","f":["triticum"]},
+    {"farmaco":"Venlafaxina","antes":"7 dias","depois":"14 dias","f":["modelo"]},
+    {"farmaco":"Vortioxetina","antes":"3 semanas","depois":"14 dias","f":["brintellix","maudsley"]}
+   ],
+   "fim": "Neste quadro, se as fontes discordarem, conta o prazo mais longo."
+  }
  }
 }
