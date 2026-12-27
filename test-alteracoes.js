@@ -162,6 +162,191 @@ secao('10. Doses: todas as apresentações do DCI');
   }
   t(`400 substâncias oferecem todas as doses (falhas: ${falhas})`, falhas === 0 && verificadas === 400);
 }
+{
+  // empate no genérico e no preço: pela boca primeiro, e nunca a ordem da lista do Infarmed
+  const ap = (nome, forma, preco = null) => [nome, forma, '50 mg', '10 unidade(s)', preco, preco, preco];
+  const ordens = (l) => [l, [...l].reverse(), ...l.map((_, i) => [...l.slice(i), ...l.slice(0, i)])];
+  const escolhida = (l, marca = null) => { const e = { dci: 'Inventado', apres: l }; return e.apres[win.doseOptionsFor(e, marca)[0].i]; };
+  const sempre = (l, forma, marca) => ordens(l).every((x) => escolhida(x, marca)[1] === forma);
+  t('empate: o comprimido ganha ao supositório e ao sublingual, em qualquer ordem', sempre([ap('Alfa', 'Supositório'), ap('Beta', 'Comprimido sublingual'), ap('Zeta', 'Comprimido')], 'Comprimido'));
+  t('empate com preço igual: também', sempre([ap('Alfa', 'Supositório', 2), ap('Zeta', 'Comprimido', 2)], 'Comprimido'));
+  t('empate dentro da mesma marca: também', sempre([ap('Alfa', 'Supositório'), ap('Alfa Forte', 'Comprimido')], 'Comprimido', 'alfa'));
+  t('empate sem nada pela boca: gotas nasais antes do colírio, creme antes do creme vaginal', sempre([ap('Alfa', 'Colírio, solução'), ap('Zeta', 'Gotas nasais, solução')], 'Gotas nasais, solução') && sempre([ap('Alfa', 'Creme vaginal'), ap('Zeta', 'Creme')], 'Creme'));
+  t('a forma de engolir ganha ao supositório mais barato', sempre([ap('Zeta', 'Comprimido', 3), ap('Alfa', 'Supositório', 2)], 'Comprimido'));
+  t('a forma de engolir ganha ao supositório genérico e ao sublingual genérico', sempre([ap('Zeta', 'Comprimido', 1), ap('Inventado Generis', 'Supositório', 2)], 'Comprimido') && sempre([ap('Zeta', 'Liofilizado oral', 1), ap('Inventado Generis', 'Comprimido sublingual', 0)], 'Liofilizado oral'));
+  t('a forma de engolir ganha à injetável genérica sem preço', sempre([ap('Zeta', 'Solução oral', 6), ap('Inventado Basi', 'Solução injetável')], 'Solução oral'));
+  t('entre as outras vias continua a ganhar a genérica e depois a mais barata', sempre([ap('Zeta', 'Suspensão para pulverização nasal'), ap('Alfa', 'Solução pressurizada para inalação', 5)], 'Solução pressurizada para inalação')
+    && sempre([ap('Zeta', 'Solução cutânea', 6.28), ap('Alfa', 'Colírio, solução', 6)], 'Colírio, solução') && sempre([ap('Zeta', 'Colírio, solução', 10.97), ap('Alfa', 'Gotas auriculares, solução', 9.96)], 'Gotas auriculares, solução')
+    && sempre([ap('Zeta', 'Suspensão para pulverização nasal', 35), ap('Alfa', 'Suspensão injetável em seringa pré-cheia', 8)], 'Suspensão injetável em seringa pré-cheia') && sempre([ap('Zeta', 'Creme', 1), ap('Inventado Generis', 'Supositório', 2)], 'Supositório'));
+  t('entre as de engolir continua a ganhar a genérica e depois a mais barata', (() => { const l = [ap('Zeta', 'Comprimido', 1), ap('Inventado Generis', 'Cápsula', 3), ap('Inventado Alter', 'Comprimido', 2), ap('Alfa', 'Supositório', 0.5)]; return ordens(l).every((x) => escolhida(x)[0] === 'Inventado Alter'); })());
+  const mudam = [];
+  for (const [key, e] of G('MEDS_BY_KEY')) {
+    const ver = (apres, marca) => JSON.stringify(win.doseOptionsFor({ ...e, apres }, marca).map((x) => [x.dose, apres[x.i]]));
+    for (const marca of [null, ...win.brandGroupsFor(e).brands.map((b) => win.normalizePt(b.name))])
+      if (ver(e.apres, marca) !== ver([...e.apres].reverse(), marca)) mudam.push(key + (marca ? ' [' + marca + ']' : ''));
+  }
+  t(`a apresentação proposta não depende da ordem da base (mudam: ${mudam.length} ${mudam.slice(0, 3).join(', ')})`, !mudam.length);
+
+  // na mesma via, o alfabeto nunca escolhe entre formas diferentes nem entre marcas de insulina: vale a lista EMPATES
+  const deReal = (key, dose, ...l) => { const apres = l.map(([nome, forma]) => [nome, forma, dose, '5 unidade(s)', null, null, null]); return ordens(apres).map((x) => { const r = { key, dci: key, apres: x }; return x[win.doseOptionsFor(r, null)[0].i][0] + ', ' + x[win.doseOptionsFor(r, null)[0].i][1]; }).filter((x, i, a) => a.indexOf(x) === i).join(' ou '); };
+  const CASOS = [['insulina aspartico (soluvel)', '100 U/ml', ['NovoRapid Penfill', 'Solução injetável em cartucho'], ['Fiasp', 'Solução injetável em cartucho']], ['insulina glargina', '100 U/ml', ['Lantus', 'Solução injetável'], ['Abasaglar', 'Solução injetável em caneta pré-cheia']],
+    ['insulina humana (soluvel)', '100 U.I./ml', ['Humulin Regular', 'Solução injetável'], ['Actrapid Penfill', 'Solução injetável em cartucho']], ['galantamina', '8 mg', ['Galantamina Generis', 'Cápsula de libertação prolongada'], ['Galantamina Generis', 'Comprimido revestido por película']],
+    ['cetoconazol', '20 mg/g', ['Tedol', 'Creme'], ['Nizoral', 'Champô']], ['nicotina', '2 mg', ['Nicorette', 'Goma para mascar medicamentosa'], ['Niquitin Citrus', 'Comprimido para chupar']], ['nicotina', '4 mg', ['Nicorette', 'Goma para mascar medicamentosa'], ['Niquitin Menta', 'Comprimido para chupar']]];
+  for (const [key, dose, certa, outra] of CASOS) { const tem = deReal(key, dose, outra, certa); t(`empate: ${key} ${dose} fica com ${certa.join(', ')} ` + (tem === certa.join(', ') ? '' : tem), tem === certa.join(', ')); }
+  { // sem marca, nunca a ultrarrápida (Lyumjev); quem escolhe Lyumjev fica com ela
+    const l = [['Lyumjev', 'Solução injetável'], ['Lyumjev', 'Solução injetável em cartucho'], ['Lyumjev KwikPen', 'Solução injetável em caneta pré-cheia'], ['Humalog', 'Solução injetável'], ['Humalog', 'Solução injetável em cartucho'], ['Humalog KwikPen', 'Solução injetável em caneta pré-cheia']].map(([n, f]) => [n, f, '100 U/ml', '5 unidade(s)', null, null, null]);
+    const da = (marca) => [...new Set(ordens(l).map((x) => { const a = x[win.doseOptionsFor({ key: 'insulina lispro (soluvel)', dci: 'Insulina lispro (solúvel)', apres: x }, marca)[0].i]; return a[0] + ', ' + a[1]; }))].join(' ou ');
+    t('insulina lispro sem marca: Humalog, e não Lyumjev ' + da(null), da(null) === 'Humalog, Solução injetável em cartucho');
+    t('insulina lispro com a marca escolhida: fica essa marca ' + da('lyumjev'), da('lyumjev') === 'Lyumjev, Solução injetável em cartucho' && da('humalog') === 'Humalog, Solução injetável em cartucho');
+  }
+  t('cetirizina: o comprimido de engolir ganha ao de chupar', sempre([ap('Alfa', 'Comprimido para chupar'), ap('Zeta', 'Comprimido revestido por película')], 'Comprimido revestido por película'));
+
+  // um empate novo entre formas (ou entre marcas de injetáveis) tem de entrar na lista. À noite só avisa: não pára os preços
+  const aNoite = !!process.env.GITHUB_ACTIONS, novos = [], E = G('EMPATES'), INJ = win.eval("via('Solução injetável')");
+  for (const [key, e] of G('MEDS_BY_KEY')) {
+    const g = win.brandGroupsFor(e);
+    for (const [marca, l, gen] of [['', e.apres.map((_, i) => i), new Set(g.generic)], ...g.brands.map((b) => [' [' + b.name + ']', b.indices, new Set()])])
+      for (const dose of new Set(l.map((i) => e.apres[i][2]))) {
+        const a = win.empatadas(e, l.filter((i) => e.apres[i][2] === dose), gen).map((i) => e.apres[i]);
+        const decide = new Set(a.map((x) => x[1])).size > 1 || (win.eval('via')(a[0][1]) === INJ && new Set(a.map((x) => x[0])).size > 1);
+        if (decide && !a.some((x) => (E[key + ' | ' + dose] || []).includes(x[0] + ' | ' + x[1]))) novos.push(key + marca + ' ' + dose);
+      }
+  }
+  t('os empates entre formas ou marcas de injetáveis estão todos na lista EMPATES: ' + novos.slice(0, 5).join('; '), !novos.length || aNoite);
+  if (aNoite && novos.length) console.log('::warning::PEMPal: empates novos por escolher (lista EMPATES): ' + novos.join('; '));
+}
+
+// Os ensaios 10b e 10c trocam as apresentações de algumas substâncias. À noite, uma que tenha saído da base salta-se
+// com um aviso: não pára a atualização dos preços. De dia falha, para se escolher outra.
+const foraDaBase = (chaves) => {
+  const falta = chaves.filter((k) => !G('MEDS_BY_KEY').has(k)), aNoite = !!process.env.GITHUB_ACTIONS;
+  t('as substâncias destes ensaios estão na base: ' + falta.join(', '), !falta.length || aNoite);
+  if (aNoite && falta.length) console.log('::warning::PEMPal: ensaios saltados, a substância já não está na base: ' + falta.join(', '));
+  return falta;
+};
+secao('10b. Morfina e messalazina: a mesma dose em duas formas');
+if (!foraDaBase(['morfina', 'messalazina']).length) {
+  // apresentações escritas aqui, postas no lugar das da base e repostas no fim: não depende do que está à venda hoje
+  const M = G('MEDS_BY_KEY'), $ = (id) => doc.getElementById(id), alerta = win.alert; win.alert = () => {};
+  const X = { morfina: [['Dropizale', 'Gotas orais, solução', '10 mg/ml', '1 unidade(s) - 10 ml', 55.72, 55.72, 55.72], ['Morfina Basi', 'Solução injetável', '10 mg/ml', '10 unidade(s) - 1 ml', null, null, null], ['Morfina Basi', 'Solução injetável', '20 mg/ml', '10 unidade(s) - 10 ml', null, null, null],
+      ['Oramorph', 'Solução oral', '20 mg/ml', '1 unidade(s) - 20 ml', 9.97, 6.28, 6.28], ['MST', 'Comprimido de libertação prolongada', '10 mg', '30 unidade(s)', 6.68, 4.21, 4.21]],
+    messalazina: [['Azzavix', 'Supositório', '500 mg', '12 unidade(s)', 6.61, 2.05, 2.05], ['Pentasa', 'Comprimido de libertação prolongada', '500 mg', '20 unidade(s)', 9.9, 3.07, 3.07], ['Pentasa', 'Supositório', '1000 mg', '10 unidade(s)', 16.2, 5.02, 5.02],
+      ['Azzavix', 'Comprimido gastrorresistente', '1000 mg', '60 unidade(s)', 32.66, 10.12, 10.12], ['Pentasa', 'Suspensão retal', '1000 mg/100 ml', '7 unidade(s) - 100 ml', 22.58, 7, 7], ['Asacol', 'Comprimido gastrorresistente', '800 mg', '60 unidade(s)', 33.14, 10.27, 10.27]] };
+  const eram = Object.fromEntries(Object.keys(X).map((k) => [k, M.get(k).apres])), por = (f) => Object.keys(X).forEach((k) => { M.get(k).apres = f(X[k]); });
+  const texto = (o) => o.textContent || o.innerText || '', opcoes = (id) => [...$(id).options].filter((o) => o.value !== '');
+  const linhas = (key) => { win.populateDoseOptions(M.get(key), null); return opcoes('formDose').map(texto).sort().join('; '); };
+  const forma = (key, id) => { const o = $(id).selectedOptions[0]; return o && o.value !== '' ? M.get(key).apres[+o.value][1] : ''; };
+  const guia = (key, a) => { SET('medications', '[]'); G('medications').push({ id: 1, key, dci: M.get(key).dci, comp: M.get(key).comp, nome: a[0], forma: a[1], doseTxt: a[2], put: a[5], jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', freq: '', notes: '' }); };
+  for (const [qual, f] of [['', (l) => l], [' (outra ordem)', (l) => [...l].reverse()]]) {
+    por(f);
+    t('formulário: a morfina tem uma linha para cada forma' + qual + ' ' + linhas('morfina'), linhas('morfina') === ['10 mg', '10 mg/ml (gotas orais)', '10 mg/ml (injetável)', '20 mg/ml (injetável)', '20 mg/ml (solução oral)'].sort().join('; '));
+    t('formulário: a messalazina também, só onde há as duas' + qual + ' ' + linhas('messalazina'), linhas('messalazina') === ['500 mg (oral)', '500 mg (supositório)', '800 mg', '1000 mg (oral)', '1000 mg (supositório)', '1000 mg/100 ml'].sort().join('; '));
+    // cada apresentação, já na guia: ao editar aparece a forma dela e, ao guardar sem mexer, nada muda
+    for (const key of Object.keys(X)) for (const a of X[key]) {
+      guia(key, a); const antes = JSON.stringify(G('medications')); win.editMed(1); const f1 = forma(key, 'formDose'); win.saveNewMedication();
+      t(`editar ${a[0]}, ${a[2]} (${a[1]}): aparece a forma dela e nada muda ao guardar${qual}`, f1 === a[1] && JSON.stringify(G('medications')) === antes);
+    }
+    // escolhendo a outra linha, muda a forma, e a dose gravada continua a ser só a dose
+    guia('morfina', X.morfina[1]); win.editMed(1); { const o = opcoes('formDose').find((x) => /gotas orais/.test(texto(x))); if (o) { $('formDose').value = o.value; win.saveNewMedication(); } else win.hideAddForm(); }
+    t('escolher a outra linha muda a forma, e a dose da guia fica «10 mg/ml»' + qual, G('medications')[0].forma === 'Gotas orais, solução' && G('medications')[0].doseTxt === '10 mg/ml');
+    // guia antiga com um produto que já não está à venda, ou sem a forma: fica na via que tem
+    guia('morfina', ['Morfina Antiga', 'Solução injetável', '10 mg/ml', '', null, null]); win.editMed(1); t('guia antiga: a morfina injetável que já não está à venda abre na injetável' + qual, forma('morfina', 'formDose') === 'Solução injetável'); win.hideAddForm();
+    guia('morfina', ['Morfina Basi', undefined, '20 mg/ml', '', null, null]); win.editMed(1); t('guia antiga sem a forma: vale o nome do produto' + qual, forma('morfina', 'formDose') === 'Solução injetável'); win.hideAddForm();
+    // «Adicionar lista»
+    const le = (x) => { const p = win.buildPendingItem(x); return p.key + ' | ' + (p.apresIdx == null ? '-' : p.entry.apres[p.apresIdx][1] + ' ' + p.entry.apres[p.apresIdx][2]) + (p.suggested ? ' ?' : ''); };
+    for (const [x, certo] of [['Morfina 10 mg/ml em SOS', 'morfina | Gotas orais, solução 10 mg/ml ?'], ['Morfina 10 mg/ml injetável em SOS', 'morfina | Solução injetável 10 mg/ml'], ['Morfina, 20 mg/ml, Solução injetável, 1 em SOS', 'morfina | Solução injetável 20 mg/ml'],
+      ['Morfina 20 mg/ml solução oral 1 ao jantar', 'morfina | Solução oral 20 mg/ml'], ['Morfina 10 mg/ml ampolas SC em SOS', 'morfina | Solução injetável 10 mg/ml'], ['Morfina Basi 10 mg/ml em SOS', 'morfina | Solução injetável 10 mg/ml'], ['Morfina 10 mg ao jantar', 'morfina | Comprimido de libertação prolongada 10 mg'],
+      ['Morfina 10 mg injetável em SOS', 'morfina | - ?'], ['Messalazina 500 mg 1+1+1', 'messalazina | Comprimido de libertação prolongada 500 mg ?'], ['Messalazina 500 mg comprimidos 1+1+1', 'messalazina | Comprimido de libertação prolongada 500 mg'], ['Messalazina 1000 mg supositório ao deitar', 'messalazina | Supositório 1000 mg'],
+      ['Messalazina 1 g sup ao deitar', 'messalazina | Supositório 1000 mg ?'], ['Pentasa 1000 mg supositórios ao deitar', 'messalazina | Supositório 1000 mg'], ['Messalazina 1000 mg enema ao deitar', 'messalazina | - ?'], ['Messalazina 1000 mg/100 ml enema ao deitar', 'messalazina | Suspensão retal 1000 mg/100 ml'], ['Messalazina 800 mg 1+0+1', 'messalazina | Comprimido gastrorresistente 800 mg']])
+      t(`lista: «${x}» → ${certo}${qual} ` + (le(x) === certo ? '' : `(deu: ${le(x)})`), le(x) === certo);
+    // fotografia: o que a caixa diz conta; se não disser, fica a de engolir (e vem sempre «sugerido»)
+    const foto = (x) => win.scanTextForMeds(x).filter((p) => X[p.key]).map((p) => (p.apresIdx == null ? '-' : p.entry.apres[p.apresIdx][1]) + (p.suggested ? ' ?' : '')).join('; ');
+    for (const [x, certo] of [['Messalazina\n1000 mg\nSupositórios', 'Supositório ?'], ['Messalazina 1000 mg', 'Comprimido gastrorresistente ?'], ['Morfina\n10 mg/ml\nSolução injetável', 'Solução injetável ?'], ['Morfina 20 mg/ml Solução oral', 'Solução oral ?']])
+      t(`fotografia: «${x.replace(/\n/g, ' / ')}» → ${certo}${qual} ` + (foto(x) === certo ? '' : `(deu: ${foto(x)})`), foto(x) === certo);
+    // no cartão da revisão: as duas linhas, com a que foi lida escolhida, e a que o médico escolher é a que entra
+    SET('listPending', "[buildPendingItem('Messalazina 1000 mg supositório ao deitar'), buildPendingItem('Morfina 10 mg/ml ao deitar')]"); win.renderListReview();
+    t('revisão da lista: a forma lida vem escolhida' + qual, forma('messalazina', 'lpDose_0') === 'Supositório' && /1000 mg \(oral\)/.test($('lpDose_0').textContent) && /1000 mg \(supositório\)/.test($('lpDose_0').selectedOptions[0].textContent) && /sugerido/.test($('lpCard_1').textContent) && forma('morfina', 'lpDose_1') === 'Gotas orais, solução');
+    const inj = opcoes('lpDose_1').find((o) => /injetável/.test(o.textContent)); SET('medications', '[]'); if (inj) win.listSetDose(1, inj.value); win.confirmListAdd();
+    t('revisão da lista: entra na guia a forma escolhida, com a dose de sempre' + qual, !!inj && G('medications').map((m) => m.forma + ' ' + m.doseTxt).join('; ') === 'Supositório 1000 mg; Solução injetável 10 mg/ml');
+  }
+  // uma guia antiga, com a morfina injetável já gravada: abrir, analisar e copiar não a mudam
+  por((l) => l); guia('morfina', X.morfina[1]); const gravada = { id: 'g1', code: 'ABC234', nome: 'dor', savedAt: 1, notes: '', meds: JSON.parse(JSON.stringify(G('medications'))) };
+  const igual = () => { const m = G('medications')[0]; return ['key', 'nome', 'forma', 'doseTxt', 'put', 'peqAlmoco'].every((c) => m[c] === gravada.meds[0][c]); };
+  SET('medications', '[]'); win.loadGuideIntoTable(gravada); const abriu = igual(); const o = { dup: true, dose: true, inter: true, price: true, combo: true, stopp: true }; win.eval('pendingAnalysisOptions = ' + JSON.stringify(o)); win.runAnalysis(false, o); win.renderTable();
+  t('guia antiga: a morfina injetável não muda sozinha', abriu && igual() && /"forma":"Solução injetável","dose":"10 mg\/ml"/.test(win.listaParaAPem()));
+  t('na tabela da guia continua só a dose, sem a forma', !/injet/i.test($('medsTableBody').textContent));
+  // só nestas duas substâncias
+  { const e = { key: 'inventado', dci: 'Inventado', apres: X.morfina }; win.populateDoseOptions(e, null); t('nas outras substâncias há uma linha por dose, sem a forma', opcoes('formDose').length === 3 && !opcoes('formDose').some((x) => /\(/.test(texto(x)))); }
+  Object.keys(X).forEach((k) => { M.get(k).apres = eram[k]; }); SET('medications', '[]'); SET('listPending', '[]'); SET('guideCode', 'null'); SET('currentGuideListId', 'null'); win.renderTable(); win.showView('guideContentView'); win.alert = alerta;
+}
+
+secao('10c. «Adicionar lista»: a forma escrita, em qualquer substância');
+{
+  // as apresentações da base são trocadas por estas, no próprio sítio, e repostas no fim: não depende do que está à venda hoje
+  const ap = (nome, forma, dose, preco = null) => [nome, forma, dose, '20 unidade(s)', preco, preco, preco];
+  const X = { diclofenac: [ap('Voltaren', 'Supositório', '100 mg', 3.38), ap('Voltaren Retard', 'Comprimido de libertação prolongada', '100 mg', 4.88), ap('Fenil-V', 'Supositório', '100 mg', 1.83), ap('Diclofenac Generis', 'Cápsula de libertação prolongada', '100 mg', 1.5), ap('Voltaren', 'Comprimido gastrorresistente', '50 mg', 1), ap('Voltaren', 'Solução injetável', '75 mg/3 ml', 2)],
+    piroxicam: [ap('Flexar', 'Supositório', '20 mg', 3.35), ap('Flexar', 'Cápsula', '20 mg', 3.38)], 'paracetamol + codeina': [ap('Dol-U-Ron Forte', 'Supositório', '1000 mg + 60 mg', 2.62), ap('Dol-u-ron Forte', 'Comprimido', '1000 mg + 60 mg', 3.18)],
+    paracetamol: [ap('Supofen', 'Supositório', '500 mg'), ap('Supofen', 'Comprimido', '500 mg'), ap('Supofen', 'Supositório', '250 mg'), ap('Paracetamol Generis', 'Comprimido', '1000 mg', 1), ap('Paracetamol Azevedos', 'Solução para perfusão', '10 mg/ml')],
+    desmopressina: [ap('Minirin', 'Liofilizado oral', '0.06 mg', 1.09), ap('Desmopressina Sandoz', 'Comprimido sublingual', '0.06 mg', 0)], ibuprofeno: [ap('Nurofen Musc', 'Emplastro medicamentoso', '200 mg'), ap('Nurofen Xpress', 'Cápsula mole', '200 mg'), ap('Brufen', 'Comprimido revestido por película', '600 mg', 2), ap('Brufen', 'Cápsula mole', '400 mg', 2), ap('Brufen', 'Comprimido revestido por película', '400 mg', 2)],
+    iodopovidona: [ap('Betadine', 'Solução cutânea', '100 mg/ml'), ap('Betadine', 'Solução para gargarejar', '100 mg/ml'), ap('Betadine', 'Solução vaginal', '100 mg/ml')], cetirizina: [ap('Zyrtec', 'Comprimido revestido por película', '10 mg'), ap('Cetix', 'Comprimido para chupar', '10 mg')],
+    hidrocortisona: [ap('Proctorrane', 'Pomada retal', '10 mg/g', 1), ap('Pandermil', 'Creme', '10 mg/g', 2), ap('Pandermil', 'Pomada', '10 mg/g', 2)],
+    'metamizol sodico': [ap('Metamizol Basi', 'Solução injetável', '500 mg/ml'), ap('Dolocalma', 'Gotas orais, solução', '500 mg/ml')], colecalciferol: [ap('Deltius', 'Solução oral', '25000 U.I./2.5 ml', 5), ap('Deltius', 'Cápsula', '25000 U.I.', 5)],
+    latanoprost: [ap('Xalatan', 'Colírio, solução', '0.05 mg/ml', 5)], betametasona: [ap('Diprosone', 'Creme', '0.5 mg/g', 2), ap('Diprosone', 'Pomada', '0.5 mg/g', 2)], bisacodilo: [ap('Dulcolax', 'Supositório', '10 mg'), ap('Dulcolax', 'Comprimido revestido', '5 mg')],
+    furosemida: [ap('Lasix', 'Comprimido', '40 mg', 1), ap('Lasix', 'Solução injetável', '20 mg/2 ml')], pantoprazol: [ap('Pantoprazol Generis', 'Comprimido gastrorresistente', '40 mg', 2), ap('Pantoc', 'Comprimido gastrorresistente', '40 mg', 3), ap('Pantoc IV', 'Pó para solução injetável', '40 mg')], fluconazol: [ap('Fluconazol Generis', 'Cápsula', '150 mg', 2)],
+    venlafaxina: [ap('Venlafaxina Generis', 'Comprimido', '37.5 mg', 1), ap('Venlafaxina Krka', 'Comprimido de libertação prolongada', '37.5 mg', 2), ap('Efexor XR', 'Cápsula de libertação prolongada', '37.5 mg', 1), ap('Efexor XR', 'Cápsula de libertação prolongada', '75 mg', 1), ap('Venlafaxina toLife', 'Comprimido revestido por película', '75 mg', 3)],
+    fentanilo: [ap('Abstral', 'Comprimido sublingual', '100 µg', 5), ap('Fentanilo Mylan', 'Adesivo transdérmico', '100 µg/h', 5), ap('PecFent', 'Solução para pulverização nasal', '100 µg/dose', 9), ap('Abstral', 'Comprimido sublingual', '200 µg', 5)], buprenorfina: [ap('Buprenorfina Generis', 'Comprimido sublingual', '8 mg', 5), ap('Transtec', 'Adesivo transdérmico', '35 µg/h', 5)],
+    rivastigmina: [ap('Exelon', 'Adesivo transdérmico', '9.5 mg/24 h', 5), ap('Exelon', 'Cápsula', '3 mg', 5)], budesonida: [ap('Pulmicort', 'Pó para inalação', '200 µg/dose', 5), ap('Entocort', 'Cápsula de libertação prolongada', '3 mg', 5)] };
+  // «certo» começa pela substância: sem ela na base, esse ensaio não corre
+  const falta = foraDaBase(Object.keys(X)); falta.forEach((k) => { delete X[k]; }); const corre = ([, certo]) => !falta.some((k) => certo.includes(k + ' | '));
+  const M = G('MEDS_BY_KEY'), eram = {}; for (const k of Object.keys(X)) { const l = M.get(k).apres; eram[k] = l.splice(0, l.length); } SET('LIST_NAME_INDEX', 'null');
+  const por = (f) => Object.keys(X).forEach((k) => { const l = M.get(k).apres; l.splice(0, l.length, ...f(X[k])); });
+  const ver = (p) => p.key + ' | ' + (p.apresIdx == null ? '-' : p.entry.apres[p.apresIdx].slice(0, 2).join(', ')) + (p.suggested ? ' ?' : '');
+  const LISTAS = [
+    ['Voltaren 100 mg supositório ao deitar', 'diclofenac | Voltaren, Supositório'], ['Flexar 20 mg supositório ao deitar', 'piroxicam | Flexar, Supositório'], ['Paracetamol + codeína 1000 mg + 60 mg supositório ao deitar', 'paracetamol + codeina | Dol-U-Ron Forte, Supositório'],
+    ['Supofen 500 mg supositório ao deitar', 'paracetamol | Supofen, Supositório'], ['Desmopressina 0,06 mg sublingual ao deitar', 'desmopressina | Desmopressina Sandoz, Comprimido sublingual'], ['Nurofen Musc 200 mg emplastro ao deitar', 'ibuprofeno | Nurofen Musc, Emplastro medicamentoso'],
+    // sem marca, no plural e abreviada
+    ['Diclofenac 100 mg supositório ao deitar', 'diclofenac | Fenil-V, Supositório'], ['Voltaren 100 mg supositórios ao deitar', 'diclofenac | Voltaren, Supositório'], ['Voltaren 100 mg supos. ao deitar', 'diclofenac | Voltaren, Supositório'], ['Voltaren 100 mg supp ao deitar', 'diclofenac | Voltaren, Supositório'],
+    // só «sup», «IM», «IV» ou «SC» a mudar a forma: é para confirmar
+    ['Voltaren 100 mg sup ao deitar', 'diclofenac | Voltaren, Supositório ?'], ['Voltaren 100 mg 1 sup. ao deitar', 'diclofenac | Voltaren, Supositório ?'],
+    ['Desmopressina 0,06 mg SL ao deitar', 'desmopressina | Desmopressina Sandoz, Comprimido sublingual'], ['Metamizol sódico 500 mg/ml amp. em SOS', 'metamizol sodico | Metamizol Basi, Solução injetável'], ['Metamizol sódico 500 mg/ml 1 ampola em SOS', 'metamizol sodico | Metamizol Basi, Solução injetável'], ['Metamizol sódico 500 mg/ml IM em SOS', 'metamizol sodico | Metamizol Basi, Solução injetável ?'], ['Metamizol sódico 500 mg/ml amp. IM em SOS', 'metamizol sodico | Metamizol Basi, Solução injetável'], ['Pantoprazol 40 mg injetável', 'pantoprazol | Pantoc IV, Pó para solução injetável'], ['Pantoprazol 40 mg IV', 'pantoprazol | Pantoc IV, Pó para solução injetável ?'], ['Pantoc IV 40 mg', 'pantoprazol | Pantoc IV, Pó para solução injetável'],
+    // o nome do produto diz a forma
+    ['Nurofen Musc 200 mg ao deitar', 'ibuprofeno | Nurofen Musc, Emplastro medicamentoso'], ['Voltaren Retard 100 mg ao deitar', 'diclofenac | Voltaren Retard, Comprimido de libertação prolongada'], ['Desmopressina Sandoz 0,06 mg ao deitar', 'desmopressina | Desmopressina Sandoz, Comprimido sublingual'],
+    // a forma escrita não existe nessa dose, ou há duas que não se entendem: fica por escolher ou «sugerido»
+    ['Voltaren 50 mg supositório ao deitar', 'diclofenac | - ?'], ['Brufen 600 mg supositório ao deitar', 'ibuprofeno | - ?'], ['Supofen 250 mg comprimidos ao deitar', 'paracetamol | - ?'], ['Paracetamol 1000 mg injetável em SOS', 'paracetamol | - ?'], ['Brufen 600 mg SL ao deitar', 'ibuprofeno | - ?'], ['Voltaren 100 mg comprimidos e supositórios', 'diclofenac | - ?'], ['Brufen 600 mg gel ao deitar', 'ibuprofeno | Brufen, Comprimido revestido por película ?'],
+    // sem forma escrita: a de engolir, sem mais nada
+    ['Voltaren 100 mg ao deitar', 'diclofenac | Voltaren Retard, Comprimido de libertação prolongada ?'], ['Diclofenac 100 mg ao deitar', 'diclofenac | Diclofenac Generis, Cápsula de libertação prolongada ?'], ['Diclofenac 50 mg ao deitar', 'diclofenac | Voltaren, Comprimido gastrorresistente'], ['Flexar 20 mg ao deitar', 'piroxicam | Flexar, Cápsula'], ['Supofen 500 mg ao deitar', 'paracetamol | Supofen, Comprimido'], ['Desmopressina 0,06 mg ao deitar', 'desmopressina | Minirin, Liofilizado oral'],
+    // palavras das tomas, do nome ou do motivo que não são a forma
+    ['Supofen 250 mg 1 comprimido ao deitar', 'paracetamol | Supofen, Supositório'], ['Dulcolax 10 mg 1 comprimido ao deitar', 'bisacodilo | Dulcolax, Supositório'], ['Flexar 20 mg 1 comprimido ao deitar', 'piroxicam | Flexar, Cápsula'], ['Xalatan 0,05 mg/ml 1 gota ao deitar', 'latanoprost | Xalatan, Colírio, solução'], ['Xalatan 0,05 mg/ml gotas ao deitar', 'latanoprost | Xalatan, Colírio, solução'],
+    ['Deltius 25000 UI/2,5 ml 1 ampola ao almoço', 'colecalciferol | Deltius, Solução oral'], ['Furosemida 40 mg em jejum (NYHA IV)', 'furosemida | Lasix, Comprimido'], ['Pantoprazol 40 mg em jejum (esofagite grau IV)', 'pantoprazol | Pantoprazol Generis, Comprimido gastrorresistente'], ['Fluconazol 150 mg ao jantar (candidíase vaginal)', 'fluconazol | Fluconazol Generis, Cápsula'], ['Fluconazol 150 mg cp ao jantar', 'fluconazol | Fluconazol Generis, Cápsula'],
+    // a mesma via, outra forma
+    ['Diprosone 0,5 mg/g pomada ao deitar', 'betametasona | Diprosone, Pomada'], ['Diprosone 0,5 mg/g creme ao deitar', 'betametasona | Diprosone, Creme'], ['Diprosone 0,5 mg/g ao deitar', 'betametasona | Diprosone, Creme'],
+    ['Brufen 400 mg comprimidos ao deitar', 'ibuprofeno | Brufen, Comprimido revestido por película'], ['Brufen 400 mg 1 comprimido ao deitar', 'ibuprofeno | Brufen, Cápsula mole'], ['Desmopressina 0,06 mg comprimidos ao deitar', 'desmopressina | Minirin, Liofilizado oral'], ['Betadine 100 mg/ml gargarejar ao deitar', 'iodopovidona | Betadine, Solução para gargarejar'],
+    ['Betadine 100 mg/ml solução vaginal ao deitar', 'iodopovidona | Betadine, Solução vaginal'], ['Cetirizina 10 mg comprimidos para chupar ao deitar', 'cetirizina | Cetix, Comprimido para chupar'], ['Cetirizina 10 mg comprimidos ao deitar', 'cetirizina | Zyrtec, Comprimido revestido por película'],
+    ['Hidrocortisona 10 mg/g pomada ao deitar', 'hidrocortisona | Pandermil, Pomada'], ['Hidrocortisona 10 mg/g pomada retal ao deitar', 'hidrocortisona | Proctorrane, Pomada retal'],
+    // a libertação prolongada não passa a normal, e a forma escrita por inteiro é essa
+    ['Venlafaxina XR 37,5 mg comprimidos ao jantar', 'venlafaxina | Venlafaxina Krka, Comprimido de libertação prolongada'], ['Venlafaxina 37,5 mg comprimido de libertação prolongada ao jantar', 'venlafaxina | Venlafaxina Krka, Comprimido de libertação prolongada'],
+    ['Venlafaxina 37,5 mg comprimidos ao jantar', 'venlafaxina | Venlafaxina Generis, Comprimido'], ['Venlafaxina XR 75 mg comprimidos ao jantar', 'venlafaxina | Efexor XR, Cápsula de libertação prolongada'], ['Venlafaxina 75 mg comprimido revestido por película ao jantar', 'venlafaxina | Venlafaxina toLife, Comprimido revestido por película'],
+    // adesivo, penso, inalador e nasal: se não houver nessa dose, fica por escolher
+    ['Fentanilo 100 mcg adesivo de 3 em 3 dias', 'fentanilo | - ?'], ['Fentanilo 100 mcg nasal em SOS', 'fentanilo | - ?'], ['Buprenorfina 8 mg adesivo ao deitar', 'buprenorfina | - ?'], ['Brufen 600 mg emplastro ao deitar', 'ibuprofeno | - ?'], ['Brufen 600 mg inalador ao deitar', 'ibuprofeno | - ?'], ['Brufen 600 mg nebulização ao deitar', 'ibuprofeno | - ?'],
+    ['Fentanilo 100 mcg/h adesivo', 'fentanilo | Fentanilo Mylan, Adesivo transdérmico'], ['Fentanilo 100 mcg/h', 'fentanilo | Fentanilo Mylan, Adesivo transdérmico'], ['Rivastigmina 9,5 mg/24 h adesivo', 'rivastigmina | Exelon, Adesivo transdérmico'], ['Budesonida 200 mcg/dose inalador', 'budesonida | Pulmicort, Pó para inalação'], ['Budesonida 200 mcg/dose 2 inalações ao deitar', 'budesonida | Pulmicort, Pó para inalação'],
+    // 100 µg é o sublingual, 100 µg/h é o adesivo: sem marca nem forma, fica por escolher
+    ['Fentanilo 100 em SOS', 'fentanilo | - ?'], ['Fentanilo 100 mcg em SOS', 'fentanilo | - ?'], ['Abstral 100 mcg em SOS', 'fentanilo | Abstral, Comprimido sublingual'], ['Fentanilo 100 mcg sublingual em SOS', 'fentanilo | Abstral, Comprimido sublingual'], ['Fentanilo 200 mcg em SOS', 'fentanilo | Abstral, Comprimido sublingual'],
+    // o motivo, ou a forma que não é
+    ...['NYHA III-IV', 'NYHA III/IV', 'DRC IV', 'Killip IV', 'EAM/IM', 'IM em 2019', 'teve IM'].map((m) => ['Pantoprazol 40 mg em jejum (' + m + ')', 'pantoprazol | Pantoprazol Generis, Comprimido gastrorresistente']),
+    ...['quadrante sup.', 'infeção resp. sup.', 'prolapso retal', 'tenesmo retal', 'sangramento retal', 'sem supositórios'].map((m) => ['Supofen 500 mg ao deitar (' + m + ')', 'paracetamol | Supofen, Comprimido']) ];
+  const FOTOS = [['Fentanilo 100 mcg', 'fentanilo | - ?'], ['Fentanilo\n100 mcg\nComprimido sublingual', 'fentanilo | Abstral, Comprimido sublingual ?'], ['Fentanilo Mylan\n100 mcg/h\nAdesivo transdérmico', 'fentanilo | Fentanilo Mylan, Adesivo transdérmico ?'], ['Voltaren\n100 mg\nSupositórios', 'diclofenac | Voltaren, Supositório ?'], ['Voltaren 100 mg', 'diclofenac | Voltaren Retard, Comprimido de libertação prolongada ?'], ['Supofen 500 mg\nComprimidos', 'paracetamol | Supofen, Comprimido ?'],
+    // uma lista fotografada: a forma de uma linha não passa para a outra
+    ['Supofen 500 mg\nVoltaren 100 mg supositório\nFluconazol 150 mg', 'paracetamol | Supofen, Comprimido ?; diclofenac | Voltaren, Supositório ?; fluconazol | Fluconazol Generis, Cápsula ?']];
+  for (const [qual, f] of [['', (l) => l], [' (outra ordem)', (l) => [...l].reverse()]]) {
+    por(f);
+    for (const [x, certo] of LISTAS.filter(corre)) { const deu = win.buildPendingItems(x).map(ver).join('; '); t(`lista: «${x}» → ${certo}${qual} ` + (deu === certo ? '' : `(deu: ${deu})`), deu === certo); }
+    for (const [x, certo] of FOTOS.filter(corre)) { const deu = win.scanTextForMeds(x).map(ver).sort().join('; '), c = certo.split('; ').sort().join('; '); t(`fotografia: «${x.replace(/\n/g, ' / ')}» → ${certo}${qual} ` + (deu === c ? '' : `(deu: ${deu})`), deu === c); }
+    const linhas = (k) => { win.populateDoseOptions(M.get(k), null); return [...doc.getElementById('formDose').options].filter((o) => o.value !== '').map((o) => o.textContent).join('; '); };
+    if (X.diclofenac) t('no formulário, o diclofenac 100 mg tem uma linha para cada forma' + qual + ' ' + linhas('diclofenac'), linhas('diclofenac') === '50 mg; 75 mg/3 ml; 100 mg (oral); 100 mg (supositório)');
+    if (X.piroxicam) t('no formulário, o piroxicam tem uma só linha' + qual, linhas('piroxicam') === '20 mg');
+  }
+  for (const k of Object.keys(X)) { const l = M.get(k).apres; l.splice(0, l.length, ...eram[k]); } SET('LIST_NAME_INDEX', 'null'); win.closeListModal();
+}
 
 secao('11. Contador de caracteres');
 {
@@ -1713,7 +1898,7 @@ secao('19c-7. Trocas: nunca entre vias diferentes');
   // a via de cada forma, escrita aqui à parte para conferir a do programa
   const VIA = (f) => /implante/i.test(f) ? 'implante' : /intrauterino/i.test(f) ? 'útero' : /retal|supositório/i.test(f) ? 'reto' : /vaginal|óvulo/i.test(f) ? 'vagina' : /colírio|oftálmic/i.test(f) ? 'olhos'
     : /auricular/i.test(f) ? 'ouvidos' : /nasal|nasais/i.test(f) ? 'nariz' : /inalação/i.test(f) ? 'inalada' : /injetável|perfusão/i.test(f) ? 'injetada' : /sublingual|película bucal/i.test(f) ? 'sublingual'
-    : /bucal|dental|dentífrica|gargarejar|lavagem da boca|pastilha|goma/i.test(f) ? 'boca' : /intestinal/i.test(f) ? 'intestino' : /transdérmic/i.test(f) ? 'adesivo'
+    : /bucal|dental|dentífrica|gargarejar|lavagem da boca|pastilha|goma|chupar/i.test(f) ? 'boca' : /intestinal/i.test(f) ? 'intestino' : /transdérmic/i.test(f) ? 'adesivo'
     : /comprimido|cápsula|orais|oral|xarope|granulado/i.test(f) ? 'engolida' : /creme|pomada|gel|cutâne|champô|espuma|verniz|emplastro|penso/i.test(f) ? 'pele' : '?';
   const linha = (id, key, a, resto) => Object.assign({ id, key, dci: M.get(key).dci, comp: M.get(key).comp, nome: a[0], forma: a[1], doseTxt: a[2], put: a[5], jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '1', deitar: '', sos: '', freq: '', notes: '' }, resto);
   const ap = (key, dose, v) => escolher(key, dose, 'qualquer', a => VIA(a[1]) === v);
@@ -1865,13 +2050,13 @@ secao('19d-4. Estatinas com ezetimiba: os degraus');
     const n = JSON.parse(win.listaParaAPem().split('\n')[1]).medicamentos[0].notas.length; SET('medications', '[]'); return n === 1000; })());
 }
 
-secao('22b. Tabelas de consulta: opioides, antidepressivos e benzodiazepinas');
+secao('22b. Tabelas de consulta: opioides e antidepressivos');
 {
   const T = G('FC_TABELAS'), $ = (id) => doc.getElementById(id), limpo = (x) => x.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
-  const VISTAS = { fcOpiView: 'opioides', fcAntView: 'antidepressivos', fcBzdView: 'benzodiazepinas' };
+  const VISTAS = { fcOpiView: 'opioides', fcAntView: 'antidepressivos' };
   Object.keys(VISTAS).forEach((v) => win.showView(v));
-  t('estão as três no menu «Ferramentas»', ['Rotação de opioides', 'Troca de antidepressivos', 'Equivalência entre benzodiazepinas'].every((n) => [...doc.querySelectorAll('#toolsMenu a')].some((a) => a.textContent.trim() === n)));
-  t('abre uma de cada vez', (win.showView('fcAntView'), !$('fcAntView').classList.contains('hidden') && ['fcOpiView', 'fcBzdView', 'guideContentView', 'fcEstView'].every((x) => $(x).classList.contains('hidden'))));
+  t('estão as duas no menu «Ferramentas»', ['Rotação de opioides', 'Troca de antidepressivos'].every((n) => [...doc.querySelectorAll('#toolsMenu a')].some((a) => a.textContent.trim() === n)));
+  t('abre uma de cada vez', (win.showView('fcAntView'), !$('fcAntView').classList.contains('hidden') && ['fcOpiView', 'guideContentView', 'fcEstView'].every((x) => $(x).classList.contains('hidden'))));
   const linhas = (v) => [...$(v).querySelectorAll('tbody tr')].map((tr) => [...tr.cells].map((td) => { const c = td.cloneNode(true); c.querySelectorAll('.fc-ref, .fc-cons-nota').forEach((e) => e.remove()); return limpo(c.textContent); }));
   const refs = (v) => [...$(v).querySelectorAll('tbody tr')].map((tr) => [...tr.querySelectorAll('.fc-ref')].map((a) => a.textContent).join(' + '));
   const conferir = (nome, tem, certo) => { const a = tem.map((l) => l.join(' | ')), b = certo.map((l) => l.join(' | ')), maus = b.filter((x, i) => x !== a[i]).concat(a.slice(b.length)); t(`${nome} (${b.length} linhas) ` + maus.slice(0, 2).join(' /// '), !maus.length && a.length === b.length); };
@@ -1883,15 +2068,11 @@ secao('22b. Tabelas de consulta: opioides, antidepressivos e benzodiazepinas');
     ['Fluvoxamina', P, P, 'dia seguinte', d14], ['Imipramina', P, P, P, P], ['Mianserina', d14, d14, d14, d14], ['Mirtazapina', d14, d14, d14, d14], ['Nortriptilina', P, P, '1 dia', d14], ['Paroxetina', d7, d7, '24 horas', d14],
     ['Sertralina', d7, d7, ME, d14], ['Tianeptina', '24 horas', '24 horas', d14, d14], ['Trazodona', d7, d7, d14, d14], ['Venlafaxina', d7, d7, ME, d14], ['Vortioxetina', d14, 'contraindicada, sem número', 'contraindicada, sem número', d14]];
   conferir('antidepressivos: os quatro intervalos', linhas('fcAntView').map((l) => l.slice(0, 5)), ANT);
-  const BZD = [['Alprazolam', '0,5 mg', 'Ashton 2007'], ['Bromazepam', '5 a 6 mg', 'Ashton 2007'], ['Brotizolam', '0,25 a 0,5 mg', 'CBIP 2002'], ['Cetazolam', '15 a 30 mg', 'Ashton 2007'], ['Clobazam', '20 mg', 'Escócia 2024'],
-    ['Clonazepam', '0,5 mg 2 mg ⚠ As fontes discordam: diferença de 4 vezes.', 'Escócia 2024 + CBIP 2002'], ['Clorazepato', '15 mg', 'Ashton 2007'], ['Cloxazolam', '1 a 2 mg', 'CBIP 2002'], ['Estazolam', '1 a 2 mg', 'Ashton 2007'], ['Flurazepam', '15 a 30 mg', 'Ashton 2007'],
-    ['Loflazepato de etilo', '1 a 3 mg', 'CBIP 2002'], ['Loprazolam', '1 a 2 mg', 'Escócia 2024'], ['Lorazepam', '1 mg 2 a 8 mg ⚠ As fontes discordam: diferença de 2 a 8 vezes.', 'Escócia 2024 + CBIP 2002'], ['Mexazolam', 'sem número', ''], ['Midazolam oral', '7,5 a 15 mg', 'CBIP 2002'],
-    ['Oxazepam', '20 mg', 'Escócia 2024'], ['Temazepam', '20 mg', 'Escócia 2024'], ['Triazolam', '0,5 mg', 'Ashton 2007'], ['Zolpidem', '20 mg', 'Escócia 2024']];
-  const lb = [...$('fcBzdView').querySelectorAll('tbody tr')].map((tr, i) => { const c = tr.cells[1].cloneNode(true); c.querySelectorAll('.fc-ref, .fc-cons-nota').forEach((e) => e.remove()); return [tr.cells[0].textContent, [...c.firstElementChild.children].map((e) => limpo(e.textContent)).join(' '), refs('fcBzdView')[i]]; });
-  conferir('benzodiazepinas: cada valor e a sua fonte', lb, BZD);
-  t('benzodiazepinas: 7 da Escócia, 7 da Ashton, 4 só da CBIP e as 2 que contradizem, realçadas', [['Escócia', 7], ['Ashton', 7], ['CBIP', 6]].every(([f, n]) => BZD.filter((l) => l[2].includes(f)).length === n)
-    && [...$('fcBzdView').querySelectorAll('tr.fc-discorda')].map((tr) => tr.cells[0].textContent).join() === 'Clonazepam,Lorazepam');
-  t('benzodiazepinas: por ordem alfabética', lb.map((l) => l[0]).every((n, i, a) => !i || a[i - 1].localeCompare(n, 'pt') < 0) && ANT.every((l, i, a) => !i || a[i - 1][0].localeCompare(l[0], 'pt') < 0));
+  t('antidepressivos: por ordem alfabética', ANT.every((l, i, a) => !i || a[i - 1][0].localeCompare(l[0], 'pt') < 0));
+  // a tabela das benzodiazepinas foi retirada; a classe e os critérios STOPP da análise da guia ficam
+  t('a equivalência entre benzodiazepinas saiu toda: menu, página, dados, fontes e perguntas', !$('fcBzdView') && Object.keys(T).join() === 'atualizado,fontes,opioides,antidepressivos'
+    && !/equival[^.]{0,20}benzodiazepinas|benzo\.org\.uk|cbip\.be|10 mg de diazepam/i.test(html));
+  t('cada fonte guardada é usada por uma das tabelas', Object.keys(T.fontes).every((k) => JSON.stringify([T.opioides, T.antidepressivos]).includes('"' + k + '"')));
   const O = linhas('fcOpiView');
   conferir('opioides: para morfina oral', O.slice(0, 8).map((l) => l.slice(0, 2)), [['Codeína oral', '0,1'], ['Tramadol oral', '0,1'], ['Tapentadol', '0,3 a 0,4'], ['Oxicodona', '1,5'], ['Hidromorfona oral', '5'], ['Morfina injetável', '2'],
     ['Buprenorfina, adesivo', 'Não se multiplica: 35 µg/h são cerca de 60 mg de morfina por dia; 52,5 µg/h, cerca de 95 mg; 70 µg/h, cerca de 125 mg.'], ['Fentanilo, adesivo', 'sem número']]);
@@ -1910,9 +2091,7 @@ secao('22b. Tabelas de consulta: opioides, antidepressivos e benzodiazepinas');
       'O RCM fez esta tabela com outros fatores. Para chegar ao adesivo de fentanilo, multiplicar a hidromorfona por 4, e não por 5: com 5, o adesivo pode sair forte de mais. Com o tramadol e a codeína é ao contrário: os fatores daqui dão, por vezes, um adesivo mais fraco. Por exemplo, 400 mg de tramadol são 100 mg de morfina no RCM e 40 mg aqui.',
       'Ao trocar de opioide, ou na dúvida, usar sempre a coluna da rotação.', 'Insuficiência renal ou hepática grave: não usar tapentadol nem tramadol retard.',
       'De oral para injetável, não dividir por 2: por via endovenosa, a SPMI divide por 3.', 'Com naloxona, contar só a oxicodona.', 'Depois de tirar o adesivo, esperar 24 h e começar com uma dose mais baixa.'],
-    fcAntView: ['Se dois RCM discordarem, conta o prazo mais longo.', '«Há intervalo; ver o RCM»: o prazo existe, mas ainda não foi lido no RCM português. Não quer dizer que se possa trocar logo.', 'Selegilina (Parkinson): é um IMAO irreversível. Ver o RCM da selegilina e o do antidepressivo.'],
-    fcBzdView: ['Atenção ao sentido. Ao passar para diazepam, o número mais baixo da tabela dá mais diazepam. Ao passar de diazepam para lorazepam ou clonazepam, o número mais alto dá mais lorazepam ou clonazepam.',
-      'Idoso ou frágil: o diazepam dura muito e pode sedar no dia seguinte.', 'Noutros fármacos, como o oxazepam, a CBIP aceita também doses mais altas para os mesmos 10 mg.'] };
+    fcAntView: ['Se dois RCM discordarem, conta o prazo mais longo.', '«Há intervalo; ver o RCM»: o prazo existe, mas ainda não foi lido no RCM português. Não quer dizer que se possa trocar logo.', 'Selegilina (Parkinson): é um IMAO irreversível. Ver o RCM da selegilina e o do antidepressivo.'] };
   for (const v of Object.keys(TEXTOS)) { const falta = TEXTOS[v].filter((x) => txt[v].split(x).length !== 2); t(`${VISTAS[v]}: as frases de cuidado estão lá, uma vez cada ` + falta.map((x) => x.slice(0, 40)).join(' /// '), !falta.length); }
   t('opioides: a redução lê-se antes da primeira tabela', txt.fcOpiView.indexOf('O resultado da conta não é a dose a dar') < txt.fcOpiView.indexOf('De outro opioide para morfina oral'));
   t('opioides: o aviso do adesivo de 12 está na linha dele', /Só para quem já toma opioides\./.test([...$('fcOpiView').querySelectorAll('tbody tr')][13].textContent));
@@ -1945,9 +2124,6 @@ secao('22b. Tabelas de consulta: opioides, antidepressivos e benzodiazepinas');
     const dias = (c) => c.replace(/^1 d\b/, '1 dia').replace(/(\d+) d\b/g, '$1 dias').replace(/24 h\b/, '24 horas').replace(/ \(.*\)$/, '').replace(/^a fonte não dá número$/, S).replace(/^não fala$/, A).replace(/^–$/, S).replace(/^«ver o RCM do IMAO reversível»$/, 'ver o RCM da moclobemida');
     const maus = ANT.filter(([n]) => !['Clomipramina', 'Imipramina'].includes(n)).filter((l) => { const n = l[0], r = md.find((x) => x.length === 7 && x[0].replace(/ \(.*/, '') === l[0]); return !r || !l.slice(1).every((v, i) => v.replace(/^(contraindicado|não juntar), (?=sem número$)/, n === 'Escitalopram' ? '$&' : '') === dias(r[i + 1]) || (v === P && / \(só ES\)$/.test(r[i + 1]))); });
     t('nota de confirmação: antidepressivos iguais, linha a linha ' + maus.map((m) => m[0]).join(', '), !maus.length);
-    const nums = (x) => (x.match(/\d+(,\d+)?/g) || []).join(), mausB = BZD.filter(([n, v, f]) => { const r = md.find((x) => x.length === 4 && x[0] === n.replace(' de etilo', '')); if (!r) return true; if (n === 'Mexazolam') return !/sem equivalência/.test(r[1]);
-      const [ash, sps, cbip] = r[1].split(' / '), esc = sps.replace(' (Escócia)', '') === '–' ? ash : sps.replace(' (Escócia)', ''); return nums(v.split('⚠')[0]) !== nums(f === 'CBIP 2002' ? cbip : f.includes('CBIP') ? esc + ' ' + cbip : f.includes('Ashton') ? ash : esc); });
-    t('nota de confirmação: benzodiazepinas iguais, linha a linha ' + mausB.map((m) => m[0]).join(', '), !mausB.length);
   }
   win.showView('guideContentView');
 }
@@ -2224,9 +2400,9 @@ secao('19e. Listas, separadores e nome da guia');
   t('nome da guia: avisa só quando parece um nome', avisou && $('guideNameAviso').classList.contains('hidden'));
   // as ferramentas num só menu, à vista no topo, no computador e no telemóvel
   const menuF = $('toolsMenu');
-  t('ferramentas: um só menu, no topo, com as seis', !!menuF && menuF.closest('header') && !$('toolsBtn').classList.contains('hidden')
-    && [...menuF.querySelectorAll('a')].map((a) => a.textContent).join() === 'Antibioterapia,Doses pediátricas,Estatinas,Rotação de opioides,Troca de antidepressivos,Equivalência entre benzodiazepinas');
-  t('ferramentas: já não estão no ☰ nem por cima da guia', !/fc(Atb|Ped|Est|Opi|Ant|Bzd)View/.test($('hamburgerMenu').innerHTML + $('guideContentView').innerHTML));
+  t('ferramentas: um só menu, no topo, com as cinco', !!menuF && menuF.closest('header') && !$('toolsBtn').classList.contains('hidden')
+    && [...menuF.querySelectorAll('a')].map((a) => a.textContent).join() === 'Antibioterapia,Doses pediátricas,Estatinas,Rotação de opioides,Troca de antidepressivos');
+  t('ferramentas: já não estão no ☰ nem por cima da guia', !/fc(Atb|Ped|Est|Opi|Ant)View/.test($('hamburgerMenu').innerHTML + $('guideContentView').innerHTML));
   if (menuF) {
     const fechado = (id) => $(id).classList.contains('hidden');
     $('hamburgerBtn').click(); $('toolsBtn').click();
