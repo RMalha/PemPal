@@ -109,6 +109,28 @@ t('script executou sem erro', typeof win.doseOptionsFor === 'function');
 const G = nome => win.eval(nome);
 const SET = (nome, valorJs) => win.eval(nome + ' = ' + valorJs);
 
+/* A apresentação que um ensaio põe na guia. O Infarmed muda a ordem das apresentações de um dia para o outro: nunca se
+   usa «a primeira», pede-se o que o ensaio quer. Se não existir, o ensaio pára e diz qual falta, em vez de usar outra.
+     dose:  o texto da dosagem, uma função que a reconhece ou, sem nada, qualquer uma;
+     forma: 'oral' (comprimido ou cápsula de engolir), 'qualquer' ou uma expressão, por exemplo /creme/i;
+     mais:  outra condição sobre a apresentação [nome, forma, dosagem, embalagem, PVP, preço utente, preço pensionista].
+   Entre as que servem: primeiro a libertação normal, depois as que têm preço, depois por ordem alfabética. */
+const ENGOLIR = (f) => /comprimido|cápsula/i.test(f) && !/vaginal|sublingual|bucal|chupar|inalação/i.test(f);
+const apresentacoes = (key, dose, forma = 'oral', mais = () => true) => {
+  const e = G('MEDS_BY_KEY').get(key);
+  const serve = (a) => (!dose || (typeof dose === 'function' ? dose(a[2]) : a[2] === dose))
+    && (forma === 'qualquer' || (forma === 'oral' ? ENGOLIR(a[1]) : forma.test(a[1]))) && mais(a);
+  const ordem = (a) => (/prolongada|modificada|gastrorresist/i.test(a[1]) ? 1 : 0) + (a[5] > 0 ? '0' : '1') + JSON.stringify(a);
+  return e ? e.apres.filter(serve).sort((a, b) => (ordem(a) < ordem(b) ? -1 : 1)) : [];
+};
+const escolher = (key, dose, forma = 'oral', mais) => {
+  const a = apresentacoes(key, dose, forma, mais)[0];
+  if (a) return a;
+  const e = G('MEDS_BY_KEY').get(key), ha = e ? [...new Set(e.apres.map((x) => `${x[2]} (${x[1]})`))] : [];
+  throw new Error(`Este ensaio precisa de ${key}${dose ? ', ' + (typeof dose === 'function' ? 'com a dose que ele pede' : dose) : ''}, forma ${forma === 'oral' ? 'comprimido ou cápsula' : forma}${mais ? ', com a condição ' + mais : ''}, e a base não tem. `
+    + (e ? `Tem: ${ha.slice(0, 12).join('; ')}${ha.length > 12 ? '…' : ''}.` : 'A substância não está na base.'));
+};
+
 secao('10. Doses: todas as apresentações do DCI');
 {
   const e = G('MEDS_BY_KEY').get('sertralina');
@@ -467,9 +489,9 @@ secao('15. Análise: STOPP/START e equivalências');
 {
   SET('clinicalData', 'null');
   SET('medications', '[]');
-  const add = (key, doseTxt) => {
+  const add = (key, doseTxt, forma) => {
     const e = G('MEDS_BY_KEY').get(key);
-    const a = e.apres.find(x => x[2] === doseTxt) || e.apres[0];
+    const a = escolher(key, doseTxt, forma);
     G('medications').push({ id: G('medications').length + 1, key, dci: e.dci, comp: e.comp,
       nome: a[0], forma: a[1], doseTxt: a[2], emb: a[3], pvp: a[4], pu: a[5],
       jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', notes: '' });
@@ -497,7 +519,7 @@ secao('15. Análise: STOPP/START e equivalências');
 
   // STOPP C8 (TVP, 6 meses) e C9 (embolia pulmonar, 12 meses): não se pergunta qual foi, por isso só avisa depois das 52 semanas
   const stopp = (chaves, dx, duracoes) => {
-    SET('medications', '[]'); chaves.forEach((k) => add(k, ''));
+    SET('medications', '[]'); chaves.forEach((k) => add(k, null, k === 'etanercept' ? /injetável/i : 'oral'));
     SET('clinicalData', JSON.stringify({ idade: 80, dx, duracoes }));
     const itens = []; w15(itens, new Set(G('medications').flatMap((m) => m.comp)), () => []);
     return itens.filter((i) => i.cat === 'stopp');
@@ -533,7 +555,7 @@ secao('16. Painel de equivalências');
   const opts = { dup: false, inter: false, price: true, combo: false, stopp: false };
   const add = (key, doseTxt) => {
     const e = G('MEDS_BY_KEY').get(key);
-    const a = e.apres.find(x => x[2] === doseTxt) || e.apres[0];
+    const a = escolher(key, doseTxt);
     G('medications').push({ id: G('medications').length + 1, key, dci: e.dci, comp: e.comp,
       nome: a[0], forma: a[1], doseTxt: a[2], emb: a[3], pvp: a[4], pu: a[5],
       jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', notes: '' });
@@ -993,7 +1015,7 @@ secao('18. Interações: sentido das frases, fármacos acrescentados e associaç
   const rc = doc.getElementById('resultsContent');
   const opts = { dup: false, inter: true, price: false, combo: false, stopp: false };
   const add = (key) => {
-    const e = G('MEDS_BY_KEY').get(key); const a = e.apres[0];
+    const e = G('MEDS_BY_KEY').get(key); const a = escolher(key);
     G('medications').push({ id: G('medications').length + 1, key, dci: e.dci, comp: e.comp,
       nome: a[0], forma: a[1], doseTxt: a[2], emb: a[3], pvp: a[4], pu: a[5],
       jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', notes: '' });
@@ -1055,8 +1077,8 @@ secao('19d-1. Trocas de estatina que o RCM não deixa; benzodiazepinas e tricíc
 {
   SET('clinicalData', 'null');
   const opts = { dup: false, dose: false, inter: false, price: true, combo: true, stopp: true };
-  const guia = (...linhas) => { SET('removedByAnalysis', 'new Set()'); SET('medications', '[]'); linhas.forEach(([key, doseTxt], i) => {
-    const e = G('MEDS_BY_KEY').get(key), a = e.apres.find(x => x[2] === doseTxt) || e.apres[0];
+  const guia = (...linhas) => { SET('removedByAnalysis', 'new Set()'); SET('medications', '[]'); linhas.forEach(([key, doseTxt, forma], i) => {
+    const e = G('MEDS_BY_KEY').get(key), a = escolher(key, doseTxt, forma);
     G('medications').push({ id: 700 + i, key, dci: e.dci, comp: e.comp, nome: a[0], forma: a[1], doseTxt: a[2], put: a[5],
       jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', notes: '' }); }); };
   const correr = (idoso) => { win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts)); win.runAnalysis(!!idoso, opts); return G('lastAnalysisItems'); };
@@ -1078,8 +1100,8 @@ secao('19d-1. Trocas de estatina que o RCM não deixa; benzodiazepinas e tricíc
   }
   t('atorvastatina 10 e 80 + ciclosporina: nenhuma rosuvastatina', da([...trocas(['atorvastatina', '10 mg'], ['ciclosporina']), ...trocas(['atorvastatina', '80 mg'], ['ciclosporina'])], /rosuvastatina/i) === '');
   t('o que trava pode vir dentro de uma associação (valsartan + amlodipina)', da(trocas(['atorvastatina', '10 mg'], ['amlodipina + valsartan', '5 mg + 80 mg']), /^Sinvastatina/) === '');
-  t('cremes, champôs e pastas não contam (cetoconazol, eritromicina)', ['cetoconazol', 'eritromicina'].every(k => da(trocas(['atorvastatina', '10 mg'], [k]), /^Sinvastatina 40/) !== ''));
-  t('uma guia sem a forma do fármaco conta como tomada pela boca', (guia(['atorvastatina', '10 mg'], ['cetoconazol']), G('medications')[1].forma = '', correr().filter(i => i.equiv).every(i => !i.equiv.rows.some(r => /^Sinvastatina/.test(r.label)))));
+  t('cremes, champôs e pastas não contam (cetoconazol, eritromicina)', ['cetoconazol', 'eritromicina'].every(k => da(trocas(['atorvastatina', '10 mg'], [k, null, /creme/i]), /^Sinvastatina 40/) !== ''));
+  t('uma guia sem a forma do fármaco conta como tomada pela boca', (guia(['atorvastatina', '10 mg'], ['cetoconazol', null, /creme/i]), G('medications')[1].forma = '', correr().filter(i => i.equiv).every(i => !i.equiv.rows.some(r => /^Sinvastatina/.test(r.label)))));
   {
     // varrimento: todas as estatinas à venda na tabela × todos os fármacos com regra
     const maus = []; let vistas = 0;
@@ -1117,7 +1139,7 @@ secao('19d-2. Estatinas: os outros limites dos RCM; dosulepina');
 {
   SET('clinicalData', 'null');
   const opts = { dup: false, dose: false, inter: false, price: true, combo: false, stopp: false }, M = G('MEDS_BY_KEY');
-  const linha = (id, key, doseTxt) => { const e = M.get(key), a = e.apres.find(x => x[2] === doseTxt) || e.apres[0];
+  const linha = (id, key, doseTxt) => { const e = M.get(key), a = escolher(key, doseTxt);
     return { id, key, dci: e.dci, comp: e.comp, nome: a[0], forma: a[1], doseTxt: a[2], put: a[5], jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', freq: '', notes: '' }; };
   // as doses de «estatina» propostas (sozinha ou em associação) para todas as estatinas da base, com «outro» na guia
   const estatinas = G('MEDS').filter(m => m[2].some(c => /statina$/.test(c) && c !== 'nistatina')).flatMap(m => [...new Set(m[3].map(a => a[2]))].map(d => [m[0], d]));
@@ -1166,7 +1188,7 @@ secao('19b. Doses máximas diárias');
   const opts = { dup: false, dose: true, inter: false, price: false, combo: false, stopp: false };
   const add = (key, doseTxt, tomas) => {
     const e = G('MEDS_BY_KEY').get(key);
-    const a = e.apres.find(x => x[2] === doseTxt) || e.apres[0];
+    const a = escolher(key, doseTxt);
     G('medications').push(Object.assign({ id: G('medications').length + 1, key, dci: e.dci, comp: e.comp,
       nome: a[0], forma: a[1], doseTxt: a[2], emb: a[3], pvp: a[4], pu: a[5],
       jejum: '', peqAlmoco: '', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', notes: '' }, tomas));
@@ -1220,9 +1242,9 @@ secao('19c-2. Associações: só com as mesmas doses e o mesmo número de tomas'
   const opts = { dup: true, dose: false, inter: false, price: true, combo: true, stopp: false };
   const add = (key, doseTxt, tomas) => {
     const e = G('MEDS_BY_KEY').get(key);
-    const a = e.apres.find(x => x[2] === doseTxt);
+    const a = escolher(key, doseTxt);
     G('medications').push(Object.assign({ id: 900 + G('medications').length, key, dci: e.dci, comp: e.comp,
-      nome: a ? a[0] : '', forma: a ? a[1] : '', doseTxt, put: a ? a[5] : null,
+      nome: a[0], forma: a[1], doseTxt, put: a[5],
       jejum: '', peqAlmoco: '', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', notes: '' }, tomas));
   };
   const analisar = () => { win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts)); win.runAnalysis(false, opts); return rc.textContent; };
@@ -1290,7 +1312,8 @@ secao('19c-2. Associações: só com as mesmas doses e o mesmo número de tomas'
   const erradas = win.eval(`(()=>{ const maus=[]; let vistas=0;
     COMBOS.forEach(([ck,info])=>{ const e=MEDS_BY_KEY.get(ck); if(!e||info.parts.length!==2) return;
       const p=info.parts.map(k=>MEDS_BY_KEY.get(k)); if(p.some(x=>!x)) return;
-      p[0].apres.slice(0,4).forEach(a=>p[1].apres.slice(0,4).forEach(b=>{
+      const doses=x=>[...new Map(x.apres.map(a=>[a[2],a])).values()];
+      doses(p[0]).forEach(a=>doses(p[1]).forEach(b=>{
         const pr=prescritoPorSubstancia([{key:info.parts[0],comp:p[0].comp,doseTxt:a[2],peqAlmoco:'1'},{key:info.parts[1],comp:p[1].comp,doseTxt:b[2],peqAlmoco:'1'}]);
         const i=apresentacaoIgual(ck,pr); if(!i) return; vistas++;
         const d=i.apres[2].split(' + '); if(!mesmaDose(d[0],a[2])||!mesmaDose(d[1],b[2])) maus.push(ck); })); });
@@ -1306,7 +1329,7 @@ secao('19c-3. Associações com um fármaco equivalente (ASSOC_EQUIVALENTES)');
   const opts = { dup: false, dose: false, inter: false, price: true, combo: true, stopp: false };
   const M = { peqAlmoco: '1' }, N = { deitar: '1' };
   const guia = (...linhas) => { SET('removedByAnalysis', 'new Set()'); SET('medications', '[]'); linhas.forEach(([key, doseTxt, tomas], i) => {
-    const e = G('MEDS_BY_KEY').get(key), a = e.apres.find(x => x[2] === doseTxt);
+    const e = G('MEDS_BY_KEY').get(key), a = escolher(key, doseTxt);
     G('medications').push(Object.assign({ id: 900 + i, key, dci: e.dci, comp: e.comp, nome: a[0], forma: a[1], doseTxt, put: a[5],
       jejum: '', peqAlmoco: '', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', notes: '' }, tomas)); }); };
   const analisar = () => { win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts)); win.runAnalysis(false, opts); return rc.textContent.replace(/\s+/g, ' '); };
@@ -1358,8 +1381,8 @@ secao('19c-3. Associações com um fármaco equivalente (ASSOC_EQUIVALENTES)');
   let vistas = 0; const maus = [];
   const T = G('EQUIV_DOSE');
   for (const k of Object.keys(T).filter(k => !k.includes(' + '))) for (const outro of [['amlodipina', '5 mg'], ['hidroclorotiazida', '25 mg'], ['bisoprolol', '5 mg']]) {
-    const [key, mg] = k.split('@'); const e = G('MEDS_BY_KEY').get(key); const a = e && e.apres.find(x => win.mgPorUnidade(x[2]) === +mg);
-    if (!a || !G('MEDS_BY_KEY').get(outro[0]).apres.some(x => x[2] === outro[1])) continue;
+    const [key, mg] = k.split('@'); const a = apresentacoes(key, d => win.mgPorUnidade(d) === +mg)[0];
+    if (!a || !apresentacoes(...outro).length) continue;
     guia([key, a[2], M], [outro[0], outro[1], M]);
     win.associacoesEquivalentes().forEach(p => { vistas++;
       const i = p.linhas.findIndex(x => x.key === key), para = G('MEDS_BY_KEY').get(p.key).comp[i], d = win.mgPorUnidade(p.apres[2].split(' + ')[i]);
@@ -1384,7 +1407,7 @@ secao('19c-4. Associações: a hora do RCM, só em SOS e uma só relação atorv
   const opts = { dup: true, dose: false, inter: false, price: true, combo: true, stopp: false };
   const PA = { peqAlmoco: '1' }, JJ = { jejum: '1' }, AL = { almoco: '1' }, JT = { jantar: '1' }, DT = { deitar: '1' };
   const guia = (...linhas) => { SET('removedByAnalysis', 'new Set()'); SET('medications', '[]'); linhas.forEach(([key, doseTxt, tomas], i) => {
-    const e = G('MEDS_BY_KEY').get(key), a = e.apres.find(x => x[2] === doseTxt);
+    const e = G('MEDS_BY_KEY').get(key), a = escolher(key, doseTxt);
     G('medications').push(Object.assign({ id: 900 + i, key, dci: e.dci, comp: e.comp, nome: a[0], forma: a[1], doseTxt, put: a[5],
       jejum: '', peqAlmoco: '', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', notes: '' }, tomas)); }); };
   const analisar = () => { win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts)); win.runAnalysis(false, opts); return rc.textContent.replace(/\s+/g, ' '); };
@@ -1445,7 +1468,7 @@ secao('19c-5. Trocas: o que fica não muda, e nenhuma muda a libertação');
   const lib = (f) => /libertação (prolongada|modificada)/i.test(f) ? 'LP' : /gastrorresist/i.test(f) ? 'GR' : 'N';
   // [chave, dose, libertação ou marca, resto da linha]
   const guia = (...linhas) => { SET('removedByAnalysis', 'new Set()'); SET('medications', '[]'); linhas.forEach(([key, doseTxt, qual, resto], i) => {
-    const e = M.get(key), a = e.apres.find(x => x[2] === doseTxt && (!qual || lib(x[1]) === qual || x[0] === qual)) || (() => { throw new Error('não há ' + key + ' ' + doseTxt + ' ' + qual); })();
+    const e = M.get(key), a = !qual ? escolher(key, doseTxt) : /^(N|LP|GR)$/.test(qual) ? escolher(key, doseTxt, 'oral', x => lib(x[1]) === qual) : escolher(key, doseTxt, 'qualquer', x => x[0] === qual);
     G('medications').push(Object.assign({ id: 900 + i, key, dci: e.dci, comp: e.comp, nome: a[0], forma: a[1], doseTxt, put: a[5],
       jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', freq: '', notes: '' }, resto)); }); };
   const analisar = () => { win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts)); win.runAnalysis(false, opts); return G('lastAnalysisItems'); };
@@ -1559,8 +1582,8 @@ secao('19c-5. Trocas: o que fica não muda, e nenhuma muda a libertação');
     const maus = []; let vistas = 0;
     for (const [ck, { parts }] of G('COMBOS')) {
       const e = M.get(ck); if (!e || parts.length !== 2 || !parts.every(p => M.has(p))) continue;
-      const ds = e.apres[0][2].split(/\s*\+\s*/), a = M.get(parts[0]).apres.find(b => win.mesmaDose(b[2], ds[0]) && b[5] > 0); if (!a) continue;
-      guia([ck, e.apres[0][2]], [parts[0], a[2], caro(parts[0], a[2])[0]]);
+      const c = escolher(ck, null, 'qualquer'), a = apresentacoes(parts[0], d => win.mesmaDose(d, c[2].split(/\s*\+\s*/)[0]), 'qualquer', b => b[5] > 0)[0]; if (!a) continue;
+      guia([ck, c[2], c[0]], [parts[0], a[2], caro(parts[0], a[2])[0]]);
       const d = analisar().find(i => i.cat === 'dup' && i.fix && i.fix.type === 'swapCombos'); if (!d) continue;
       const txt = +(/≈([\d.,]+)\s*€\/dose/.exec(d.text) || [])[1].replace(',', '.');
       win.applySwapCombos(d.fix.removeIds, d.fix.addKeys);
@@ -1599,7 +1622,7 @@ secao('19c-6. Trocas: as notas juntam-se; «de preferência» e regras por núme
   const opts = { dup: true, dose: false, inter: false, price: true, combo: true, stopp: false };
   const PA = { peqAlmoco: '1' }, JT = { jantar: '1' }, DT = { deitar: '1' }, PJ = { peqAlmoco: '1', jantar: '1' }, JD = { jejum: '1', deitar: '1' };
   const guia = (...linhas) => { SET('removedByAnalysis', 'new Set()'); SET('medications', '[]'); linhas.forEach(([key, doseTxt, tomas, notes], i) => {
-    const e = G('MEDS_BY_KEY').get(key), a = e.apres.find(x => x[2] === doseTxt);
+    const e = G('MEDS_BY_KEY').get(key), a = escolher(key, doseTxt);
     G('medications').push(Object.assign({ id: 900 + i, key, dci: e.dci, comp: e.comp, nome: a[0], forma: a[1], doseTxt, put: a[5],
       jejum: '', peqAlmoco: '', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', freq: '', notes: notes || '' }, tomas)); }); };
   const analisar = () => { win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts)); win.runAnalysis(false, opts); return rc.textContent.replace(/\s+/g, ' '); };
@@ -1693,8 +1716,8 @@ secao('19c-7. Trocas: nunca entre vias diferentes');
     : /bucal|dental|dentífrica|gargarejar|lavagem da boca|pastilha|goma/i.test(f) ? 'boca' : /intestinal/i.test(f) ? 'intestino' : /transdérmic/i.test(f) ? 'adesivo'
     : /comprimido|cápsula|orais|oral|xarope|granulado/i.test(f) ? 'engolida' : /creme|pomada|gel|cutâne|champô|espuma|verniz|emplastro|penso/i.test(f) ? 'pele' : '?';
   const linha = (id, key, a, resto) => Object.assign({ id, key, dci: M.get(key).dci, comp: M.get(key).comp, nome: a[0], forma: a[1], doseTxt: a[2], put: a[5], jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '1', deitar: '', sos: '', freq: '', notes: '' }, resto);
-  const ap = (key, dose, v) => M.get(key).apres.find(a => a[2] === dose && VIA(a[1]) === v);
-  const guia = (...l) => { SET('removedByAnalysis', 'new Set()'); SET('medications', '[]'); l.forEach(([key, dose, v, resto], i) => { const a = ap(key, dose, v); if (!a) throw new Error('não há ' + key + ' ' + dose + ' ' + v); G('medications').push(linha(900 + i, key, a, resto)); }); };
+  const ap = (key, dose, v) => escolher(key, dose, 'qualquer', a => VIA(a[1]) === v);
+  const guia = (...l) => { SET('removedByAnalysis', 'new Set()'); SET('medications', '[]'); l.forEach(([key, dose, v, resto], i) => { const a = ap(key, dose, v); G('medications').push(linha(900 + i, key, a, resto)); }); };
   const analisar = () => { win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts)); win.runAnalysis(false, opts); return G('lastAnalysisItems'); };
   const foto = () => JSON.stringify(G('medications')), trocas = (l) => l.filter(i => i.fix && /^swapCombos?$/.test(i.fix.type));
   const formas = [...new Set(G('MEDS').flatMap(m => m[3].map(a => a[1])))];
@@ -1709,14 +1732,14 @@ secao('19c-7. Trocas: nunca entre vias diferentes');
   // asma com rinite: o nasal não se mexe
   {
     const ck = 'fluticasona + salmeterol', [f, s] = ck.split(' + ');
-    const nasal = M.get(f).apres.find(a => a[0] === 'Flutaide'), seretaide = M.get(ck).apres.find(a => a[0] === 'Seretaide Inalador' && a[2].startsWith('50 '));
+    const nasal = escolher(f, null, 'qualquer', a => a[0] === 'Flutaide' && VIA(a[1]) === 'nariz'), seretaide = escolher(ck, d => d.startsWith('50 '), 'qualquer', a => a[0] === 'Seretaide Inalador');
     t('a base tem o caso (Flutaide nasal 50 e Seretaide Inalador 50 + 25)', !!nasal && !!seretaide && VIA(nasal[1]) === 'nariz' && VIA(seretaide[1]) === 'inalada');
     SET('removedByAnalysis', 'new Set()'); SET('medications', '[]'); G('medications').push(linha(900, f, nasal, { notes: 'rinite' }), linha(901, ck, seretaide));
     let antes = foto(); const n = trocas(analisar()).length;
     t(`asma com rinite (${nasal[0]} + ${seretaide[0]}): nenhuma troca`, n === 0);
     win.applySwapCombos([900, 901], [ck]); win.applySwapCombos([900, 901], [f, s]);
     t('… nem chamando a troca diretamente se apaga o nasal', foto() === antes);
-    const ser = M.get(s) && M.get(s).apres.find(a => VIA(a[1]) === 'inalada');
+    const ser = apresentacoes(s, null, 'qualquer', a => VIA(a[1]) === 'inalada')[0];
     if (ser) { SET('medications', '[]'); G('medications').push(linha(900, f, nasal), linha(901, s, ser)); antes = foto(); const n2 = trocas(analisar()).length; win.applySwapCombo([900, 901], ck); t('fluticasona nasal + salmeterol inalado: não propõe o inalador dos dois', n2 === 0 && foto() === antes); }
   }
 
@@ -1765,7 +1788,7 @@ secao('19d-3. Estatinas não recomendadas, rosuvastatina 40 e efeito anticoliné
   SET('clinicalData', 'null');
   const M = G('MEDS_BY_KEY');
   let opts = { dup: false, dose: false, inter: false, price: true, combo: false, stopp: false };
-  const linha = (id, key, doseTxt) => { const e = M.get(key), a = e.apres.find(x => x[2] === doseTxt) || e.apres.find(x => /comprimido|cápsula/i.test(x[1])) || e.apres[0];
+  const linha = (id, key, doseTxt) => { const e = M.get(key), a = escolher(key, doseTxt);
     return { id, key, dci: e.dci, comp: e.comp, nome: a[0], forma: a[1], doseTxt: a[2], put: a[5], jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', freq: '', notes: '' }; };
   const analisar = (idoso) => { win.eval('pendingAnalysisOptions = ' + JSON.stringify(opts)); win.runAnalysis(!!idoso, opts); return G('lastAnalysisItems'); };
   const estatinas = G('MEDS').filter(m => m[2].some(c => /statina$/.test(c) && c !== 'nistatina')).flatMap(m => [...new Set(m[3].map(a => a[2]))].map(d => [m[0], d]));
@@ -1790,7 +1813,7 @@ secao('19d-3. Estatinas não recomendadas, rosuvastatina 40 e efeito anticoliné
     }
   }
   t('eritromicina pela boca e gemfibrozil também (não há à venda cá)', (() => { const L = G('ESTATINA_LIMITES'), trava = (e, c) => L.some(l => l[0] === e && l[1] === 0 && l[2].test(c)); return trava('pitavastatina', 'eritromicina') && ['pravastatina', 'sinvastatina + ezetimiba', 'atorvastatina + ezetimiba'].every(e => trava(e, 'gemfibrozil') && trava(e, 'ciprofibrato')); })());
-  { SET('removedByAnalysis', 'new Set()'); SET('medications', '[]'); const c = M.get('azitromicina').apres.find(a => /colírio/i.test(a[1]));
+  { SET('removedByAnalysis', 'new Set()'); SET('medications', '[]'); const c = escolher('azitromicina', null, /colírio/i);
     G('medications').push(linha(700, 'atorvastatina', '20 mg'), Object.assign(linha(701, 'azitromicina'), { nome: c[0], forma: c[1], doseTxt: c[2], put: c[5] }));
     t('azitromicina em colírio não conta', analisar().filter(i => i.equiv).flatMap(i => i.equiv.rows).some(r => /^Pitavastatina/.test(r.label))); }
   t('atorvastatina sozinha com fenofibrato continua a aparecer', doses('fenofibrato', 'atorvastatina').length > 0);
@@ -1937,7 +1960,7 @@ secao('19d. Fármacos semanais, mensais e anuais (campo «freq»)');
   const opts = { dup: false, dose: true, inter: false, price: false, combo: false, stopp: false };
   const add = (key, doseTxt, tomas) => {
     const e = G('MEDS_BY_KEY').get(key);
-    const a = e.apres.find(x => x[2] === doseTxt) || e.apres[0];
+    const a = escolher(key, doseTxt);
     G('medications').push(Object.assign({ id: G('medications').length + 1, key, dci: e.dci, comp: e.comp,
       nome: a[0], forma: a[1], doseTxt: a[2], put: a[5],
       jejum: '', peqAlmoco: '', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', notes: '' }, tomas));
@@ -2078,8 +2101,8 @@ secao('19d. Fármacos semanais, mensais e anuais (campo «freq»)');
   t('textos das frequências novas', win.medFreqTexto({ freq: 'alternados' }) === 'em dias alternados' && win.medFreqTexto({ freq: 'bissemanal' }) === '2x por semana');
 
   // máximo por semana (metotrexato, alendronato, risedronato)
-  // primeira apresentação contável em mg por unidade (comprimidos; as canetas «mg/ml» não contam)
-  const mgDe = (key) => { const e = G('MEDS_BY_KEY').get(key); const a = e.apres.find(x => win.mgPorUnidade(x[2]) != null); return { txt: a[2], mg: win.mgPorUnidade(a[2]) }; };
+  // uma apresentação contável em mg por unidade (comprimidos; as canetas «mg/ml» não contam)
+  const mgDe = (key) => { const a = escolher(key, d => win.mgPorUnidade(d) != null); return { txt: a[2], mg: win.mgPorUnidade(a[2]) }; };
   const aln = mgDe('acido alendronico');
   SET('medications', '[]'); add('acido alendronico', aln.txt, { peqAlmoco: '1', freq: 'semanal' });
   txt = analisar();
