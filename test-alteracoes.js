@@ -274,10 +274,56 @@ if (!foraDaBase(['morfina', 'messalazina']).length) {
   const igual = () => { const m = G('medications')[0]; return ['key', 'nome', 'forma', 'doseTxt', 'put', 'peqAlmoco'].every((c) => m[c] === gravada.meds[0][c]); };
   SET('medications', '[]'); win.loadGuideIntoTable(gravada); const abriu = igual(); const o = { dup: true, dose: true, inter: true, price: true, combo: true, stopp: true }; win.eval('pendingAnalysisOptions = ' + JSON.stringify(o)); win.runAnalysis(false, o); win.renderTable();
   t('guia antiga: a morfina injetável não muda sozinha', abriu && igual() && /"forma":"Solução injetável","dose":"10 mg\/ml"/.test(win.listaParaAPem()));
-  t('na tabela da guia continua só a dose, sem a forma', !/injet/i.test($('medsTableBody').textContent));
+  t('na guia e no papel, a morfina injetável diz a forma', /10 mg\/ml \(injetável\)/.test($('medsTableBody').textContent) && /10 mg\/ml \(injetável\)/.test($('printTable').textContent));
   // só nestas duas substâncias
   { const e = { key: 'inventado', dci: 'Inventado', apres: X.morfina }; win.populateDoseOptions(e, null); t('nas outras substâncias há uma linha por dose, sem a forma', opcoes('formDose').length === 3 && !opcoes('formDose').some((x) => /\(/.test(texto(x)))); }
   Object.keys(X).forEach((k) => { M.get(k).apres = eram[k]; }); SET('medications', '[]'); SET('listPending', '[]'); SET('guideCode', 'null'); SET('currentGuideListId', 'null'); win.renderTable(); win.showView('guideContentView'); win.alert = alerta;
+}
+
+secao('10b2. Guia: a forma do que não é de engolir, e os blocos do telemóvel');
+{
+  const linha = (forma, mais = {}) => ({ id: 1, key: 'x', dci: 'Inventado', comp: ['x'], nome: 'Marca', forma, doseTxt: '10 mg', jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '2', deitar: '', sos: '', notes: '', ...mais });
+  const ver = (forma, mais) => { SET('medications', JSON.stringify([linha(forma, mais)])); win.renderTable();
+    return [doc.querySelector('#medsTableBody td div').textContent, doc.querySelector('#printTable tbody td div').textContent]; };
+  for (const [forma, diz] of [['Solução injetável em caneta pré-cheia', 'injetável'], ['Supositório', 'supositório'], ['Adesivo transdérmico', 'adesivo transdérmico'], ['Colírio, solução', 'colírio'], ['Creme vaginal', 'creme vaginal'],
+    ['Pó para inalação, cápsula', 'pó para inalação'], ['Comprimido sublingual', 'comprimido sublingual'], ['Solução para perfusão', 'solução para perfusão'], ['Implante', 'implante']]) {
+    const v = ver(forma); t(`«${forma}»: diz «(${diz})» na guia e no papel (${v.join(' / ')})`, v[0] === `Marca (Inventado) 10 mg (${diz})` && v[1] === `Inventado 10 mg (${diz})`); }
+  for (const forma of ['Comprimido revestido por película', 'Cápsula', 'Solução oral', 'Gotas orais, solução', 'Xarope', 'Comprimido orodispersível', 'Liofilizado oral', '', null]) {
+    const v = ver(forma); t(`«${forma}»: fica só o nome e a dose (${v.join(' / ')})`, v[0] === 'Marca (Inventado) 10 mg' && v[1] === 'Inventado 10 mg'); }
+  t('a frequência continua a seguir à dose', ver('Solução injetável', { freq: 'semanal' })[0] === 'Marca (Inventado) 10 mg (injetável) · 1x por semana');
+  ver('<img src=x onerror="window.__mau=1"> transdérmico'); t('a forma de uma guia importada aparece como texto', !doc.querySelector('#medsTableBody img, #printTable tbody img') && !win.__mau);
+  // todas as formas da base que não são de engolir têm um nome para mostrar
+  const formaAVista = win.eval('formaAVista'), via = win.eval('via');
+  const mas = [...new Set(MEDS_FORMAS())].filter((f) => (via(f) !== -1) !== / \(.+\)$/.test(formaAVista(f)) || /\(oral\)/.test(formaAVista(f)));
+  function MEDS_FORMAS() { return G('MEDS').flatMap((m) => m[3].map((a) => a[1])); }
+  t('todas as formas da base: só as que não são de engolir se mostram (erradas: ' + mas.join(', ') + ')', !mas.length);
+  // a base diz «por nebulização» em cinco que não são para nebulizador; os que são mesmo ficam como estão
+  const NEB = 'Solução para inalação por nebulização';
+  for (const [nome, diz] of [['Vibrocil', 'pulverização nasal'], ['Vibrocil Actilong', 'pulverização nasal'], ['Vibrocil Actilong Mentol', 'pulverização nasal'], ['Rinerge', 'pulverização nasal'], ['Spiriva Respimat', 'solução para inalação'],
+    ['Ventilan', 'solução para inalação por nebulização'], ['Atrovent Unidose', 'solução para inalação por nebulização'], ['Combivent Unidose', 'solução para inalação por nebulização']]) {
+    const v = ver(NEB, { nome }); t(`${nome}: diz «(${diz})» na guia e no papel (${v.join(' / ')})`, v[0] === `${nome} (Inventado) 10 mg (${diz})` && v[1] === `Inventado 10 mg (${diz})`); }
+  t('Vibrocil em gotas continua a dizer «(gotas nasais)»', ver('Gotas nasais, solução', { nome: 'Vibrocil' })[1] === 'Inventado 10 mg (gotas nasais)');
+  t('Spiriva Respimat diz o mesmo que o Spiolto e o Striverdi', formaAVista(NEB, 'Spiriva Respimat') === formaAVista('Solução para inalação', 'Striverdi Respimat'));
+  // no cartão de «Adicionar lista», a dose escolhida diz a forma
+  SET('listPending', "[buildPendingItem('Insulina glargina 100 U/ml ao deitar'), buildPendingItem('Losartan 50 mg ao pequeno-almoço')]"); win.renderListReview();
+  const dose = (i) => doc.getElementById('lpDose_' + i).selectedOptions[0].textContent;
+  t('cartão de «Adicionar lista»: a insulina diz «(injetável)» e o losartan só a dose ' + dose(0) + ' / ' + dose(1), dose(0) === '100 U/ml (injetável)' && dose(1) === '50 mg');
+  { const e = G('MEDS_BY_KEY').get('brometo de tiotropio'), eram = e.apres; e.apres = [['Spiriva Respimat', NEB, '2.5 µg/dose', '1 unidade(s) - 60 dose(s)', 1, 1, 1]];
+    SET('listPending', "[buildPendingItem('Spiriva Respimat 2.5 µg/dose ao pequeno-almoço')]"); win.renderListReview(); const op = [...doc.getElementById('lpDose_0').options].map((o) => o.textContent); e.apres = eram;
+    t('cartão de «Adicionar lista»: o Spiriva Respimat também (' + op.join(' / ') + ')', op.includes('2.5 µg/dose (solução para inalação)')); }
+  SET('listPending', '[]');
+
+  // telemóvel: cada valor leva o nome da coluna, igual ao do cabeçalho da tabela
+  ver('Comprimido');
+  const cab = [...doc.querySelectorAll('.fc-guia thead th')].map((x) => x.textContent.trim()), cel = [...doc.querySelectorAll('#medsTableBody tr td')];
+  t('guia: cada hora leva o nome da sua coluna', cab.length === 9 && cel.length === 9 && cel.slice(1, 8).every((c, i) => c.dataset.rotulo === cab[i + 1]) && !cel[0].dataset.rotulo && !cel[8].dataset.rotulo);
+  t('guia: as horas sem toma ficam vazias (no telemóvel não aparecem)', cel.slice(1, 8).map((c) => c.childNodes.length).join('') === '0100100');
+  t('os blocos são só do ecrã estreito: nunca do papel', /@media screen and \(max-width:42rem\)\{\s*\.fc-guia table/.test(html) && !/\.fc-(guia|equiv) t/.test(html.replace(/@media screen and \(max-width:42rem\)\{[^]*?\n        \}/, '').replace(/html\.escuro [^{]*\{/g, '')));
+  t('a linha escondida enquanto se edita continua escondida no telemóvel', /\.fc-guia tr:not\(\.hidden\) \{ display:flex/.test(html));
+  win.eval("medications = []; { const e = MEDS_BY_KEY.get('losartan'), a = e.apres.find((x) => x[2] === '50 mg'); medications.push({ id: 1, key: 'losartan', dci: e.dci, comp: e.comp, nome: a[0], forma: a[1], doseTxt: a[2], put: a[5], peqAlmoco: '1' }); } equivShowAll = true; pendingAnalysisOptions = { price: true }; runAnalysis(false, pendingAnalysisOptions);");
+  const eq = doc.querySelector('#resultsContent .fc-equiv'), cabE = eq ? [...eq.querySelectorAll('th')].map((x) => x.textContent) : [], lin = eq ? [...eq.querySelectorAll('tbody tr')] : [];
+  t('«Equivalências»: um só corpo de tabela, e o custo e a diferença com o nome da coluna', !!eq && eq.querySelectorAll('tbody').length === 1 && lin.length > 1 && lin.every((r) => r.cells.length === 4 && r.cells[1].dataset.rotulo === cabE[1] && r.cells[2].dataset.rotulo === cabE[2]));
+  win.closeResultsModal(); SET('equivShowAll', 'false'); SET('medications', '[]'); SET('lastAnalysisState', 'null'); SET('lastAnalysisItems', 'null'); win.renderTable();
 }
 
 secao('10c. «Adicionar lista»: a forma escrita, em qualquer substância');
@@ -595,6 +641,14 @@ secao('14c. Dados clínicos: todos os campos que uma regra usa se podem preenche
   win.openClinicalModal(); tempo('varfarina').value = '30'; guarda(); t('C8/C9: 30 semanas não avisam', !aviso(/^STOPP C8\/C9 /));
   win.openClinicalModal(); tempo('varfarina').value = '60'; guarda(); t('C8/C9: 60 semanas avisam', /há 60 semanas/.test((aviso(/^STOPP C8\/C9 /) || {}).text));
 
+  { // START H3: só um suplemento de vitamina D (colecalciferol ou calcifediol, sozinho ou em associação) cala o aviso; o calcitriol, em cápsula ou pomada, não
+    const h3 = (chave, forma) => { abre(chave); if (forma) { const e = MEDS.find((m) => m[0] === chave), a = e[3].find((p) => forma.test(p[1])) || ['Inventado', 'Pomada', '3 µg/g']; Object.assign(G('medications')[0], { nome: a[0], forma: a[1], doseTxt: a[2] }); }
+      marca('osteoporose'); guarda(); return !!aviso(/^START H3 /); };
+    const comVitD = MEDS.filter((m) => m[2].some((c) => /^(colecalciferol|calcifediol)$/.test(c))).map((m) => m[0]);
+    t('H3: o calcitriol, em cápsula ou em pomada, não cala o aviso', h3('calcitriol') && h3('calcitriol', /pomada/i));
+    t(`H3: o colecalciferol e o calcifediol, sozinhos ou em associação (${comVitD.length}), calam o aviso`, ['colecalciferol', 'calcifediol'].every((c) => comVitD.includes(c)) && comVitD.length > 2 && !comVitD.some((c) => h3(c)));
+  }
+
   for (const [comp, dx, sub, cod] of [['clopidogrel', 'gave', '', 'STOPP F6'], ['apixabano', 'gave', '', 'STOPP F6'], ['ciprofloxacina', 'bacteriuriaAssintomatica', '', 'STOPP I8'], ['pivmecilinam', 'bacteriuriaAssintomatica', '', 'STOPP I8'],
     ['furosemida', 'edemaMaleolar', '', 'STOPP B8'], ['ropinirol', 'parkinsonismo', 'parkinsonismoInduzido', 'STOPP D23'], ['lidocaina', 'artrose', '', 'STOPP L4'],
     ['hidroxizina', 'insonia', '', 'STOPP D25'], ['sertralina', 'hemorragiaRisco', '', 'STOPP D7'], ['cloropromazina', 'demencia', '', 'STOPP D21'],
@@ -612,6 +666,21 @@ secao('14c. Dados clínicos: todos os campos que uma regra usa se podem preenche
   abre('colquicina'); marca('gota'); tempo('colquicina').value = '8'; guarda(); t('H6: colquicina há 8 semanas não avisa', !aviso(/^STOPP H6 /));
   win.openClinicalModal(); tempo('colquicina').value = '20'; guarda(); t('H6: colquicina há 20 semanas avisa', /há 20 semanas/.test((aviso(/^STOPP H6 /) || {}).text));
 
+  // START H5 e K1
+  const h5 = (comps, ...marcas) => { abre(...comps); marcas.forEach((x) => marca(...x)); guarda(); return !!aviso(/^START H5 /); };
+  t('H5: défice de vitamina D com «não sai de casa, quedas ou osteopenia» avisa', h5(['paracetamol'], ['defVitD', 'defVitDRisco']));
+  t('H5: défice com «Quedas recorrentes» também', h5(['paracetamol'], ['defVitD'], ['quedas']));
+  t('H5: só o défice, ou só as quedas, não avisa', !h5(['paracetamol'], ['defVitD']) && !h5(['paracetamol'], ['quedas']));
+  const comD = MEDS.filter((x) => x[2].length > 1 && x[2].some((c) => /^(colecalciferol|calcifediol)$/.test(c))).map((x) => x[0]);
+  t(`H5: quem já toma colecalciferol ou calcifediol, sozinho ou em associação (${comD.length}), não tem aviso`, comD.length > 0 && !['colecalciferol', 'calcifediol', ...comD].some((c) => h5([c], ['defVitD', 'defVitDRisco'])));
+  t('H5: o calcitriol não é suplemento de vitamina D, não cala o aviso', h5(['calcitriol'], ['defVitD', 'defVitDRisco']));
+  const k1 = (comps, sub = 'dorModGraveSemResposta') => { abre(...comps); marca('dorModGrave', sub); guarda(); return !!aviso(/^START K1 /); };
+  t('K1: dor moderada a grave que não cede avisa, sem opioide e com opioide fraco (codeína, tramadol)', k1(['paracetamol']) && k1(['codeina']) && k1(['tramadol']));
+  t('K1: com um opioide forte não avisa', !['morfina', 'fentanilo', 'buprenorfina', 'oxicodona', 'tapentadol'].some((c) => k1([c])));
+  t('K1: só «dor moderada a grave», sem dizer que o resto falhou, não avisa', !k1(['paracetamol'], ''));
+  abre('paracetamol'); marca('defVitD', 'defVitDRisco'); marca('dorModGrave', 'dorModGraveSemResposta'); doc.getElementById('clFimVida').checked = true; guarda();
+  t('H5 e K1: em fim de vida não aparecem, como os outros START', !aviso(/^START (H5|K1) /) && !!aviso(/^START não aplicado/));
+
   // --- 3. a janela das qualificações só abre se houver alguma que se possa marcar
   const icone = (id) => !doc.querySelector(`#clDxContainer [data-dx-editar="${id}"]`).classList.contains('hidden');
   abre('paracetamol'); caixa('hta').click();
@@ -625,7 +694,8 @@ secao('14c. Dados clínicos: todos os campos que uma regra usa se podem preenche
   }));
   // --- 4. o que não serve para a guia fica fechado
   abre('paracetamol');
-  t('só com paracetamol: fechado o que pede um fármaco que não está na guia', ['fragilidade', 'insufResp', 'gave', 'bacteriuriaAssintomatica', 'edemaMaleolar', 'tev', 'quedas', 'insonia', 'artrose', 'hemorragiaRisco', 'qtc', 'k', 'na', 'fc'].every((id) => !aberto(id)));
+  t('só com paracetamol: fechado o que pede um fármaco que não está na guia', ['fragilidade', 'insufResp', 'gave', 'bacteriuriaAssintomatica', 'edemaMaleolar', 'tev', 'insonia', 'artrose', 'hemorragiaRisco', 'qtc', 'k', 'na', 'fc'].every((id) => !aberto(id)));
+  t('«Quedas recorrentes» está sempre aberto: conta para o START H5', aberto('quedas'));
   abre('sinvastatina'); t('fragilidade abre com uma estatina', aberto('fragilidade'));
   abre('diazepam'); t('insuficiência respiratória abre com uma benzodiazepina', aberto('insufResp'));
 
@@ -729,7 +799,7 @@ secao('15. Análise: STOPP/START e equivalências');
     const unicos = (re) => new Set([...html.matchAll(re)].flatMap((m) => cod(m[1])));
     const st = unicos(/(?:START |\bstart\(')([A-L]\d+(?:[/–][A-L]?\d+)*)(?=',| —)/g);
     const sp = new Set([...unicos(/['"`]STOPP ([A-M]\d+(?:[/–][A-M]?\d+)*)(?= —| \/ START)/g), ...unicos(/^\s*\['[^']+', \d+, '(E\d+)'/gm), 'A3']);   // o A3 é o separador Duplicados
-    t('Sobre: 133 STOPP e 55 START, contados no código, sem o H5 nem o K1', sp.size === 133 && st.size === 55 && !st.has('H5') && !st.has('K1'));
+    t('Sobre: 133 STOPP e 57 START, contados no código, com o H5 e o K1', sp.size === 133 && st.size === 57 && st.has('H5') && st.has('K1'));
   }
   SET('clinicalData', 'null');
 }
@@ -2814,7 +2884,7 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
       t('o mesmo aviso no fim da análise da guia e na FAQ das ferramentas', (html.split(AVISO).length - 1) === 5);
       t('Sobre → Aviso: a quem se destina e sem marcação CE', html.includes('Para médicos e outros profissionais de saúde; não se destina a doentes. Não tem marcação CE como dispositivo médico.'));
       t('Contacto: pede que se diga um erro num cálculo ou num valor', /erro num cálculo ou num valor/.test($('contactView').textContent) && /Não envie nomes/.test($('contactView').textContent));
-      t('STOPP/START: o crédito da análise não diz «parcial» e bate certo com o «Sobre»', !/implementação parcial/.test(html) && /Estão incluídos 188 dos 190, 3 deles/.test(html) && /188 dos 190 critérios da versão 3: os 133 STOPP e\s+55 dos 57 START/.test(html) && /inclui 188 dos 190 critérios da versão 3 \(faltam o START H5 e o START K1\)/.test(html) && !/189 critérios|56 START|[Cc]onteúdo clínico (dos critérios )?não/.test(html));
+      t('STOPP/START: o crédito da análise não diz «parcial» e bate certo com o «Sobre»', !/implementação parcial/.test(html) && /Estão incluídos os 190, 3 deles/.test(html) && /incluídos os 190 critérios da versão 3: 133 STOPP e\s+57 START/.test(html) && /inclui os 190 critérios da versão 3\./.test(html) && !/188 dos 190|189 critérios|5[56] START|55 dos 57|[Cc]onteúdo clínico (dos critérios )?não/.test(html));
     }
     // não há botão «Copiar para o SOAP»; a duração fica dentro da caixa
     pede('Amoxicilina', 'Otite média aguda', 0, 12, 2);

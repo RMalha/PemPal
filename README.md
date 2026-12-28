@@ -330,8 +330,7 @@ convertidos em regras de avaliação automática, ligadas às DCI e apresentaç�
 Portugal. Alguns critérios foram simplificados, para se poderem avaliar com os dados que o programa
 recolhe. Para a redação completa, veja o artigo original.
 
-**Cobertura:** 188 dos 190 critérios da versão 3: os 133 STOPP e 55 dos 57 START. Faltam o START H5
-(vitamina D com défice confirmado) e o START K1 (opioide potente na dor moderada a grave). Três (STOPP A1, A2 e START A1)
+**Cobertura:** os 190 critérios da versão 3: 133 STOPP e 57 START. Três (STOPP A1, A2 e START A1)
 dependem da indicação de cada prescrição e surgem como pergunta de revisão, não como alerta
 automático. Cada critério só é avaliado se os dados clínicos de que depende estiverem preenchidos —
 a ausência de alerta não significa conformidade.

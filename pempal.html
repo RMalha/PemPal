@@ -380,6 +380,27 @@
             .fc-assoc td[data-rotulo]::before { content:attr(data-rotulo); display:block; font-size:.75rem; font-weight:700; color:#4b5563; padding-top:.3rem; }
             .fc-assoc td:empty { display:none; }
         }
+        /* Guia e «Equivalências»: no telemóvel, cada medicamento é um bloco (na guia, só com as horas preenchidas); no papel, a guia continua em tabela */
+        @media screen and (max-width:42rem){
+            .fc-guia table, .fc-guia tbody, .fc-equiv table, .fc-equiv tbody { display:block; width:100%; min-width:0; }
+            .fc-guia table { font-size:.875rem; }
+            .fc-guia thead, .fc-equiv thead { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+            .fc-guia tr:not(.hidden) { display:flex; flex-wrap:wrap; align-items:flex-start; gap:.25rem .5rem; padding:.5rem 0; }
+            .fc-guia td { padding:.2rem .5rem; }
+            .fc-guia td:first-child { flex:1 1 calc(100% - 7rem); }
+            .fc-guia td:last-child { flex:0 0 6rem; padding:0; text-align:right; }
+            .fc-guia td[data-rotulo] { order:1; }
+            .fc-guia td[colspan] { flex:0 0 100%; text-align:left; }
+            .fc-equiv tr { display:grid; grid-template-columns:6.5rem 1fr; padding:.5rem .75rem .75rem; }
+            .fc-equiv tr:not([hidden]) + tr:not([hidden]) { border-top:2px solid #e5e7eb; }
+            .fc-equiv td { padding:.2rem 0; text-align:left; white-space:normal; }
+            .fc-equiv td:first-child, .fc-equiv td:last-child { grid-column:1 / -1; }
+            .fc-equiv td:first-child { font-weight:600; }
+            .fc-guia td[data-rotulo]::before, .fc-equiv td[data-rotulo]::before { content:attr(data-rotulo); display:block; font-size:.75rem; font-weight:700; color:#4b5563; }
+            .fc-guia td:empty, .fc-equiv td:empty { display:none; }
+            .fc-guia td:last-child:not([colspan]) button { min-width:2.75rem; min-height:2.75rem; margin:0; }
+            .fc-equiv td button { min-height:2.75rem; }
+        }
         @media (pointer:coarse){
             .fc-assoc td button { min-height:2.75rem; margin-right:.5rem; }
             .fc-escolha button { padding:.6rem 0; }
@@ -499,7 +520,7 @@
             --vm:#40252b; --vm-tinta:#fca5a5; --vm-barra:#ef4444; --ev:#433021; --ev-barra:#f59e0b; }
         html.escuro .fc-sub { color:#d1d5db; }
         html.escuro .fc-ped-tabela tr, html.escuro .fc-est-tabela tr, html.escuro .fc-assoc tbody { border-color:#374151; }
-        html.escuro .fc-tabela th, html.escuro .fc-ped-tabela td[data-rotulo]::before, html.escuro .fc-est-tabela td[data-rotulo]::before, html.escuro .fc-assoc td[data-rotulo]::before { color:#d1d5db; }
+        html.escuro .fc-tabela th, html.escuro .fc-ped-tabela td[data-rotulo]::before, html.escuro .fc-est-tabela td[data-rotulo]::before, html.escuro .fc-assoc td[data-rotulo]::before, html.escuro .fc-guia td[data-rotulo]::before, html.escuro .fc-equiv td[data-rotulo]::before { color:#d1d5db; }
         @media (min-width:48rem){ html.escuro .fc-est-tabela th { background:#1f2937; box-shadow:inset 0 -2px #374151; } }
         html.escuro .fc-tabela td.fc-ok { background:rgba(16,185,129,.16); color:#a7f3d0; }
         html.escuro .nv-lembrar { color:#e5e7eb; }
@@ -586,7 +607,7 @@
                     <div id="guideLinkDisplay" class="hidden text-[11px] text-gray-500 break-all"></div>
                 </div>
 
-                <div class="table-container">
+                <div class="table-container fc-guia">
                     <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[820px]">
                         <thead>
                             <tr class="border-b border-gray-200 text-gray-500 font-medium">
@@ -783,11 +804,10 @@
                                em cada alerta é uma formulação abreviada, não a redação do artigo.
                                Alguns critérios foram simplificados, para se poderem avaliar com os dados que o
                                programa recolhe. Para a redação completa, veja o artigo original.</p>
-                            <p class="text-xs mt-2"><strong>Cobertura:</strong> estão incluídos 188 dos 190 critérios da versão 3: os 133 STOPP e
-                               55 dos 57 START. Faltam o START H5 (vitamina D com défice confirmado) e o START K1
-                               (opioide potente na dor moderada a grave). Três (STOPP A1 e A2, START A1) dependem da
+                            <p class="text-xs mt-2"><strong>Cobertura:</strong> estão incluídos os 190 critérios da versão 3: 133 STOPP e
+                               57 START. Três (STOPP A1 e A2, START A1) dependem da
                                indicação de cada prescrição: aparecem como pergunta de revisão, não como alerta.
-                               Os restantes 185 são avaliados a partir dos fármacos da guia e dos dados clínicos
+                               Os restantes 187 são avaliados a partir dos fármacos da guia e dos dados clínicos
                                introduzidos (o STOPP A3, duplicações, no separador Duplicados; as vacinas,
                                START L1–L4, como lembrete).
                                Por isso, <strong>a ausência de alerta não significa conformidade com os critérios</strong>.
@@ -2944,7 +2964,7 @@
             { aud:'geral', q:'Posso usar o PEMPal no telemóvel como se fosse uma aplicação?',
               a:'Sim. No menu (☰), escolha «Instalar App» e siga os passos para o seu telemóvel (Android, no Chrome, ou iPhone, no Safari). Fica um atalho no ecrã principal que abre o PEMPal em ecrã inteiro, como uma aplicação.' },
             { aud:'medico', q:'Para que servem os "Dados clínicos do utente"?',
-              a:'A maior parte dos critérios STOPP/START v.3 não se avalia só com a lista de fármacos: depende da função renal, da tensão arterial, do ionograma, dos diagnósticos e de há quanto tempo cada fármaco é tomado. O botão <strong>Dados clínicos</strong>, ao lado de «Analisar Guia», abre um formulário com esses campos. <strong>Um campo em branco só faz com que os critérios que dependem dele não sejam avaliados</strong>: nunca se assume que não há doença, por isso não haver alerta não quer dizer que não haja problema. O PEMPal inclui 188 dos 190 critérios da versão 3 (faltam o START H5 e o START K1). Três deles (STOPP A1, A2 e START A1) dependem da indicação de cada prescrição e aparecem como pergunta de revisão, não como alerta automático. A lista completa está no artigo original, com a referência em <em>Sobre</em>. Os dados só servem para a análise da guia que está aberta: não se gravam com a guia. Ao abrir a guia outra vez, põem-se de novo (ou colam-se do DocPilot).' },
+              a:'A maior parte dos critérios STOPP/START v.3 não se avalia só com a lista de fármacos: depende da função renal, da tensão arterial, do ionograma, dos diagnósticos e de há quanto tempo cada fármaco é tomado. O botão <strong>Dados clínicos</strong>, ao lado de «Analisar Guia», abre um formulário com esses campos. <strong>Um campo em branco só faz com que os critérios que dependem dele não sejam avaliados</strong>: nunca se assume que não há doença, por isso não haver alerta não quer dizer que não haja problema. O PEMPal inclui os 190 critérios da versão 3. Três deles (STOPP A1, A2 e START A1) dependem da indicação de cada prescrição e aparecem como pergunta de revisão, não como alerta automático. A lista completa está no artigo original, com a referência em <em>Sobre</em>. Os dados só servem para a análise da guia que está aberta: não se gravam com a guia. Ao abrir a guia outra vez, põem-se de novo (ou colam-se do DocPilot).' },
             { aud:'medico', q:'Porque é que algumas interações aparecem como "gravidade não classificada"?',
               a:'Porque as interações vêm de duas fontes: uma descreve a interação, a outra dá-lhe a gravidade (Major, Moderada ou Minor), e nem sempre têm os mesmos pares de fármacos. Quando um par só está na primeira, a interação aparece com a descrição e a gravidade fica <strong>por classificar</strong>: é melhor assinalá-lo do que inventar um nível que a fonte não dá. Estas interações aparecem em separado, com cor própria, e devem ser avaliadas caso a caso.' },
             { aud:'geral', q:'Os dados ficam guardados se eu fechar o navegador sem guardar a guia?',
@@ -3239,6 +3259,11 @@
         const FORMA_A_ESCOLHER=new Set(['morfina','messalazina','diclofenac']);
         const nomeDaForma=f=>/suposit/i.test(f) ? 'supositório' : /injet/i.test(f) ? 'injetável'
             : via(f)===-1 && !/^(gotas orais|solução oral)/i.test(f) ? 'oral' : f.split(',')[0].toLowerCase();
+        // O que não é de engolir diz a forma a seguir à dose («(injetável)»), na guia, no papel e na revisão da lista.
+        // Nestes, o Infarmed escreve «Solução para inalação por nebulização» e não são para nebulizador: quatro são para o nariz.
+        const NAO_E_NEBULIZADOR={'Vibrocil':'pulverização nasal', 'Vibrocil Actilong':'pulverização nasal', 'Vibrocil Actilong Mentol':'pulverização nasal',
+            'Rinerge':'pulverização nasal', 'Spiriva Respimat':'solução para inalação'};
+        const formaAVista=(f,nome)=> f && via(f)!==-1 ? ` (${/por nebulização/i.test(f) && NAO_E_NEBULIZADOR[nome] || nomeDaForma(f)})` : '';
         // comForma: nas substâncias de cima, uma linha por forma. O «rotulo» é só o que se mostra; a dose é sempre a mesma.
         // so: conta só com as apresentações que passam neste teste (a forma escrita numa lista).
         function doseOptionsFor(e, brandFilter, comForma, so){
@@ -3392,11 +3417,11 @@
                 const notesHtml = med.notes ? `<div class="text-[11px] text-gray-500 italic mt-0.5">${escapeHtml(med.notes)}</div>` : '';
                 const freqTxt = medFreqTexto(med);
                 const freqHtml = freqTxt ? ` <span class="font-bold text-orange-800 whitespace-nowrap">· ${freqTxt}</span>` : '';
-                tr.innerHTML=`<td class="py-3 px-2"><div class="font-medium">${escapeHtml(nome)} ${fcJunto(escapeHtml(med.doseTxt))}${freqHtml}</div>${notesHtml}</td>
-                    <td class="text-center py-3">${escapeHtml(med.jejum)}</td><td class="text-center py-3">${escapeHtml(med.peqAlmoco)}</td>
-                    <td class="text-center py-3">${escapeHtml(med.almoco)}</td><td class="text-center py-3">${escapeHtml(med.lanche)}</td>
-                    <td class="text-center py-3">${escapeHtml(med.jantar)}</td><td class="text-center py-3">${escapeHtml(med.deitar)}</td>
-                    <td class="text-center py-3 bg-orange-50/30 font-bold text-orange-900">${escapeHtml(med.sos)}</td>
+                tr.innerHTML=`<td class="py-3 px-2"><div class="font-medium">${escapeHtml(nome)} ${fcJunto(escapeHtml(med.doseTxt))}${escapeHtml(formaAVista(med.forma, med.nome))}${freqHtml}</div>${notesHtml}</td>
+                    <td class="text-center py-3" data-rotulo="Jejum">${escapeHtml(med.jejum)}</td><td class="text-center py-3" data-rotulo="Pequeno Almoço">${escapeHtml(med.peqAlmoco)}</td>
+                    <td class="text-center py-3" data-rotulo="Almoço">${escapeHtml(med.almoco)}</td><td class="text-center py-3" data-rotulo="Lanche">${escapeHtml(med.lanche)}</td>
+                    <td class="text-center py-3" data-rotulo="Jantar">${escapeHtml(med.jantar)}</td><td class="text-center py-3" data-rotulo="Deitar">${escapeHtml(med.deitar)}</td>
+                    <td class="text-center py-3 bg-orange-50/30 font-bold text-orange-900" data-rotulo="SOS">${escapeHtml(med.sos)}</td>
                     <td class="text-center py-3"><button onclick="editMed(${Number(med.id)})" title="Editar" class="text-gray-300 hover:text-orange-500 mr-1"><span class="material-icons text-sm">edit</span></button><button onclick="removeMed(${Number(med.id)})" title="Remover" class="text-gray-300 hover:text-red-500"><span class="material-icons text-sm">close</span></button></td>`;
                 tbody.appendChild(tr);
                 // Linha de impressão: nome do DCI + dose, com a marca comercial a negrito por baixo (à semelhança da guia em papel)
@@ -3407,7 +3432,7 @@
                 const freqPrint = freqTxt ? `<div class="font-bold">${freqTxt}</div>` : '';
                 // A nota fica dentro da célula do medicamento (como no ecrã): numa linha à parte, a grelha partia-se.
                 const notePrint = med.notes ? `<div class="text-[11px] italic">${escapeHtml(med.notes)}</div>` : '';
-                ptr.innerHTML=`<td class="border p-2 align-top"><div>${escapeHtml(med.dci||med.nome)} ${fcJunto(escapeHtml(med.doseTxt))}</div>${brandLine}${freqPrint}${notePrint}</td>
+                ptr.innerHTML=`<td class="border p-2 align-top"><div>${escapeHtml(med.dci||med.nome)} ${fcJunto(escapeHtml(med.doseTxt))}${escapeHtml(formaAVista(med.forma, med.nome))}</div>${brandLine}${freqPrint}${notePrint}</td>
                     <td class="border p-2 text-center align-top">${escapeHtml(med.jejum)}</td><td class="border p-2 text-center align-top">${escapeHtml(med.peqAlmoco)}</td>
                     <td class="border p-2 text-center align-top">${escapeHtml(med.almoco)}</td><td class="border p-2 text-center align-top">${escapeHtml(med.lanche)}</td>
                     <td class="border p-2 text-center align-top">${escapeHtml(med.jantar)}</td><td class="border p-2 text-center align-top">${escapeHtml(med.deitar)}</td>
@@ -5622,7 +5647,7 @@
                 const brandName=p.libertacao && escolhida ? escolhida[0] : p.brandFilter ? (p.entry.apres.find(a=>normalizePt((a[0].split(' ')[0]||a[0]))===p.brandFilter)||[])[0] : null;
                 const title=brandName ? `${p.entry.dci} (${brandName})` : p.entry.dci;
                 const doseOpts=['<option value="">— escolher dose —</option>']
-                    .concat(opts.map(o=>`<option value="${o.i}" ${o.i===p.apresIdx?'selected':''}>${escapeHtml(o.rotulo)}</option>`)).join('');
+                    .concat(opts.map(o=>`<option value="${o.i}" ${o.i===p.apresIdx?'selected':''}>${escapeHtml(o.rotulo===o.dose ? o.dose+formaAVista(p.entry.apres[o.i][1], p.entry.apres[o.i][0]) : o.rotulo)}</option>`)).join('');
                 const chips=[];
                 if(p.suggested) chips.push(`<span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded" title="A lista não dava uma informação exata (nome, dose ou hora). O PEMPal propôs uma: confirme ou mude.">sugerido${p.freq?' • '+FREQ_LABEL[p.freq]:''}: confirme</span>`);
                 else if(p.freq) chips.push(`<span class="text-[10px] bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded">${FREQ_LABEL[p.freq]}</span>`);
@@ -5637,7 +5662,7 @@
                     </div>
                     <div class="mt-2 flex items-center gap-2">
                         <label class="text-[10px] font-bold text-gray-400 uppercase">Dose</label>
-                        <select id="lpDose_${i}" onchange="listSetDose(${i}, this.value)" class="border-b border-gray-300 py-1 text-sm bg-transparent outline-none focus:border-orange-500">${doseOpts}</select>
+                        <select id="lpDose_${i}" onchange="listSetDose(${i}, this.value)" class="min-w-0 border-b border-gray-300 py-1 text-sm bg-transparent outline-none focus:border-orange-500">${doseOpts}</select>
                         <span id="lpDoseWarn_${i}" class="text-[10px] text-orange-600 font-bold ${p.apresIdx!=null?'hidden':''}">em falta</span>
                     </div>
                     <div class="mt-2 flex items-center gap-2">
@@ -6659,11 +6684,17 @@
             ]],
             ['Musculoesquelético e dor', [
                 ['osteoporose','Osteoporose ou fratura de fragilidade'],
+                ['defVitD','Défice de vitamina D confirmado (25-OH-D < 20 ng/ml ou < 50 nmol/l)',[
+                    ['defVitDRisco','Não sai de casa, tem quedas ou tem osteopenia (T-score entre −1,0 e −2,5)'],
+                ]],
                 ['artrose','Osteartrose'],
                 ['ar','Artrite reumatoide ativa'],
                 ['dorNeuropatica','Dor neuropática localizada (ex.: nevralgia pós-herpética)'],
                 ['dorNaoNeuropatica','Dor não neuropática'],
                 ['dorLigeira','Dor ligeira'],
+                ['dorModGrave','Dor moderada a grave (não de artrite nem de artrose)',[
+                    ['dorModGraveSemResposta','Paracetamol, AINE ou opioide fraco sem efeito, ou insuficientes para esta dor'],
+                ]],
             ]],
             ['Hemorragia e trombose', [
                 ['tev','Tromboembolismo venoso prévio',[
@@ -6727,6 +6758,7 @@
             disfuncaoEretil:'*', anemiaSintomatica:'*', deficienciaFerro:'*',
             faDescontrolada:'*', icFep:'*', ic:'*', hta:'*', tsv:'*',
             parkinsonIdiopatica:'*', depressao:'*', ansiedade:'*', refluxo:'*', obstipacao:'*',
+            defVitD:'*', defVitDRisco:'*', quedas:'*', dorModGraveSemResposta:'*',
             ar:'*', tfg:'*', tas:'*', tad:'*', ca:'*', fosforo:'*', hb:'*',
             sexo:['Fármacos que prolongam o intervalo QTc','Estrogénios sistémicos'],
             imc:['@paracetamol'],
@@ -6750,9 +6782,6 @@
             bpsd:['Antipsicóticos','Benzodiazepinas'],
             parkinsonismoInduzido:['Levodopa e agonistas dopaminérgicos'],
             epilepsia:['Memantina','Antiepiléticos'],
-            quedas:['Benzodiazepinas','Fármacos Z (hipnóticos)','Antipsicóticos','Antiepiléticos',
-                    'Anti-histamínicos 1ª geração','Opioides','Antidepressivos','Antidepressivos tricíclicos','Alfabloqueadores',
-                    'Anti-hipertensores de ação central','Antimuscarínicos urinários','Vasodilatadores'],
             insonia:['Benzodiazepinas','Antipsicóticos','Anti-histamínicos 1ª geração'],
             hipoglicemias:['Betabloqueadores'],
             gota:['Diuréticos tiazídicos'],
@@ -7794,7 +7823,8 @@
                             'DPOC moderada a grave com exacerbações frequentes: corticosteroide inalado em associação com broncodilatador de longa ação.');
                 }
                 if(dx('osteoporose')){
-                    if(!compSet.has('colecalciferol') && !compSet.has('calcifediol') && !compSet.has('calcitriol'))
+                    // o calcitriol não é suplemento de vitamina D: não cala o aviso
+                    if(!compSet.has('colecalciferol') && !compSet.has('calcifediol'))
                         start('H3','Vitamina D em falta na osteoporose',
                             'Suplementação com colecalciferol recomendada, sobretudo em pessoas com pouca exposição solar ou institucionalizadas.');
                     const antirreab=[...compSet].filter(c=>['denosumab','teriparatida','abaloparatida'].includes(c));
@@ -7805,6 +7835,14 @@
                         start('H7','Antirreabsortivo após teriparatida',
                             'Terminado o tratamento anabólico, é necessário um antirreabsortivo (bisfosfonato ou denosumab) para consolidar o ganho ósseo.');
                 }
+                // «experiencing falls»: conta também o campo «Quedas recorrentes». O calcitriol não é suplemento de vitamina D
+                if(dx('defVitD') && (dx('defVitDRisco') || dx('quedas')) && !compSet.has('colecalciferol') && !compSet.has('calcifediol'))
+                    start('H5','Vitamina D em falta com défice confirmado',
+                        '25-OH-D abaixo de 20 ng/ml (50 nmol/l) em pessoa que não sai de casa, tem quedas ou tem osteopenia: suplementação com vitamina D.');
+                // a classe «Opioides fortes» inclui o tramadol, que aqui conta como opioide fraco
+                if(dx('dorModGraveSemResposta') && !inClassKeys('Opioides fortes').some(k=>k!=='tramadol'))
+                    start('K1','Opioide forte a considerar na dor moderada a grave',
+                        'Dor que não é de artrite nem de artrose, em que o paracetamol, os AINE ou os opioides fracos não fizeram efeito ou são insuficientes.');
                 if(inClassKeys('Opioides').length && !inClassKeys('Laxantes').length)
                     start('K2','Laxante em falta com opioide',
                         'Todo o doente sob opioide regular deve ter laxante prescrito: a obstipação induzida por opioides não desenvolve tolerância.');
@@ -8658,7 +8696,7 @@
             const savePill=t=>`<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold whitespace-nowrap">${escapeHtml(t)}</span>`;
             const warnPill=t=>`<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold whitespace-nowrap">${escapeHtml(t)}</span>`;
             const swapBtnCls='text-[11px] font-bold uppercase px-3 py-1.5 rounded-md bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition';
-            // cls 'fc-assoc': cada associação já traz o seu <tbody> (no telemóvel é um bloco)
+            // cls 'fc-assoc' ou 'fc-equiv' (blocos no telemóvel): o corpo já traz o <tbody>
             const analysisTable=(tone,headHtml,bodyHtml,cls='')=>{
                 const border = tone==='save' ? 'border-emerald-200' : 'border-amber-200';
                 const headBg = tone==='save' ? 'bg-emerald-50 text-emerald-900' : 'bg-amber-50 text-amber-900';
@@ -8824,8 +8862,8 @@
                             : '';
                         return `<tr class="hover:bg-gray-50 transition-colors">
                             <td class="${tdCls} text-gray-800">${escapeHtml(r.label)}${tag}</td>
-                            <td class="${tdCls} text-gray-600 whitespace-nowrap">${custo}</td>
-                            <td class="${tdCls}">${delta}</td>
+                            <td class="${tdCls} text-gray-600 whitespace-nowrap" data-rotulo="Custo/dose">${custo}</td>
+                            <td class="${tdCls}" data-rotulo="Diferença">${delta}</td>
                             <td class="${tdCls} text-center">${acao}</td>
                         </tr>`;
                     }).join('');
@@ -8836,7 +8874,8 @@
                             <span class="font-bold text-xs uppercase tracking-wide">${escapeHtml(e.curLabel)}</span>
                             <span class="text-[10px] text-gray-500 uppercase tracking-wide">${escapeHtml(e.cls)}</span></div>${aviso}`;
                     wrap.innerHTML = cabecalho + analysisTable('save',
-                        `<th class="${thCls}">Dose equivalente</th><th class="${thCls}">Custo/dose</th><th class="${thCls}">Diferença</th><th class="${thCls} w-20"><span class="sr-only">Ação</span></th>`, rows);
+                        `<th class="${thCls}">Dose equivalente</th><th class="${thCls}">Custo/dose</th><th class="${thCls}">Diferença</th><th class="${thCls} w-20"><span class="sr-only">Ação</span></th>`,
+                        `<tbody class="divide-y divide-gray-100">${rows}</tbody>`, 'fc-equiv');
                     panel.appendChild(wrap);
                 });
                 // Resta o cartão "Sem fármacos abrangidos" (sev 'ok'), quando nenhum fármaco da
@@ -8872,7 +8911,7 @@
                     '<em>STOPP/START criteria for potentially inappropriate prescribing in older people: version 3</em>, '+
                     'Eur Geriatr Med 2023;14(4):625–632, '+
                     '<a href="https://doi.org/10.1007/s41999-023-00777-y" target="_blank" rel="noopener" class="underline hover:text-gray-600">doi:10.1007/s41999-023-00777-y</a>, '+
-                    '<a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" class="underline hover:text-gray-600">CC BY 4.0</a>. Alguns critérios foram simplificados. Estão incluídos 188 dos 190, 3 deles como pergunta de revisão (ver "Sobre").';
+                    '<a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" class="underline hover:text-gray-600">CC BY 4.0</a>. Alguns critérios foram simplificados. Estão incluídos os 190, 3 deles como pergunta de revisão (ver "Sobre").';
                 panel.appendChild(cred);
             };
 
