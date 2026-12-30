@@ -2336,6 +2336,9 @@ secao('19e. Ordem dos medicamentos na guia (setas)');
     t('chegado ao cimo, o teclado passa para a seta de descer', ordemEm('medsTableBody') === '201' && doc.activeElement === setas(73)[1] && setas(73)[0].disabled);
     const guiaOrdem = () => G('medications').map((m) => nomes.indexOf(m.dci)).join('');
     const g = JSON.parse(JSON.stringify(win.serializeCurrentGuide()));
+    const antes = Date.now(), copiado = JSON.parse(win.listaParaAPem().split('\n').slice(1).join('\n')), depois = Date.now();
+    t('«Passar para a PEM» leva a hora a que se copiou («copiada», inteiro) e mais nada de novo', Number.isInteger(copiado.copiada) && copiado.copiada >= antes && copiado.copiada <= depois
+      && Object.keys(copiado).sort().join() === 'copiada,medicamentos' && copiado.medicamentos.every((m) => Object.keys(m).join() === 'dci,nome,forma,dose,tomas,notas'));
     const pem = JSON.parse(win.listaParaAPem().split('\n').slice(1).join('\n')).medicamentos.map((m) => nomes.indexOf(m.dci)).join('');
     t('a ordem vai na guia guardada e na que passa para a PEM', g.meds.map((m) => nomes.indexOf(m.dci)).join('') === '201' && pem === '201');
     SET('medications', '[]'); win.loadGuideIntoTable(g);

@@ -6497,7 +6497,7 @@
 
         /* ===== PASSAR PARA A PEM (Ajudante PEM) ===========================================
            O caminho inverso da lista recebida: «Passar para a PEM» copia os fármacos da guia (só os
-           fármacos: sem o nome, o número nem as notas gerais do utente) para a área de transferência.
+           fármacos: sem o nome, o número nem as notas gerais do utente) e a hora da cópia («copiada») para a área de transferência.
            O Ajudante PEM (PEMPal para Windows ou MGF+) lê-a de lá, compara com a Medicação Habitual
            do utente aberto na PEM e só junta o que o médico confirmar. Daqui não sai nada para a rede. */
         const PEM_MARCA='PEMPal>PEM 1';
@@ -6513,14 +6513,14 @@
             const limpo=(v,n)=>String(v||'').replace(/\s+/g,' ').trim().slice(0,n);
             return PEM_MARCA+'\n'+JSON.stringify({medicamentos:medications.slice(0,60).map(m=>({
                 dci:limpo(m.dci,200), nome:limpo(m.nome,200), forma:limpo(m.forma,120), dose:limpo(m.doseTxt,80),
-                tomas:limpo(tomasPorExtenso(m),200), notas:limpo(m.notes,1000) }))});
+                tomas:limpo(tomasPorExtenso(m),200), notas:limpo(m.notes,1000) })), copiada:Date.now()});
         }
         async function passarParaAPem(){
             if(!medications.length){ alert('A guia ainda não tem medicamentos.'); return; }
             const ok=await fcCopiar(listaParaAPem());
             const n=medications.length;
             document.getElementById('passarPemTexto').innerHTML = ok
-                ? `<p><strong>${n===1?'O medicamento da guia ficou copiado':'Os '+n+' medicamentos da guia ficaram copiados'}.</strong> Vão só os medicamentos, sem o nome nem o número do utente.</p>
+                ? `<p><strong>${n===1?'O medicamento da guia ficou copiado':'Os '+n+' medicamentos da guia ficaram copiados'}.</strong> Vão só os medicamentos e a hora a que os copiou, sem o nome nem o número do utente.</p>
                    <ol class="list-decimal list-inside space-y-1">
                        <li>Abra o utente na <strong>PEM</strong>, no Edge.</li>
                        <li>No <strong>PEMPal para Windows</strong> (ou no botão PEMPal da barra do MGF+), em <strong>Ajudante PEM</strong>, escolha <strong>Atualizar medicação crónica</strong>. Na janela «Ajudante PEM» que se abre, escolha <strong>Da Guia para a PEM</strong>.</li>
