@@ -2120,11 +2120,11 @@ secao('19d-4. Estatinas com ezetimiba: os degraus');
     const n = JSON.parse(win.listaParaAPem().split('\n')[1]).medicamentos[0].notas.length; SET('medications', '[]'); return n === 1000; })());
 }
 
-secao('22b. Rotação de opioides (régua) e troca de antidepressivos');
+secao('22b. Equivalência de opioides e troca de antidepressivos');
 {
   const T = G('FC_TABELAS'), R = G('FC_REGUA'), S = G('FC_TROCAS').pares, $ = (id) => doc.getElementById(id), limpo = (x) => x.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
   const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b), ler = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
-  const NOMES = { fcOpiView: 'Rotação de opioides', fcAntView: 'Troca de antidepressivos' };
+  const NOMES = { fcOpiView: 'Equivalência de opioides', fcAntView: 'Troca de antidepressivos' };
   SET('medications', '[]'); const guiaAntes = JSON.stringify(G('medications')) + $('resultsContent').innerHTML;
   Object.keys(NOMES).forEach((v) => win.showView(v));
   t('estão as duas no menu «Ferramentas»', Object.values(NOMES).every((n) => [...doc.querySelectorAll('#toolsMenu a')].some((a) => a.textContent.trim() === n)));
@@ -2133,8 +2133,8 @@ secao('22b. Rotação de opioides (régua) e troca de antidepressivos');
   // os dados: na página estão os ficheiros de tools/ferramentas, e só com o que o ecrã usa
   t('a página tem os mesmos dados que tools/ferramentas', [['tabelas', T], ['opioides', R], ['antidepressivos', G('FC_TROCAS')]].every(([f, d]) => igual(d, ler(path.join(__dirname, 'tools/ferramentas', f + '.json')))));
   { const soTem = (o, ...c) => Object.keys(o).every((k) => c.includes(k));
-    t('os dados não trazem campos internos', soTem(T, 'fontes', 'opioides', 'antidepressivos') && soTem(R, 'pontos_morfina_oral_mg_dia', 'linhas') && soTem(G('FC_TROCAS'), 'pares')
-      && R.linhas.every((l) => soTem(l, 'sentido', 'farmaco', 'unidade', 'maximo', 'pontos', 'fontes', 'nota') && l.pontos.every((p) => soTem(p, 'morfina', 'valor')))
+    t('os dados não trazem campos internos', soTem(T, 'fontes', 'opioides', 'antidepressivos') && soTem(R, 'morfina', 'linhas') && soTem(G('FC_TROCAS'), 'pares')
+      && R.linhas.every((l) => soTem(l, 'farmaco', 'unidade', 'maximo', 'valores') && l.valores.length === R.morfina.length)
       && S.every((p) => soTem(p, 'de', 'para', 'acao', 'texto', 'espera', 'dose_inicial', 'aviso_rcm', 'nota', 'fontes') && (!p.aviso_rcm || soTem(p.aviso_rcm, 'gravidade', 'texto')))); }
   { const usadas = new Set((JSON.stringify([T.opioides, T.antidepressivos, R, S]).match(/"f(?:ontes)?":\[[^\]]*\]/g) || []).flatMap((x) => JSON.parse(x.slice(x.indexOf('[')))));
     t('todas as fontes citadas existem, e nenhuma está a mais ' + [...usadas].filter((k) => !T.fontes[k]).join(), igual([...usadas].sort(), Object.keys(T.fontes).sort())); }
@@ -2144,39 +2144,42 @@ secao('22b. Rotação de opioides (régua) e troca de antidepressivos');
   t('a equivalência entre benzodiazepinas saiu toda: menu, página, dados, fontes e perguntas', !$('fcBzdView') && !/equival[^.]{0,20}benzodiazepinas|benzo\.org\.uk|cbip\.be|10 mg de diazepam/i.test(html)
     && !/benzodiazep|diazepam/i.test(JSON.stringify([T, R, S]) + $('toolsMenu').textContent));
 
-  // régua: cada casa do ecrã, desdobrada pelas colunas que ocupa, contra os dados
-  const opi = $('fcOpiView'), P = R.pontos_morfina_oral_mg_dia;
-  const casas = (tr) => [...tr.querySelectorAll('td')].flatMap((c) => { const d = c.cloneNode(true); d.querySelectorAll('.fce-tel').forEach((e) => e.remove()); return Array(c.colSpan).fill(limpo(d.textContent)); });
-  const regua = (raiz) => ['b1', 'b2'].map((b) => [...raiz.querySelectorAll(`.fce-${b} .fce-ln`)]);
-  t('régua: a morfina está em cima, por ordem', igual([...opi.querySelectorAll('.fce-mo th')].slice(1).map((x) => +x.textContent), P) && P.every((p, i) => !i || p > P[i - 1]));
-  { const linhas = regua(opi), maus = []; let n = 0;
-    ['da_morfina', 'para_morfina'].forEach((sentido, i) => {
-      const L = R.linhas.filter((l) => l.sentido === sentido), sem = T.opioides.linhas_sem_numero.filter((x) => x.sentido === sentido);
-      if (linhas[i].length !== L.length + sem.length) maus.push('n.º de linhas');
-      L.forEach((l, k) => { const tr = linhas[i][k], c = casas(tr), nome = limpo(tr.querySelector('th').textContent).toLowerCase();
-        if (c.length !== P.length || !nome.includes(l.farmaco.toLowerCase()) || !nome.includes(l.unidade.toLowerCase()) || (l.maximo && !nome.includes('máximo: ' + l.maximo)) || (l.nota && !nome.includes(limpo(l.nota).toLowerCase()))) maus.push(l.farmaco);
-        P.forEach((p, j) => { const v = l.pontos.find((x) => x.morfina === p).valor; n++;
-          if (c[j] !== (typeof v === 'number' ? String(v).replace('.', ',') + (l.unidade === 'µg/h' ? ' µg/h' : '') : v)) maus.push(`${l.farmaco} ${p}: ${c[j]}`); }); });
-      sem.forEach((x, k) => { if (casas(linhas[i][L.length + k]).some((v) => v !== x.texto) || !linhas[i][L.length + k].textContent.toLowerCase().includes(x.farmaco.toLowerCase())) maus.push('sem número: ' + x.farmaco); });
-    });
-    t(`régua: as ${n} casas são as dos dados ` + maus.slice(0, 3).join(' /// '), n === R.linhas.length * P.length && !maus.length); }
-  { // escritos à mão, para um engano no ficheiro não passar
-    const linha = (b, nome) => casas(regua(opi)[b].find((tr) => limpo(tr.querySelector('th').textContent).includes(nome))).join(' ');
-    t('régua: hidromorfona, oxicodona e fentanilo', linha(0, 'Para hidromorfona') === '4 6 8 12 18 24 36 48' && linha(0, 'Para oxicodona') === '10 15 20 30 45 60 90 120' && linha(0, 'Para fentanilo') === '– 12 µg/h 12 µg/h 12 µg/h 25 µg/h 25 µg/h 50 µg/h 75 µg/h');
-    t('régua: do fentanilo e da metadona não há número', /^(sem número: o RCM não permite ?)+$/.test(linha(1, 'De fentanilo')) && /^(sem número: só com um especialista ?)+$/.test(linha(1, 'De metadona')) && /^(sem número: só com um especialista ?)+$/.test(linha(0, 'Para metadona'))); }
-  t('régua: em janelas estreitas, «µg/h» sai das casas dos adesivos (não cabia) e fica no nome da linha', (() => { const m = /@media \(max-width:(\d+)px\)\{ \.fce-ad \.fce-pc-so \{ display:none; \} \}/.exec(html); return m && +m[1] >= 1030; })()
-    && regua(opi).flat().filter((tr) => tr.querySelector('.fce-ad')).every((tr) => /µg\/h/.test(tr.querySelector('th small').textContent)));
-  t('régua: a redução lê-se por cima dos números', limpo(opi.textContent).indexOf('Não é a dose a dar: reduzir 25 a 50%.') < limpo(opi.textContent).indexOf('Morfina oral') && opi.querySelector('thead .fce-red p').textContent.includes('Não é a dose a dar'));
-  { const b = $('fcOpiFontes'); b.click(); const abriu = opi.classList.contains('fce-com-fontes') && b.textContent === 'Esconder fontes' && b.getAttribute('aria-pressed') === 'true'; b.click();
-    t('régua: «Mostrar fontes» mostra e esconde', abriu && !opi.classList.contains('fce-com-fontes') && b.textContent === 'Mostrar fontes'); }
-  t('régua: cada linha com números tem a fonte', regua(opi).flat().every((tr) => tr.querySelector('.fce-fo a') || !/\d/.test(casas(tr).join(''))));
-  { const antes = JSON.stringify(R), v = $('fcOpiView'), conteudo = v.innerHTML;   // amanhã a régua ganha linhas: basta mudar os dados
-    R.linhas.push({ sentido: 'para_morfina', farmaco: 'Metadona', unidade: 'mg/dia', maximo: null, pontos: P.map((p, i) => ({ morfina: p, valor: i + 0.5 })), fontes: ['spmi'] });
-    v.innerHTML = ''; win.showView('fcOpiView');
-    const met = regua(v)[1].filter((tr) => /De metadona/.test(limpo(tr.textContent)));
-    t('régua: um fármaco novo nos dados aparece sozinho, e a linha «sem número» dele sai', met.length === 1 && casas(met[0]).join(' ') === P.map((p, i) => `${i},5`).join(' '));
-    R.linhas.pop(); v.innerHTML = ''; win.showView('fcOpiView');
-    t('régua: volta ao que estava', JSON.stringify(R) === antes && v.innerHTML === conteudo); }
+  // opioides: uma só tabela; cada casa do ecrã, desdobrada pelas colunas que ocupa, contra os dados e contra a folha do autor
+  const opi = $('fcOpiView'), P = R.morfina, tabela = opi.querySelector('table'), linhasOpi = () => [...opi.querySelectorAll('.fce-ln')];
+  const casas = (tr) => [...tr.querySelectorAll('td')].flatMap((c) => Array(c.colSpan).fill(c.classList.contains('fce-max') ? 'max' : limpo(c.textContent)));
+  const linha = (nome) => casas(linhasOpi().find((tr) => limpo(tr.querySelector('th').textContent).startsWith(nome)));
+  t('opioides: uma só tabela, com a morfina em cima por ordem e uma linha por fármaco', opi.querySelectorAll('table').length === 1 && igual([...tabela.querySelectorAll('thead th')].slice(1).map((x) => +x.textContent), P) && P.every((p, i) => !i || p > P[i - 1])
+    && igual(linhasOpi().map((tr) => limpo(tr.querySelector('th').firstChild.textContent)), ['Oxicodona', 'Hidromorfona', 'Tapentadol', 'Tramadol', 'Tramadol injetável', 'Codeína', 'Morfina subcutânea', 'Morfina endovenosa', 'Buprenorfina, adesivo', 'Fentanilo, adesivo']));
+  t('opioides: as casas são as dos dados', linhasOpi().every((tr, k) => igual(casas(tr), R.linhas[k].valores.map((v) => (v === null ? '' : String(v).replace('.', ','))))));
+  { const rep = (v, n) => Array(n).fill(v), de = (x) => x.split(' ').map((v) => (v === '.' ? '' : v));   // escritos à mão, para um engano no ficheiro não passar
+    const certo = { 'Oxicodona': de('5 10 15 20 25 30 35 40 45 50 55 60 65 70 75 80 85 90 100'), 'Hidromorfona': de('. 4 . 8 . 12 . 16 . 20 . 24 . 28 . 32 . 36 40'), 'Tapentadol': de('. 50 . 100 . 150 . 200 . 250 . 300 . 350 . 400 . 450 500'),
+      'Tramadol mg': [...de('50 100 150 200 250 300 350 400'), ...rep('max', 11)], 'Tramadol injetável': [...de('. . 100 . . 200 . . 300 . . 400'), ...rep('max', 7)], 'Codeína': ['', '200', ...rep('max', 17)],
+      'Morfina subcutânea': de('. 10 . 20 . 30 . 40 . 50 . 60 . 70 . 80 . . 100'), 'Morfina endovenosa': de('. . 10 . . 20 . . 30 . . 40 . . 50 . . 60 .'),
+      'Buprenorfina': [...rep('', 6), ...rep('35', 4), ...rep('52,5', 5), ...rep('70', 4)], 'Fentanilo': [...rep('', 3), ...rep('12,5', 3), ...rep('25', 6), ...rep('50', 7)] };
+    const maus = Object.keys(certo).filter((k) => !igual(linha(k), certo[k]));
+    t('opioides: os valores são os da folha do autor ' + maus.join(), !maus.length && Object.keys(certo).length === R.linhas.length);
+    // casa vazia: usa-se o valor à esquerda, que tem de ser o maior que não passa a dose de morfina
+    const esquerda = (nome, mg) => { let j = P.indexOf(mg); while (j >= 0 && linha(nome)[j] === '') j--; return j < 0 ? null : linha(nome)[j]; };
+    t('opioides: o valor da esquerda de uma casa vazia', esquerda('Hidromorfona', 110) === '20' && esquerda('Tapentadol', 90) === '200' && esquerda('Tramadol injetável', 110) === '300' && esquerda('Morfina endovenosa', 200) === '60' && esquerda('Morfina subcutânea', 180) === '80' && esquerda('Fentanilo', 30) === null && esquerda('Buprenorfina', 60) === null
+      && R.linhas.every((l) => { const n = l.valores.filter((v) => typeof v === 'number'); return n.every((v, i) => !i || v >= n[i - 1]); })); }
+  { const max = { Tramadol: 400, 'Tramadol injetável': 400, 'Codeína': 240, Tapentadol: 500 };
+    t('opioides: as casas acima do máximo são cinzentas, com o máximo escrito na linha', R.linhas.every((l) => { const m = max[l.farmaco], tem = l.valores.includes('max'); return m ? l.maximo === m && l.valores.every((v) => typeof v !== 'number' || v <= m) : !tem; })
+      && [...opi.querySelectorAll('.fce-max')].length === 3 && [...opi.querySelectorAll('.fce-max')].every((c) => c.getAttribute('aria-label') === 'acima do máximo' && !c.textContent)); }
+  // no telemóvel: as colunas à vista cabem inteiras e a tabela para sempre no início de uma, até à última
+  { const larg = G('fcOpiLargura'), n = P.length, regra = (s) => (html.split('@media (max-width:1100px){')[1].split('@media')[0].split(s + ' {')[1] || '').split('}')[0];
+    t('opioides: ao deslizar, nenhuma coluna fica a meio', Array.from({ length: 900 }, (_, i) => i + 200).every((w) => { const c = (larg(w) - 150) / n, vistas = (w - 150) / c, falta = (larg(w) - w) / c;
+      return c >= 45 && Math.abs(vistas - Math.round(vistas)) < 1e-6 && Math.abs(falta - Math.round(falta)) < 1e-6 && falta > -1e-6; }));
+    t('opioides: a tabela para no início de uma coluna e o número do adesivo fica preso dos dois lados', /scroll-snap-type:x mandatory; scroll-padding-left:150px/.test(regra('.fce-rolo')) && /width:var\(--larg,/.test(regra('.fce-rg'))
+      && /scroll-snap-align:start/.test(regra('.fce-rg thead th:not(:first-child)')) && /position:sticky; left:150px; right:0;/.test(regra('.fce-rg td span')) && /width:150px/.test(regra('.fce-c1'))); }
+  { const notas = T.opioides.notas.map((x) => x.t + ' ' + x.v), detalhes = [...opi.querySelectorAll('details')], tem = (r) => notas.some((x) => r.test(x));
+    t('opioides: à vista fica uma só linha de aviso, por cima da tabela', limpo(opi.querySelector('.fce-cab p').textContent) === 'Doses por dia (24 h) aproximadamente iguais. Só para consulta. Ao trocar de opioide, reduzir a dose 25 a 50%. Não usar para sair dos adesivos.' && !opi.querySelector('.fce-smp'));
+    t('opioides: nas linhas só o nome, a unidade e o máximo', linhasOpi().every((tr, k) => { const l = R.linhas[k]; return limpo(tr.querySelector('th').textContent).replace(/ /g, '') === `${l.farmaco}${l.unidade}${l.maximo ? `máx.${l.maximo}${l.unidade}` : ''}`.replace(/ /g, ''); }));
+    t('opioides: «Notas» e «Fontes» fechadas, com as notas dos dados', igual(detalhes.map((d) => d.querySelector('summary').textContent), ['Notas', 'Fontes']) && detalhes.every((d) => !d.open) && igual([...detalhes[0].querySelectorAll('li')].map((x) => limpo(x.textContent)), notas));
+    t('opioides: o que saiu de cima e das linhas está nas Notas', [/casa vazia ou entre dois valores, usar o valor à esquerda; se não houver, não usar\. Casa cinzenta: acima do máximo\./, /^Reduzir 50% ou mais: para a morfina, ou se idoso, frágil, dose alta/, /^Adesivo de fentanilo: .*Aos 70, 80 e 130 mg de morfina, ou vindo da oxicodona ou hidromorfona: o adesivo abaixo \(mínimo 12,5\)/, /^Sair do adesivo de fentanilo: o RCM não permite/, /^Adesivo de buprenorfina: .*O de 70 não é para começar/, /^Sair do adesivo de buprenorfina: não usar estes valores\. Esperar 24 h/, /^Codeína: só para passar para a morfina/, /^Resgate, por toma: .*1\/10 a 1\/6 da dose diária já reduzida e convertida em morfina oral/, /com naloxona, paracetamol ou dexcetoprofeno, contar só o opioide/, /^Metadona: sem número/].every(tem));
+    t('opioides: quem procurar o nome antigo encontra-o na pergunta frequente', /Rotação de opioides.*régua/.test(G('FAQ_DATA').find((x) => x.vista === 'fcOpiView').a) && !/Rotação de opioides/.test($('toolsMenu').textContent + opi.textContent));
+    const g = T.opioides.grupos_de_fontes;
+    t('opioides: as fontes do folheto à parte das outras, e os RCM não estão nas do folheto', g.length === 2 && g[0].titulo === 'A maior parte dos valores vem de um folheto impresso, sem autor identificado, que cita:' && g[1].titulo === 'Avisos e restantes valores:' && g[0].f.every((k) => !/RCM/.test(T.fontes[k].curto)) && ['escDor', 'spsEq'].every((k) => g[1].f.includes(k) && T.fontes[k].para === 'codeína')
+      && igual([...detalhes[1].querySelectorAll('ul')].map((u) => u.children.length), g.map((x) => x.f.length))); }
 
   // antidepressivos: os pares todos, escolhidos no ecrã
   const ant = $('fcAntView'), res = $('fcAntRes'), lista = (n) => [...ant.querySelectorAll(`[name=fcAnt${n}]`)], farm = [...new Set(S.map((p) => p.de))];
@@ -2230,15 +2233,15 @@ secao('22b. Rotação de opioides (régua) e troca de antidepressivos');
   const txt = Object.fromEntries(Object.keys(NOMES).map((v) => [v, limpo($(v).textContent)])), sobre = limpo($('aboutView').textContent), leia = limpo(fs.readFileSync(path.join(__dirname, 'README.md'), 'utf8'));
   for (const v of Object.keys(NOMES)) {
     t(`${NOMES[v]}: frases de baixo e lista das fontes`, txt[v].includes('não substitui o julgamento clínico. Verifique sempre os valores e confirme na fonte.') && txt[v].includes('Para médicos e outros profissionais de saúde; não se destina a doentes. Não tem marcação CE como dispositivo médico.')
-      && txt[v].includes('Os folhetos portugueses foram lidos numa cópia pública, e não no Infomed: confirme no Infomed, pelo nome do medicamento.') && /Nenhuma destas entidades reviu ou aprova/.test(txt[v]) && new RegExp(`Lista completa das fontes \\(${$(v).querySelectorAll('.fce-fim li').length}\\)`).test(txt[v]));
+      && txt[v].includes('Os folhetos portugueses foram lidos numa cópia pública, e não no Infomed: confirme no Infomed, pelo nome do medicamento.') && /Nenhuma destas entidades reviu ou aprova/.test(txt[v]) && (v === 'fcOpiView' || new RegExp(`Lista completa das fontes \\(${$(v).querySelectorAll('.fce-fim li').length}\\)`).test(txt[v])));
     t(`${NOMES[v]}: ligações por https, noutro separador`, [...$(v).querySelectorAll('a')].length > 10 && [...$(v).querySelectorAll('a')].every((a) => /^https:\/\//.test(a.href) && a.target === '_blank' && /noopener/.test(a.rel)));
-    t(`${NOMES[v]}: o número não se separa da unidade`, !/\d (mg|µg|h|dias?|semanas?)(?![a-zç])/.test([...$(v).querySelectorAll('.fce-ln, .fce-pts, .fce-red, .fce-res')].map((x) => x.textContent).join(' ')));
+    t(`${NOMES[v]}: o número não se separa da unidade`, !/\d (mg|µg|h|dias?|semanas?)(?![a-zç])/.test([...$(v).querySelectorAll('.fce-ln, .fce-pts, .fce-smp, .fce-res')].map((x) => x.textContent).join(' ')));
   }
   const LIVRO = /Taylor DM, Barnes TRE, Young AH\. \*?The Maudsley Prescribing Guidelines in Psychiatry\.\*? 14\.ª ed\. Wiley-Blackwell; 2021\. Tabela 3\.7, pp\. 338-341/, NOSSO = 'Os autores e a editora do livro e o NHS SPS não reviram nem aprovam esta página.', LICENCA = 'As regras da troca de antidepressivos não estão sob nenhuma licença Creative Commons. Os direitos sobre as obras citadas são dos seus titulares.';
   t('Maudsley e NHS SPS: citação e «não reviram nem aprovam», no ecrã, em «Sobre» e no README', [txt.fcAntView, sobre, leia].every((x) => LIVRO.test(x) && x.includes(NOSSO) && x.includes('© NHS Specialist Pharmacy Service')) && T.fontes.maudsley.url === 'https://www.maudsley-prescribing-guidelines.co.uk/');
   t('as regras da troca não estão sob licença Creative Commons: em «Sobre» e no README', [sobre, leia].every((x) => x.includes(LICENCA)));
   t('perguntas frequentes: dizem o que são', Object.values(NOMES).every((n) => G('FAQ_DATA').some((x) => x.q === `O que é a ${n}?` && /Não usa os dados da guia/.test(x.a))));
-  for (const v of Object.keys(NOMES)) if (PROIBIDAS.test(txt[v])) comPalavra.push(NOMES[v]);
+  for (const v of Object.keys(NOMES)) if (PROIBIDAS.test(txt[v].replace('há pouca informação sobre a dose certa', ''))) comPalavra.push(NOMES[v]);   // a frase do revisor clínico nega, não promete
   { const faq = G('FAQ_DATA').filter((x) => x.vista); faq.filter((x) => PROIBIDAS.test(x.q + ' ' + x.a)).forEach((x) => comPalavra.push(x.q));
     t('sem as palavras que não servem, nos dois ecrãs, nos pares todos e nas perguntas ' + comPalavra.slice(0, 3).join(', '), faq.length === 2 && !comPalavra.length); }
   t('abrir e usar as duas não mexe na guia', JSON.stringify(G('medications')) + $('resultsContent').innerHTML === guiaAntes);
@@ -2530,7 +2533,7 @@ secao('19e. Listas, separadores e nome da guia');
   // as ferramentas num só menu, à vista no topo, no computador e no telemóvel
   const menuF = $('toolsMenu');
   t('ferramentas: um só menu, no topo, com as cinco', !!menuF && menuF.closest('header') && !$('toolsBtn').classList.contains('hidden')
-    && [...menuF.querySelectorAll('a')].map((a) => a.textContent).join() === 'Antibioterapia,Doses pediátricas,Estatinas,Rotação de opioides,Troca de antidepressivos');
+    && [...menuF.querySelectorAll('a')].map((a) => a.textContent).join() === 'Antibioterapia,Doses pediátricas,Estatinas,Equivalência de opioides,Troca de antidepressivos');
   t('ferramentas: já não estão no ☰ nem por cima da guia', !/fc(Atb|Ped|Est|Opi|Ant)View/.test($('hamburgerMenu').innerHTML + $('guideContentView').innerHTML));
   if (menuF) {
     const fechado = (id) => $(id).classList.contains('hidden');

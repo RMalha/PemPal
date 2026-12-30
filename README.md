@@ -354,7 +354,7 @@ partilha nos mesmos termos. Por isso os dados de interações dentro do `pempal.
 dos fármacos corrigida em 24 frases-tipo e herança de interações por sais e ésteres.
 Nenhuma destas fontes subscreve o PEMPal.
 
-**Rotação de opioides** — tabela própria (`tools/ferramentas/opioides.json`), com a fonte em cada linha.
+**Equivalência de opioides** — texto e desenho nossos, com os valores das fontes indicadas no fim da página (`tools/ferramentas/opioides.json`).
 Contém informação do setor público com a [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
 © NHS Specialist Pharmacy Service, nos textos do NHS SPS.
 Nenhuma das entidades citadas reviu ou aprova esta tabela.

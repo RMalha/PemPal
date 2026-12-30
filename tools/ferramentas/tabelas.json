@@ -1,9 +1,38 @@
 {
  "fontes": {
+  "barboteo": {
+   "curto": "González-Barboteo 2010",
+   "longo": "González-Barboteo J e colaboradores, artigo sobre rotação de opioides na dor oncológica refratária. Med Clin (Barc). 2010;135(13):617-622",
+   "url": "https://doi.org/10.1016/j.medcli.2010.06.006"
+  },
+  "torres": {
+   "curto": "Torres Morera 2011",
+   "longo": "Torres Morera LM, artigo sobre o tapentadol retard na dor crónica intensa. Rev Soc Esp Dolor. 2011;18(5):283-290"
+  },
+  "mcpherson": {
+   "curto": "McPherson 2010",
+   "longo": "McPherson ML, livro sobre equivalências entre opioides, em inglês. Bethesda: American Society of Health-System Pharmacists; 2010",
+   "url": "https://openlibrary.org/works/OL18568088W"
+  },
+  "ritto": {
+   "curto": "Manual de Dor Crónica 2017",
+   "longo": "Ritto C, Naves F, Rocha FD, Costa I, Diniz L, Raposo MB, Pina PR, Milhomens R, Faustino SA. Manual de Dor Crónica. Lisboa; 2017"
+  },
+  "teoh": {
+   "curto": "Teoh e Camm 2012 (NICE CG140)",
+   "longo": "Teoh PJ, Camm CF, resumo da orientação CG140 do NICE sobre opioides em cuidados paliativos. Ann Med Surg (Lond). 2012;1:44-48",
+   "url": "https://doi.org/10.1016/s2049-0801(12)70013-4"
+  },
+  "normonES": {
+   "curto": "RCM espanhol Tramadol Normon 12/2026",
+   "longo": "RCM espanhol do Tramadol Normon injetável (AEMPS, 63734), secção 4.2",
+   "url": "https://cima.aemps.es/cima/dochtml/ft/63734/FT_63734.html"
+  },
   "escDor": {
    "curto": "Escócia 2026",
    "longo": "Governo da Escócia, Quality prescribing for chronic pain, 2026-2029, tabela 19",
-   "url": "https://www.gov.scot/publications/quality-prescribing-chronic-pain-guide-improvement-2026-2029/pages/16/"
+   "url": "https://www.gov.scot/publications/quality-prescribing-chronic-pain-guide-improvement-2026-2029/pages/16/",
+   "para": "codeína"
   },
   "rcmFent": {
    "curto": "RCM fentanilo, INFARMED 12/2026",
@@ -18,12 +47,8 @@
   "spsEq": {
    "curto": "NHS SPS 2025, equivalências",
    "longo": "NHS Specialist Pharmacy Service, Estimating dose equivalence from oral morphine to other opioids, abril de 2025",
-   "url": "https://sps.nhs.uk/articles/estimating-dose-equivalence-from-oral-morphine-to-other-opioids/"
-  },
-  "eapc": {
-   "curto": "EAPC 2012",
-   "longo": "Caraceni e colaboradores, recomendações da EAPC para a dor oncológica, 2012",
-   "url": "https://wl.uwm.edu.pl/sites/default/files/download/202502/caraceni.pdf"
+   "url": "https://sps.nhs.uk/articles/estimating-dose-equivalence-from-oral-morphine-to-other-opioids/",
+   "para": "codeína"
   },
   "sevredolES": {
    "curto": "RCM espanhol Sevredol 12/2026",
@@ -69,11 +94,6 @@
    "curto": "Folheto Tramal retard 12/2026",
    "longo": "Folheto português do Tramal retard (tramadol)",
    "url": "https://extranet.infarmed.pt/INFOMED-fo/"
-  },
-  "fpm": {
-   "curto": "FPM",
-   "longo": "Faculty of Pain Medicine, Opioids Aware (só ligação)",
-   "url": "https://www.fpm.ac.uk/opioids-aware-structured-approach-opioid-prescribing/dose-equivalents-and-changing-opioids"
   },
   "maudsley": {
    "curto": "Maudsley, 14.ª ed., 2021, tabela 3.7",
@@ -238,75 +258,90 @@
  },
  "opioides": {
   "ligado": true,
-  "cima": "Tabela só para consulta. Os valores são aproximados e as fontes nem sempre concordam. A dose decide-se doente a doente.",
-  "sempre": [
-   "Não é a dose a dar: reduzir 25 a 50%. Idoso ou frágil, dose alta, má tolerância ou subida rápida: 50% ou mais.",
-   "Ler só no sentido da seta. Entre dois valores, usar o da esquerda. Abaixo do primeiro, não usar.",
-   "Para começar um adesivo (fentanilo ou buprenorfina): não aplicar a redução. Não usar a régua para sair do fentanilo."
-  ],
-  "notas_a_mais": [
+  "cima": "Doses por dia (24 h) aproximadamente iguais. Só para consulta.",
+  "aviso": "Ao trocar de opioide, reduzir a dose 25 a 50%. Não usar para sair dos adesivos.",
+  "notas": [
    {
-    "sentido": "da_morfina",
-    "farmaco": "Fentanilo, adesivo",
-    "texto": "Adesivo de 100 µg/h: 315 a 404 mg de morfina."
+    "t": "Ler a tabela:",
+    "v": "casa vazia ou entre dois valores, usar o valor à esquerda; se não houver, não usar. Casa cinzenta: acima do máximo."
+   },
+   {
+    "t": "Reduzir 50% ou mais:",
+    "v": "para a morfina, ou se idoso, frágil, dose alta, má tolerância ou subida rápida da dose. Ao pôr um adesivo, em vez de reduzir, seguir a nota dele."
+   },
+   {
+    "t": "Resgate, por toma:",
+    "v": "morfina oral de libertação imediata, 1/10 a 1/6 da dose diária já reduzida e convertida em morfina oral. Mais de 2 por dia: rever a dose."
+   },
+   {
+    "t": "Adesivo de fentanilo:",
+    "v": "só para quem já toma e tolera opioides. Aos 70, 80 e 130 mg de morfina, ou vindo da oxicodona ou hidromorfona: o adesivo abaixo (mínimo 12,5). Avaliar às 24 h e trocar às 72 h. Não cortar."
+   },
+   {
+    "t": "Sair do adesivo de fentanilo:",
+    "v": "o RCM não permite usar estes valores. Começar com dose baixa e subir devagar; o fentanilo demora 20 h ou mais a descer para metade."
+   },
+   {
+    "t": "Adesivo de buprenorfina:",
+    "v": "o RCM aconselha começar pelo de 35; perto dos 120 mg de morfina, pode ser o de 52,5. O de 70 não é para começar. Manter o medicamento anterior nas primeiras 12 h (exceto se era um adesivo). Avaliar às 24 h e trocar, no máximo, às 96 h. No máximo, 2 adesivos."
+   },
+   {
+    "t": "Sair do adesivo de buprenorfina:",
+    "v": "não usar estes valores. Esperar 24 h depois de o tirar e começar com dose baixa; há pouca informação sobre a dose certa."
+   },
+   {
+    "t": "Calor e febre:",
+    "v": "aumentam a absorção dos adesivos."
+   },
+   {
+    "t": "Codeína:",
+    "v": "só para passar para a morfina."
+   },
+   {
+    "t": "Morfina subcutânea para oral:",
+    "v": "o RCM conta ×2; ajustar ao doente, a redução de 50% pode ser demais."
+   },
+   {
+    "t": "Metadona:",
+    "v": "sem número nesta tabela; trocar só com um especialista."
+   },
+   {
+    "t": "Associações:",
+    "v": "com naloxona, paracetamol ou dexcetoprofeno, contar só o opioide."
+   },
+   {
+    "t": "Rim e fígado:",
+    "v": "com oxicodona, começar com uma dose mais baixa. Na doença grave, não usar tapentadol nem tramadol retard. Na doença do rim, o fentanilo e a buprenorfina são alternativas à morfina; com morfina, reduzir a dose ou espaçar as tomas."
    }
   ],
-  "linhas_sem_numero": [
+  "grupos_de_fontes": [
    {
-    "sentido": "da_morfina",
-    "farmaco": "Metadona",
-    "texto": "sem número: só com um especialista",
-    "fontes": []
-   },
-   {
-    "sentido": "para_morfina",
-    "farmaco": "Fentanilo, adesivo",
-    "texto": "sem número: o RCM não permite",
-    "fontes": ["rcmFent","durogesic"]
-   },
-   {
-    "sentido": "para_morfina",
-    "farmaco": "Metadona",
-    "texto": "sem número: só com um especialista",
-    "fontes": []
-   }
-  ],
-  "detalhes": [
-   {
-    "titulo": "Adesivos: pôr, tirar e trocar",
-    "pontos": [
-     {"t":"Adesivo de fentanilo:","v":"só em quem já toma e tolera opioides. Avaliar só às 24 h; pôr um adesivo novo às 72 h. Depois de o tirar, o fentanilo no sangue demora 20 h ou mais a descer para metade: começar o opioide seguinte com dose baixa e subir devagar.","f":["rcmFent"]},
-     {"t":"Adesivo de buprenorfina:","v":"manter o medicamento anterior nas primeiras 12 h (exceto se era um adesivo). Avaliar às 24 h; pôr um adesivo novo, no máximo, às 96 h. Depois de o tirar, não dar outro opioide nas 24 h seguintes.","f":["transtecES"]},
-     {"t":"Calor e febre","v":"aumentam a absorção dos dois adesivos.","f":["durogesic","transtec"]},
-     {"t":"Buprenorfina para a morfina:","v":"é uma estimativa (75 para 1). O RCM avisa que há pouca informação sobre a dose inicial do opioide seguinte. Depois de tirar o adesivo, esperar 24 h e começar com uma dose mais baixa.","f":["eapc","transtecES"]},
-     {"v":"O adesivo de 12 também se vende como 12,5."}
+    "titulo": "A maior parte dos valores vem de um folheto impresso, sem autor identificado, que cita:",
+    "f": [
+     "barboteo",
+     "torres",
+     "mcpherson",
+     "ritto",
+     "teoh"
     ]
    },
    {
-    "titulo": "Rim e fígado",
-    "pontos": [
-     {"t":"Insuficiência renal:","v":"o fentanilo e a buprenorfina são alternativas à morfina; com morfina, reduzir a dose ou espaçar as tomas.","f":["spmi"]},
-     {"t":"Insuficiência renal ou hepática grave:","v":"não usar tapentadol nem tramadol retard.","f":["palexia","tramal"]},
-     {"t":"Oxicodona na doença renal ou hepática:","v":"começar com uma dose mais baixa (RCM espanhol: metade).","f":["oxyES"]}
-    ]
-   },
-   {
-    "titulo": "Resgate e outras formas",
-    "pontos": [
-     {"t":"Dose de resgate:","v":"1/10 a 1/6 da dose diária. Com mais de 2 resgates por dia, rever a dose.","f":["spmi"]},
-     {"t":"Fentanilo sublingual, bucal ou nasal:","v":"não há equivalência com os outros opioides. Buprenorfina sublingual de 2 e 8 mg: é para a dependência, não entra nesta régua."}
-    ]
-   },
-   {
-    "titulo": "De onde vêm os números",
-    "pontos": [
-     {"v":"A redução de 25 a 50% vem de uma fonte sobre opioides pela boca, em cuidados paliativos. Os valores dos adesivos (fentanilo e buprenorfina) já são os do RCM para começar: não aplicar a redução.","f":["spsOp","rcmFent","transtecES"]},
-     {"t":"Da morfina para:","v":"oxicodona, dividir por 2; hidromorfona, dividir por 5; tapentadol, dividir por 0,4 (ou seja, multiplicar por 2,5); máximo 500 mg por dia."},
-     {"t":"Para a morfina, multiplicar por:","v":"codeína e tramadol, 0,1; tapentadol, 0,3 a 0,4; oxicodona, 1,5; hidromorfona, 4; morfina injetável, 2."},
-     {"t":"Oxicodona, a partir da morfina:","v":"é o valor mais prudente: a EAPC e a SPMI dividem por 1,5, o que dá mais oxicodona.","f":["oxyES"]},
-     {"t":"O RCM do fentanilo usa outros fatores para o tramadol e a codeína:","v":"os daqui dão, por vezes, um adesivo mais fraco. Por exemplo, 400 mg de tramadol são 100 mg de morfina no RCM e 40 mg aqui.","f":["rcmFent","durogesic"]},
-     {"t":"Porque é que o guia da SPMI dá outros valores:","v":"conta mais morfina pelo tramadol (1 para 5) e pela codeína (1 para 6). Para a oxicodona, divide a morfina por 1,5. No fentanilo, usa a relação do doente estável (100 para 1). Depois manda tirar um terço à dose.","f":["spmi"]},
-     {"v":"Para ler mais:","f":["spsOp","fpm"]}
+    "titulo": "Avisos e restantes valores:",
+    "f": [
+     "escDor",
+     "spsEq",
+     "rcmFent",
+     "durogesic",
+     "transtecES",
+     "transtec",
+     "spsOp",
+     "spmi",
+     "sevredolES",
+     "mstES",
+     "palexia",
+     "tramal",
+     "normonES",
+     "oxyES"
     ]
    }
   ]
