@@ -316,7 +316,7 @@ secao('10b2. Guia: a forma do que não é de engolir, e os blocos do telemóvel'
   // telemóvel: cada valor leva o nome da coluna, igual ao do cabeçalho da tabela
   ver('Comprimido');
   const cab = [...doc.querySelectorAll('.fc-guia thead th')].map((x) => x.textContent.trim()), cel = [...doc.querySelectorAll('#medsTableBody tr td')];
-  t('guia: cada hora leva o nome da sua coluna', cab.length === 9 && cel.length === 9 && cel.slice(1, 8).every((c, i) => c.dataset.rotulo === cab[i + 1]) && !cel[0].dataset.rotulo && !cel[8].dataset.rotulo);
+  t('guia: cada hora leva o nome da sua coluna', cab.length === 10 && cel.length === 10 && cel.slice(1, 8).every((c, i) => c.dataset.rotulo === cab[i + 1]) && !cel[0].dataset.rotulo && !cel[8].dataset.rotulo && !cel[9].dataset.rotulo);
   t('guia: as horas sem toma ficam vazias (no telemóvel não aparecem)', cel.slice(1, 8).map((c) => c.childNodes.length).join('') === '0100100');
   t('os blocos são só do ecrã estreito: nunca do papel', /@media screen and \(max-width:42rem\)\{\s*\.fc-guia table/.test(html) && !/\.fc-(guia|equiv) t/.test(html.replace(/@media screen and \(max-width:42rem\)\{[^]*?\n        \}/, '').replace(/html\.escuro [^{]*\{/g, '')));
   t('a linha escondida enquanto se edita continua escondida no telemóvel', /\.fc-guia tr:not\(\.hidden\) \{ display:flex/.test(html));
@@ -1022,8 +1022,21 @@ secao('16b2. Lista escrita à mão ou colada: vírgulas da PEM, doses sem unidad
       ["Amiodarona 200 de manhã 5 dias/semana", "amiodarona | 200 mg | - | diaria | de manhã 5 dias/semana | ?"],
       ["Furosemida 40 de manhã, exceto domingos", "furosemida | 40 mg | - | diaria | de manhã, exceto domingos | ?"],
       ["Vitamina D 22400 15/15 dias", "colecalciferol | 22400 U.I. | - | diaria | 15/15 dias | ?"],
-      ["Vitamina D 22400 6/6 meses", "colecalciferol | 22400 U.I. | - | diaria | 6/6 meses | ?"],
-      ["Furosemida 40 3/3 dias de manhã", "furosemida | 40 mg | - | diaria | 3/3 dias de manhã | ?"],
+      ["Vitamina D 22400 6/6 meses", "colecalciferol | 22400 U.I. | peqAlmoco:1 | semestral | - | ?"],
+      ["Furosemida 40 3/3 dias de manhã", "furosemida | 40 mg | peqAlmoco:1 | tresdias | - | ?"],
+      // de 3 em 3 dias e de 6 em 6 meses (30/12/2026); os outros intervalos e o que se contradiz continuam sem tomas
+      ["Fentanilo 25 mcg/h 1 adesivo de 3 em 3 dias ao deitar", "fentanilo | 25 µg/h | deitar:1 | tresdias | - | ?"],
+      ["Fentanilo 25 mcg/h adesivo 3/3 dias", "fentanilo | 25 µg/h | peqAlmoco:1 | tresdias | - | ?"],
+      ["Fentanilo 25 mcg/h adesivo 72/72h", "fentanilo | 25 µg/h | peqAlmoco:1 | tresdias | - | ?"],
+      ["Denosumab 60 mg/1 ml de 6 em 6 meses ao almoço", "denosumab | 60 mg/1 ml | almoco:1 | semestral | - | ?"],
+      ["Denosumab, 60 mg/1 ml, semestral", "denosumab | 60 mg/1 ml | peqAlmoco:1 | semestral | - | ?"],
+      ["Vitamina D 22400 semestralmente ao almoço", "colecalciferol | 22400 U.I. | almoco:1 | semestral | -"],
+      ["Denosumab 60 mg/1 ml 1x por semestre ao almoço", "denosumab | 60 mg/1 ml | almoco:1 | semestral | -"],
+      ["Denosumab 60 mg/1 ml 2x por semestre", "denosumab | 60 mg/1 ml | - | diaria | 2x por semestre | ?"],
+      ["Furosemida 40 4/4 dias de manhã", "furosemida | 40 mg | - | diaria | 4/4 dias de manhã | ?"],
+      ["Vitamina D 22400 3/3 meses", "colecalciferol | 22400 U.I. | - | diaria | 3/3 meses | ?"],
+      ["Vitamina D 22400 mensal 6/6 meses", "colecalciferol | 22400 U.I. | - | semestral | mensal 6/6 meses | ?"],
+      ["Paracetamol 1000 mg 6/6 h durante 3 dias", "paracetamol | 1000 mg | almoco:1 deitar:1 lanche:1 peqAlmoco:1 | diaria | durante 3 dias | ?"],
       ["Prednisolona 5 mg 1 cp em dias alternados de manhã", "prednisolona | 5 mg | peqAlmoco:1 | alternados | -"],
       ["Trazodona 150 2/3 cp deitar", "trazodona | 150 mg | deitar:0.67 | diaria | 2/3 por toma"],
       ["Trazodona 150 1/3 cp deitar", "trazodona | 150 mg | deitar:0.33 | diaria | 1/3 por toma"],
@@ -2260,6 +2273,90 @@ secao('22b. Equivalência de opioides e troca de antidepressivos');
   win.showView('guideContentView');
 }
 
+secao('16b4. Intervalos que a guia não tem: sem tomas e por confirmar, nunca diários');
+{
+  const ler = (txt) => win.eval(`splitMedList(${JSON.stringify(txt)}).flatMap(buildPendingItems)`);
+  const mostra = (r) => r.map((x) => `${x.key || 'NR'} ${JSON.stringify(x.slots)} ${x.periodo || 'diaria'}`).join(' ## ');
+  const semTomas = (r) => r.length === 1 && r[0].key === 'furosemida' && !Object.keys(r[0].slots).length && r[0].suggested && !win.listItemComplete(r[0]);
+  const notaInteira = (r, f) => !r[0].notes || r[0].notes.includes(f) || f === 'dia sim';   // a frase toda ou nada: «de manhã», sozinho, enganava
+  for (const f of ['trimestral', 'trimestralmente', 'bimestral', 'bimensal', 'bissemanal', 'trissemanal', 'quadrimestral', 'bienal', 'bianual', 'hebdomadário', 'quinzenal', 'quinzenalmente', 'todas as quinzenas',
+    'por trimestre', '1x por trimestre', 'uma vez por trimestre', '2x por trimestre', '1x por bimestre', '1x por quadrimestre', '1x por ciclo', '1x por década', '2x por ano',
+    'de 4 em 4 semanas', '4/4 semanas', 'cada 3 meses', 'a cada três meses', 'de três em três meses', 'de três em três dias', 'a cada dois dias', 'todos os 3 meses', 'todos os meses', 'cada 2 anos', 'de 2 em 2 anos', '5/5 anos',
+    '3/6 dias', '3/6 meses', '2/5 dias', '1/3 dias', '21/7 dias', '3-6 dias', '3 a 6 dias', '3 em 4 dias', '3-3 dias', '10 dias por mês', '3 semanas por mês',
+    'a cada 72 horas', 'cada 48 horas', '72 h', 'q72h', 'q3d', 'q8h', 'de oito em oito horas', 'de hora em hora', 'semana sim, semana não', 'semanas alternadas', 'dia sim', 'fim de semana', 'de vez em quando', 'de quando em quando', 'esporádico', 'ocasionalmente'])
+    for (const linha of [`Furosemida 40 mg ${f} de manhã`, `Furosemida 40 mg 1 cp ao almoço ${f}`, `Furosemida 40 mg ao almoço, ${f}`, `Furosemida 40 mg, 1 comprimido, ${f}, ao jantar`]) {
+      const r = ler(linha); t(`«${linha}»: um só medicamento, sem tomas e por confirmar` + (semTomas(r) && notaInteira(r, f) ? '' : `  (deu: ${mostra(r)} nota: ${r[0].notes})`), semTomas(r) && notaInteira(r, f));
+    }
+  // o que já se lia bem continua igual: o intervalo que a guia tem, a duração, a idade, a hora
+  for (const [linha, certo] of [['Furosemida 40 mg ao almoço, dia sim, dia não', 'furosemida {"almoco":1} alternados'], ['Furosemida 40 mg 1/2 dias alternados', 'furosemida {"peqAlmoco":0.5} alternados'],
+    ['Furosemida 40 mg todos os dias de manhã', 'furosemida {"peqAlmoco":1} diaria'], ['Furosemida 40 mg de manhã em cada dia', 'furosemida {"peqAlmoco":1} diaria'], ['Furosemida 40 mg ao almoço durante 2 anos', 'furosemida {"almoco":1} diaria'],
+    ['Furosemida 40 mg ao almoço, 75 anos', 'furosemida {"almoco":1} diaria'], ['Furosemida 40 mg ao almoço, 12 meses', 'furosemida {"almoco":1} diaria'], ['Furosemida 40 mg ao almoço anual', 'furosemida {"almoco":1} anual'],
+    ['Amoxicilina 500 mg 8/8h durante 5 a 7 dias', 'amoxicilina {"peqAlmoco":1,"almoco":1,"jantar":1} diaria'], ['Amoxicilina 500 mg 8/8h 5 a 7 dias', 'amoxicilina {"peqAlmoco":1,"almoco":1,"jantar":1} diaria'], ['Ibuprofeno 400 mg 1+1+1 3-5 dias', 'ibuprofeno {"peqAlmoco":1,"almoco":1,"jantar":1} diaria'],
+    ['Rivastigmina 9,5 mg/24 h adesivo de manhã', 'rivastigmina {"peqAlmoco":1} diaria'], ['Trimetazidina 35 mg ao almoço', 'trimetazidina {"almoco":1} diaria'], ['Paracetamol 1000 mg toma única ao deitar', 'paracetamol {"deitar":1} diaria']]) {
+    const r = mostra(ler(linha)); t(`«${linha}» → ${certo}` + (r === certo ? '' : `  (deu: ${r})`), r === certo);
+  }
+  // revisão de 30/12/2026: a frequência da análise não é a do medicamento
+  for (const linha of ['Varfarina 5 mg ao jantar INR 3/3 dias', 'Levotiroxina 100 mcg de manhã (análises 6/6 meses)', 'Metformina 1000 mg 2x por dia HbA1c 6/6 meses', 'Levotiroxina 100 mcg de manhã TSH anual', 'Furosemida 40 mg de manhã consulta semestral',
+    'Furosemida 40 mg de manhã função renal 6/6 meses', 'Furosemida 40 mg de manhã medir TA 2x por semana']) {
+    const r = ler(linha); t(`«${linha}»: sem tomas e por confirmar  (${mostra(r)})`, r.length === 1 && r[0].entry && !Object.keys(r[0].slots).length && r[0].suggested && !win.listItemComplete(r[0]));
+  }
+  // intervalos com três algarismos, plurais e «2.ª feira»: nunca diários
+  for (const f of ['de 180 em 180 dias', '180/180 dias', '120/120 dias', 'de 168 em 168 horas', '168/168 h', 'q2w', 'semestre', 'semanais', 'mensais', 'dia intercalado', 'em dias intercalares', '2.ª, 4.ª e 6.ª', '5 dias sim 2 não'])
+    for (const linha of [`Furosemida 40 mg 1 cp ao almoço ${f}`, `Furosemida 40 mg ${f} de manhã`]) {
+      const r = ler(linha); t(`«${linha}»: sem tomas e por confirmar, e a nota não perde o intervalo  (${mostra(r)} nota: ${r[0].notes})`, semTomas(r) && (!r[0].notes || r[0].notes.includes(f)));
+    }
+  t('«um mês sim, outro não» não deixa só «um mês» na nota', !ler('Furosemida 40 mg ao jantar, um mês sim outro não')[0].notes);
+  for (const [linha, certo] of [['Denosumab 60 mg/1 ml de 6 em 6 meses ao almoço', 'denosumab {"almoco":1} semestral'], ['Metotrexato 2,5 mg 3 cp à 2.ª feira de manhã', 'metotrexato {"peqAlmoco":3} semanal'], ['Furosemida 40 mg 2.ª e 5.ª feira ao almoço', 'furosemida {"almoco":1} bissemanal'],
+    ['Atorvastatina 20 mg cada 24h ao deitar', 'atorvastatina {"deitar":1} diaria'], ['Atorvastatina 20 mg a cada 24 horas ao deitar', 'atorvastatina {"deitar":1} diaria'], ['Amlodipina 5 mg de manhã para controlo da TA', 'amlodipina {"peqAlmoco":1} diaria'], ['Furosemida 40 mg de manhã rever em 6 meses', 'furosemida {"peqAlmoco":1} diaria']]) {
+    const r = mostra(ler(linha)); t(`«${linha}» → ${certo}` + (r === certo ? '' : `  (deu: ${r})`), r === certo);
+  }
+  t('nenhum nome da base tem palavras de análises nem de intervalos', win.eval("typeof DE_ANALISE === 'undefined' ? -1 : MEDS.flatMap((x) => [x[1], ...x[3].map((a) => a[0])]).filter((n) => DE_ANALISE.test(normalizePt(n)) || /\\b(?:semestres?|intercala[a-z]*|semanais|quinzenais|mensais|semestrais|anuais)\\b/.test(normalizePt(n))).length") === 0);
+  t('a nota guarda o intervalo como foi escrito', ler('Furosemida 40 mg trimestral ao almoço')[0].notes === 'trimestral ao almoço' && ler('Furosemida 40 mg 3/6 dias de manhã')[0].notes === '3/6 dias de manhã' && ler('Furosemida 40 mg quinzenalmente de manhã')[0].notes === 'quinzenalmente de manhã');
+  t('sem «lookbehind» nas expressões: o Safari anterior ao 16.4 não abria a página', !/\(\?<[!=]/.test(html));
+  t('nenhum nome da base se confunde com um intervalo', win.eval("(() => { const mau = []; MEDS.forEach((x) => [x[1], ...x[3].map((a) => a[0])].forEach((n) => { if (typeof INTERVALO_SEM_CAMPO === 'undefined' || INTERVALO_SEM_CAMPO.test(' ' + normalizePt(n) + ' ')) mau.push(n); })); return mau.length; })()") === 0);
+}
+
+secao('19e. Ordem dos medicamentos na guia (setas)');
+{
+  const alertOrig = win.alert; win.alert = () => {};
+  const por = (...ks) => { SET('medications', '[]'); ks.forEach(([key, dose, mais], i) => { const e = G('MEDS_BY_KEY').get(key), a = escolher(key, dose);
+    G('medications').push(Object.assign({ id: 71 + i, key, dci: e.dci, comp: e.comp, nome: a[0], forma: a[1], doseTxt: a[2], put: a[5], jejum: '', peqAlmoco: '1', almoco: '', lanche: '', jantar: '', deitar: '', sos: '', notes: '' }, mais)); }); win.renderTable(); };
+  const nomes = ['Metformina', 'Losartan', 'Paracetamol'];
+  const ordemEm = (id) => [...doc.querySelectorAll('#' + id + ' tr')].map((r) => nomes.findIndex((n) => r.textContent.includes(n))).filter((i) => i >= 0).join('');
+  const setas = (id) => [...doc.querySelectorAll('#medRow_' + id + ' .fc-ordem button')];
+  por(['metformina', '1000 mg'], ['losartan', '50 mg'], ['paracetamol', '1000 mg', { freq: 'semanal', notes: 'NOTA' }]);
+  t('cada medicamento tem duas setas: botões, com nome para quem não vê o ícone', [71, 72, 73].every((id) => setas(id).length === 2 && setas(id).every((b) => b.tagName === 'BUTTON' && b.type === 'button' && b.tabIndex === 0 && /^(Subir|Descer) \S/.test(b.getAttribute('aria-label') || ''))));
+  t('o primeiro não sobe e o último não desce', [71, 72, 73].map((id) => setas(id).map((b) => (b.disabled ? 0 : 1)).join('')).join() === '01,11,10');
+  if (setas(73).length === 2) {
+    setas(73)[0].focus(); setas(73)[0].click();
+    t('subir: muda no ecrã e no papel', ordemEm('medsTableBody') === '021' && ordemEm('printTable') === '021');
+    t('o teclado fica na mesma seta do mesmo medicamento', doc.activeElement === setas(73)[0]);
+    t('o medicamento leva consigo a frequência, a nota e as tomas', G('medications')[1].freq === 'semanal' && G('medications')[1].notes === 'NOTA' && G('medications')[1].peqAlmoco === '1');
+    setas(73)[0].click();
+    t('chegado ao cimo, o teclado passa para a seta de descer', ordemEm('medsTableBody') === '201' && doc.activeElement === setas(73)[1] && setas(73)[0].disabled);
+    const guiaOrdem = () => G('medications').map((m) => nomes.indexOf(m.dci)).join('');
+    const g = JSON.parse(JSON.stringify(win.serializeCurrentGuide()));
+    const pem = JSON.parse(win.listaParaAPem().split('\n').slice(1).join('\n')).medicamentos.map((m) => nomes.indexOf(m.dci)).join('');
+    t('a ordem vai na guia guardada e na que passa para a PEM', g.meds.map((m) => nomes.indexOf(m.dci)).join('') === '201' && pem === '201');
+    SET('medications', '[]'); win.loadGuideIntoTable(g);
+    t('ao voltar a abrir, a ordem é a mesma', guiaOrdem() === '201' && ordemEm('medsTableBody') === '201' && ordemEm('printTable') === '201');
+    const ids = G('medications').map((m) => m.id);
+    setas(ids[2])[1].click(); win.moverMed(ids[0], -1); win.moverMed(ids[2], 1); win.moverMed(9999, 1);
+    t('nas pontas, ou com um medicamento que já não está, nada muda nem se perde', guiaOrdem() === '201' && G('medications').length === 3);
+    win.editMed(ids[0]); doc.getElementById('doseJantar').value = '2'; setas(ids[1])[1].click();
+    t('mudar a ordem enquanto se edita não fecha nem apaga a edição', guiaOrdem() === '210' && doc.getElementById('medRow_' + ids[0]).nextElementSibling.id === 'editFormRow' && doc.getElementById('doseJantar').value === '2');
+    win.saveNewMedication();
+    t('e guarda-se no medicamento certo', G('medications')[0].dci === 'Paracetamol' && G('medications')[0].jantar === '2' && !G('medications')[1].jantar);
+  } else t('as setas existem', false);
+  por(['metformina', '1000 mg']);
+  t('com um só medicamento não há setas', setas(71).length === 0);
+  const antiga = { code: null, notes: '', meds: ['paracetamol', 'metformina', 'losartan'].map((key) => { const e = G('MEDS_BY_KEY').get(key), a = escolher(key); return { key, dci: e.dci, comp: e.comp, nome: a[0], forma: a[1], doseTxt: a[2], peqAlmoco: '1' }; }) };
+  win.loadGuideIntoTable(antiga);
+  t('uma guia antiga abre pela ordem em que estava', ordemEm('medsTableBody') === '201');
+  t('a FAQ diz que as setas mudam a ordem', /As setas mudam a ordem/.test(html));
+  SET('medications', '[]'); win.renderTable(); win.alert = alertOrig;
+}
+
 secao('19d. Fármacos semanais, mensais e anuais (campo «freq»)');
 {
   SET('clinicalData', 'null');
@@ -2293,6 +2390,32 @@ secao('19d. Fármacos semanais, mensais e anuais (campo «freq»)');
   t('lista: «dias alternados» → dias alternados', p.periodo === 'alternados' && p.notes === '');
   p = ler('alendronato 70 mg quinzenal');
   t('lista: «quinzenal» continua nas notas', p.periodo === '' && p.notes === 'de 15 em 15 dias');
+  for (const [txt, freq] of [['fentanilo 25 mcg/h de 3 em 3 dias', 'tresdias'], ['fentanilo 25 mcg/h 3/3 dias', 'tresdias'], ['denosumab 60 mg de 6 em 6 meses', 'semestral'], ['denosumab 60 mg 6/6 meses', 'semestral'], ['denosumab 60 mg semestral', 'semestral']]) {
+    p = ler(txt);
+    t(`lista: «${txt}» → ${freq}, sem nota`, p.periodo === freq && p.notes === '' && p.slots.peqAlmoco === 1 && p.suggested);
+  }
+  // as duas frequências de 30/12/2026 fazem o caminho todo: revisão da lista, guia, papel, PEM, guardar, reabrir e editar
+  for (const [linha, freq, texto, rotulo] of [['Fentanilo 25 mcg/h 1 adesivo de 3 em 3 dias ao deitar', 'tresdias', 'de 3 em 3 dias', 'De 3 em 3 dias'], ['Denosumab 60 mg/1 ml 6/6 meses ao almoço', 'semestral', 'de 6 em 6 meses', 'De 6 em 6 meses']]) {
+    SET('medications', '[]'); SET('listPending', `splitMedList(${JSON.stringify(linha)}).flatMap(buildPendingItems)`); win.renderListReview();
+    const s = doc.getElementById('lpFreq_0');
+    t(`${texto}: a revisão da lista mostra «${rotulo}»`, !!s && s.value === freq && s.selectedOptions[0].textContent === rotulo);
+    win.confirmListAdd();
+    const m = G('medications')[0] || {};
+    t(`${texto}: passa para a guia, para o ecrã e para o papel`, m.freq === freq && ['medsTableBody', 'printTable'].every((id) => doc.getElementById(id).textContent.split(texto).length === 2));
+    t(`${texto}: vai no texto para a PEM`, win.tomasPorExtenso(m).endsWith(', ' + texto) && win.listaParaAPem().includes(texto));
+    const guardada = win.limparGuia({ id: 'ensaio', ...JSON.parse(JSON.stringify(win.serializeCurrentGuide())) });
+    win.loadGuideIntoTable(guardada);
+    t(`${texto}: a guia guardada abre com a mesma frequência`, G('medications')[0].freq === freq && doc.getElementById('medsTableBody').textContent.includes(texto));
+    win.editMed(G('medications')[0].id);
+    const f = doc.getElementById('formFreq');
+    t(`${texto}: o formulário tem a escolha e mostra-a ao editar`, f.value === freq && f.selectedOptions[0].textContent === rotulo);
+    win.saveNewMedication();
+    t(`${texto}: guardar a edição não a perde`, G('medications')[0].freq === freq);
+  }
+  t('as duas listas de «Frequência» têm as mesmas escolhas, e todas têm texto', (() => {
+    SET('listPending', "splitMedList('Paracetamol 1000 mg ao jantar').flatMap(buildPendingItems)"); win.renderListReview();
+    const o = (id) => [...doc.getElementById(id).options].map((x) => x.value + '=' + x.textContent).join('|');
+    return o('formFreq') === o('lpFreq_0') && [...doc.getElementById('formFreq').options].slice(1).map((x) => x.value).join() === Object.keys(G('MED_FREQS')).join(); })());
   // da revisão para a guia: o campo passa
   SET('medications', '[]');
   const item = win.eval(`splitMedList("Estriol, [Ovestin], 1 mg/g, 1x por semana").flatMap(buildPendingItems)`)[0];
@@ -2381,7 +2504,14 @@ secao('19d. Fármacos semanais, mensais e anuais (campo «freq»)');
   t('doses máximas: o diário continua a contar', /dentro do máximo/.test(txt) && !/ultrapassada/.test(txt));
   G('medications')[1].almoco = '3';
   t('doses máximas: o diário acima do máximo continua a dar alerta', /ultrapassada: Paracetamol/i.test(analisar()));
-  t('a FAQ das doses máximas fala dos semanais, mensais e anuais', /semanais, mensais ou anuais/.test(html));
+  t('a FAQ das doses máximas fala dos semanais, mensais e anuais', /semanais, mensais, de 6 em 6 meses ou anuais/.test(html));
+
+  for (const [freq, texto] of [['tresdias', /de 3 em 3 dias/], ['semestral', /de 6 em 6 meses/]]) {
+    SET('medications', '[]'); add('paracetamol', '1000 mg', { peqAlmoco: '6', almoco: '6', jantar: '6', freq });
+    txt = analisar();
+    t(`doses máximas: ${freq} não entra na soma do dia`, !/ultrapassada/.test(txt) && /não entra na soma diária/.test(txt) && texto.test(txt));
+  }
+  t('a FAQ das doses máximas fala das duas frequências novas', /\(dias alternados, de 3 em 3 dias, 2x por semana, semanais, mensais, de 6 em 6 meses ou anuais:/.test(html) && /dias alternados 4, de 3 em 3 dias 3, 2x por semana 2/.test(html));
 
   // «Não, obrigado» ao guardar: a guia não fica guardada e o código volta ao que era
   SET('medications', '[]'); add('paracetamol', '1000 mg', { peqAlmoco: '1' });
@@ -2427,6 +2557,16 @@ secao('19d. Fármacos semanais, mensais e anuais (campo «freq»)');
   t('metotrexato 2x por semana acima de 25 mg: alerta com × 2 dias', /Dose máxima semanal ultrapassada: Metotrexato/i.test((txt = analisar())) && /× 2 dias/.test(txt));
   G('medications')[0].freq = 'mensal';
   t('metotrexato mensal: não entra na soma semanal', !/ultrapassada|marcado como diário/i.test(analisar()));
+  G('medications')[0].freq = 'semestral';
+  t('metotrexato de 6 em 6 meses: também não entra', !/ultrapassada|marcado como diário/i.test(analisar()));
+  G('medications')[0].freq = 'tresdias'; G('medications')[0].peqAlmoco = String(Math.ceil(9 / mtx.mg));
+  t('metotrexato de 3 em 3 dias acima de 25 mg por semana: alerta com × 3 dias', /Dose máxima semanal ultrapassada: Metotrexato/i.test((txt = analisar())) && /× 3 dias/.test(txt) && !/marcado como diário/i.test(txt));
+  // mesmo com pouca dose, de 3 em 3 dias é mais de uma vez por semana. Nas outras frequências o aviso fica como estava
+  const comMtx = (freq) => { SET('medications', '[]'); add('metotrexato', '2.5 mg', { peqAlmoco: '3', freq }); return analisar(); };
+  txt = comMtx('tresdias');
+  t('metotrexato de 3 em 3 dias, 3 × 2,5 mg: alerta próprio', /Metotrexato mais de uma vez por semana/.test(txt) && /está marcado de 3 em 3 dias\. Nas doenças inflamatórias toma-se uma vez por semana; mais vezes é tóxico e pode ser fatal\. Confirme a frequência\./.test(txt) && !/marcado como diário/.test(txt));
+  t('metotrexato diário: só o alerta de sempre', /Metotrexato marcado como diário/.test((txt = comMtx(''))) && /todos os dias é tóxico/.test(txt) && !/mais de uma vez por semana/.test(txt));
+  t('metotrexato semanal, mensal, em dias alternados ou 2x por semana: como antes, sem este alerta', ['semanal', 'mensal', 'semestral', 'alternados', 'bissemanal'].every((f) => !/mais de uma vez por semana|marcado como diário/.test(comMtx(f))));
   // metformina com a função renal diminuída: 1000 mg por dia com TFGe entre 30 e 44
   const comTfg = (v) => SET('clinicalData', v == null ? 'null' : JSON.stringify({ tfg: v, dx: {}, duracoes: {} }));
   SET('medications', '[]'); add('metformina', '1000 mg', { peqAlmoco: '1', jantar: '1' });
@@ -2517,7 +2657,9 @@ secao('19e. Listas, separadores e nome da guia');
   p = um('morfina 10 mg 2/2h');
   t('lista: «2/2h» não adivinha as tomas e fica na nota', tomas(p) === '' && p.notes === 'de 2 em 2 horas');
   p = um('fentanilo 25 mcg/h 72/72h');
-  t('lista: «72/72h» fica na nota', p.notes === '72/72h' && p.suggested && !Object.keys(p.slots).length);
+  t('lista: «72/72h» → de 3 em 3 dias', p.periodo === 'tresdias' && p.notes === '' && p.suggested);
+  p = um('fentanilo 25 mcg/h 96/96h');
+  t('lista: «96/96h» fica na nota', p.notes === '96/96h' && p.suggested && !Object.keys(p.slots).length);
   p = um('alendronato 70 mg 48/48h');
   t('lista: «48/48h» → dias alternados', p.periodo === 'alternados');
   // a frequência não diária vê-se como a dose

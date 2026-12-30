@@ -348,6 +348,7 @@
             .fc-assoc td[data-rotulo]::before { content:attr(data-rotulo); display:block; font-size:.75rem; font-weight:700; color:#4b5563; padding-top:.3rem; }
             .fc-assoc td:empty { display:none; }
         }
+        .fc-ordem button:disabled { visibility:hidden; }   /* o primeiro não sobe, o último não desce */
         /* Guia e «Equivalências»: no telemóvel, cada medicamento é um bloco (na guia, só com as horas preenchidas); no papel, a guia continua em tabela */
         @media screen and (max-width:42rem){
             .fc-guia table, .fc-guia tbody, .fc-equiv table, .fc-equiv tbody { display:block; width:100%; min-width:0; }
@@ -358,6 +359,7 @@
             .fc-guia td:first-child { flex:1 1 calc(100% - 7rem); }
             .fc-guia td:last-child { flex:0 0 6rem; padding:0; text-align:right; }
             .fc-guia td[data-rotulo] { order:1; }
+            .fc-guia .fc-ordem { order:2; margin-left:auto; padding:0; }
             .fc-guia td[colspan] { flex:0 0 100%; text-align:left; }
             .fc-equiv tr { display:grid; grid-template-columns:6.5rem 1fr; padding:.5rem .75rem .75rem; }
             .fc-equiv tr:not([hidden]) + tr:not([hidden]) { border-top:2px solid #e5e7eb; }
@@ -372,6 +374,7 @@
         @media (pointer:coarse){
             .fc-assoc td button { min-height:2.75rem; margin-right:.5rem; }
             .fc-escolha button { padding:.6rem 0; }
+            .fc-ordem button { min-width:2.75rem; min-height:2.75rem; }
             #toolsMenu a { padding-top:.7rem; padding-bottom:.7rem; }
         }
         .fc-apoio { font-size:.75rem; font-weight:600; color:#4b5563; margin-top:.6rem; line-height:1.5; }
@@ -587,6 +590,7 @@
                                 <th class="py-3 text-center">Deitar</th>
                                 <th class="py-3 text-center bg-gray-50 font-bold text-orange-800">SOS</th>
                                 <th class="py-3 text-center w-16"></th>
+                                <th class="py-3 text-center w-16"></th>
                             </tr>
                         </thead>
                         <tbody id="medsTableBody"></tbody>
@@ -625,9 +629,11 @@
                             <select id="formFreq" class="w-full border-b border-gray-300 py-1 text-sm bg-transparent outline-none focus:border-orange-500">
                                 <option value="">Diária</option>
                                 <option value="alternados">Dias alternados</option>
+                                <option value="tresdias">De 3 em 3 dias</option>
                                 <option value="bissemanal">2x por semana</option>
                                 <option value="semanal">Semanal (1x por semana)</option>
                                 <option value="mensal">Mensal (1x por mês)</option>
+                                <option value="semestral">De 6 em 6 meses</option>
                                 <option value="anual">Anual (1x por ano)</option>
                             </select>
                         </div>
@@ -1281,7 +1287,7 @@
             </div>
             <div id="listStepInput">
                 <p class="text-xs text-gray-500 mb-2">Cole a lista (por exemplo, copiada da PEM) ou escreva-a. Separe os fármacos por <strong>;</strong> , <strong>,</strong> ou mudança de linha.</p>
-                <p class="text-[11px] text-gray-400 mb-3">Pode incluir dose e posologia: <em>qd, od, bid, tid, qid, 8/8h, 2x por dia, 1+0+1, SOS, em jejum, peq-almoço (PA), de manhã, ao almoço, lanche, ao jantar, ao deitar</em>. <em>Dias alternados, 2x por semana, semanal, mensal</em> ou <em>anual</em> ficam marcados no fármaco; outras tomas que não são diárias (<em>quinzenal</em>) ficam nas notas. O que faltar é pedido no passo seguinte.</p>
+                <p class="text-[11px] text-gray-400 mb-3">Pode incluir dose e posologia: <em>qd, od, bid, tid, qid, 8/8h, 2x por dia, 1+0+1, SOS, em jejum, peq-almoço (PA), de manhã, ao almoço, lanche, ao jantar, ao deitar</em>. <em>Dias alternados, de 3 em 3 dias, 2x por semana, semanal, mensal, de 6 em 6 meses</em> ou <em>anual</em> ficam marcados no fármaco; outras tomas que não são diárias (<em>quinzenal</em>) ficam nas notas. O que faltar é pedido no passo seguinte.</p>
                 <textarea id="listRawText" rows="6" class="w-full border rounded p-3 text-sm outline-none focus:border-orange-500" placeholder="Escreva ou cole a lista aqui…"></textarea>
                 <p id="listInputError" class="hidden text-[11px] text-red-600 mt-2"></p>
                 <div class="mt-4 flex justify-end gap-3">
@@ -1499,7 +1505,7 @@
         function medTimeLabel(m){ return MED_TIME_FIELDS.filter(([f])=>m && m[f]).map(([,lbl])=>lbl).join('/'); }
         // Fármacos que não se tomam todos os dias: campo «freq» ('' = diária; as guias antigas não o têm).
         // As tomas (jejum…deitar) dizem a hora e a quantidade nesse dia da semana, do mês ou do ano.
-        const MED_FREQS={alternados:'em dias alternados', bissemanal:'2x por semana', semanal:'1x por semana', mensal:'1x por mês', anual:'1x por ano'};
+        const MED_FREQS={alternados:'em dias alternados', tresdias:'de 3 em 3 dias', bissemanal:'2x por semana', semanal:'1x por semana', mensal:'1x por mês', semestral:'de 6 em 6 meses', anual:'1x por ano'};
         function medFreq(m){ const f=m && m.freq; return (f && Object.prototype.hasOwnProperty.call(MED_FREQS,f)) ? f : ''; }
         function medFreqTexto(m){ const f=medFreq(m); return f ? MED_FREQS[f] : ''; }
         // Rótulo para os botões "Remover" na análise de duplicados: mostra o DCI (nunca a marca comercial)
@@ -2894,7 +2900,7 @@
             { aud:'geral', q:'Num computador partilhado, a minha conta fica aberta?',
               a:'Não: ao fechar o navegador, é preciso entrar outra vez. Se o computador for só seu, pode marcar <em>Lembrar-me neste computador</em> no menu <em>Entrar</em>, antes de entrar. Para sair, use <em>Sair</em> no mesmo menu: o PEMPal pergunta se quer apagar dali as suas guias, que continuam na sua conta. Se no computador houver guias que não estão na sua conta, pergunta primeiro se são suas. As dos colegas não vão para a sua conta.' },
             { aud:'geral', q:'Como adiciono um medicamento a uma guia?',
-              a:'Carregue em «ADICIONAR MEDICAMENTO» e comece a escrever o nome da substância (DCI) ou o nome comercial. Escolha a substância na lista que aparece, depois a dose, e escreva quantos toma a cada hora (Jejum, Pequeno-almoço, Almoço, Lanche, Jantar, Deitar, SOS). Pode juntar notas sobre esse fármaco.' },
+              a:'Carregue em «ADICIONAR MEDICAMENTO» e comece a escrever o nome da substância (DCI) ou o nome comercial. Escolha a substância na lista que aparece, depois a dose, e escreva quantos toma a cada hora (Jejum, Pequeno-almoço, Almoço, Lanche, Jantar, Deitar, SOS). Pode juntar notas sobre esse fármaco. As setas mudam a ordem dos medicamentos, no ecrã e no papel.' },
             { aud:'geral', q:'Posso juntar vários medicamentos de uma vez?',
               a:'Sim. «ADICIONAR LISTA» aceita uma lista escrita ou colada de outro programa, por exemplo da PEM, com os fármacos separados por ponto e vírgula, vírgula ou mudança de linha. Pode incluir a dose e as tomas (<em>bid</em>, <em>8/8h</em>, <em>1+0+1</em>, <em>ao jantar</em>), associações (<em>Perindopril 10 mg + Amlodipina 5 mg</em>) e doses sem unidade (<em>AAS 100</em>). As tomas que não são diárias (<em>1x por semana</em>, <em>dias alternados</em>, <em>por mês</em>) ficam marcadas na frequência do fármaco, com uma toma sugerida para confirmar; as que não têm frequência própria (<em>de 15 em 15 dias</em>) ficam nas notas. «ADICIONAR FOTO» lê fotografias, por exemplo das caixas dos medicamentos; a fotografia é lida no seu dispositivo e não é enviada para lado nenhum. Nos dois casos, nada entra na guia sem confirmar a dose e as tomas.' },
             { aud:'geral', q:'Posso trazer para o PEMPal a medicação habitual que o utente tem na PEM?',
@@ -2915,9 +2921,9 @@
                  '<li><strong>STOPP/START</strong>: critérios de prescrição em idosos, só para utentes com 65 anos ou mais.</li></ul>' },
             { aud:'medico', q:'Como funciona a verificação das "Doses máximas"?',
               a:'Para cada substância, o PEMPal multiplica as unidades das tomas fixas do dia (jejum, pequeno-almoço, almoço, lanche, jantar e deitar) pela dose de cada unidade, e soma todas as linhas da guia onde a substância aparece, isolada ou dentro de uma associação: Paracetamol 1000 mg e Tramadol + Paracetamol contam ambos para o paracetamol. Se o total passar a dose máxima diária, aparece um alerta com a conta feita. <ul class="list-disc pl-5 mt-1 space-y-1">'+
-                 '<li><strong>O que não entra na conta:</strong> as tomas em SOS (não se sabe quantas vezes são tomadas), os fármacos que não são de todos os dias (dias alternados, 2x por semana, semanais, mensais ou anuais: aparecem à parte, com essa indicação) e as formas medidas por volume ou por tempo, como xaropes, gotas e sistemas transdérmicos.</li>'+
+                 '<li><strong>O que não entra na conta:</strong> as tomas em SOS (não se sabe quantas vezes são tomadas), os fármacos que não são de todos os dias (dias alternados, de 3 em 3 dias, 2x por semana, semanais, mensais, de 6 em 6 meses ou anuais: aparecem à parte, com essa indicação) e as formas medidas por volume ou por tempo, como xaropes, gotas e sistemas transdérmicos.</li>'+
                  '<li><strong>De onde vêm os valores:</strong> da secção 4.2 do RCM europeu de cada substância (Infarmed, EMA e fichas técnicas harmonizadas na UE), conferidos um a um. São valores para adultos por via oral. Quando o máximo muda com a indicação, usa-se o mais alto, para não dar alarmes falsos: por exemplo, losartan 150 mg (insuficiência cardíaca), etoricoxib 120 mg (gota aguda) e rivaroxabano 30 mg (primeiras 3 semanas da trombose venosa).</li>'+
-                 '<li><strong>Por semana:</strong> o metotrexato em comprimidos (25 mg), o ácido alendrónico (70 mg) e o risedronato (35 mg) têm também um máximo semanal, que soma todas as linhas pela frequência de cada uma (diária conta 7 dias, dias alternados 4, 2x por semana 2). O metotrexato marcado como diário dá sempre alerta: toma-se uma vez por semana.</li>'+
+                 '<li><strong>Por semana:</strong> o metotrexato em comprimidos (25 mg), o ácido alendrónico (70 mg) e o risedronato (35 mg) têm também um máximo semanal, que soma todas as linhas pela frequência de cada uma (diária conta 7 dias, dias alternados 4, de 3 em 3 dias 3, 2x por semana 2). O metotrexato marcado como diário dá sempre alerta: toma-se uma vez por semana.</li>'+
                   '<li><strong>Idade:</strong> a partir dos 65 anos usam-se os máximos mais baixos do RCM para o citalopram (20 mg), escitalopram (10 mg), paroxetina (40 mg) e hidroxizina (50 mg). Com 80 anos ou mais, o dabigatrano passa a 220 mg, mas só quando a idade está nos dados clínicos da guia.</li>'+
                  '<li><strong>Função renal:</strong> o máximo da metformina passa a 2000 mg por dia com TFGe entre 45 e 59, e a 1000 mg por dia entre 30 e 44, também dentro de associações. Só conta quando a TFGe está nos dados clínicos. Abaixo de 30, avisa que a metformina está contraindicada, em qualquer dose.</li>'+
                  '<li><strong>O que não é avaliado:</strong> os outros ajustes à função renal, os da função hepática, do peso e das interações. Também ficam de fora os fármacos cujo máximo depende da indicação ou da formulação, como a varfarina, a furosemida, a gliclazida, os corticoides e as benzodiazepinas. A verificação abrange cerca de 70 fármacos de uso comum nos cuidados de saúde primários: não ter alerta não garante que a dose esteja adequada ao doente.</li></ul>' },
@@ -3295,7 +3301,7 @@
             const tr=document.createElement('tr');
             tr.id='editFormRow';
             const td=document.createElement('td');
-            td.colSpan=9;
+            td.colSpan=10;
             td.appendChild(container);
             tr.appendChild(td);
             row.insertAdjacentElement('afterend', tr);
@@ -3378,7 +3384,8 @@
             // Na versão de impressão cada fármaco fica num <tbody> próprio,
             // para que nunca seja partido entre páginas.
             ptTable.querySelectorAll('tbody').forEach(tb=>tb.remove());
-            medications.forEach(med=>{
+            const seta=(id, passo, nome, pode)=>`<button type="button" onclick="moverMed(${Number(id)},${passo})" ${pode?'':'disabled'} title="${passo<0?'Subir':'Descer'}" aria-label="${passo<0?'Subir':'Descer'} ${escapeHtml(nome)}" class="p-1 text-gray-500 hover:text-orange-500"><span class="material-icons text-sm" aria-hidden="true">${passo<0?'arrow_upward':'arrow_downward'}</span></button>`;
+            medications.forEach((med,i)=>{
                 const tr=document.createElement('tr'); tr.id='medRow_'+med.id; tr.className='border-b';
                 const nome=(med.nome && !isGenericBrand(med.dci, med.nome))?`${med.nome} (${med.dci})`:(med.dci||med.nome);
                 const notesHtml = med.notes ? `<div class="text-[11px] text-gray-500 italic mt-0.5">${escapeHtml(med.notes)}</div>` : '';
@@ -3389,6 +3396,7 @@
                     <td class="text-center py-3" data-rotulo="Almoço">${escapeHtml(med.almoco)}</td><td class="text-center py-3" data-rotulo="Lanche">${escapeHtml(med.lanche)}</td>
                     <td class="text-center py-3" data-rotulo="Jantar">${escapeHtml(med.jantar)}</td><td class="text-center py-3" data-rotulo="Deitar">${escapeHtml(med.deitar)}</td>
                     <td class="text-center py-3 bg-orange-50/30 font-bold text-orange-900" data-rotulo="SOS">${escapeHtml(med.sos)}</td>
+                    <td class="text-center py-3 whitespace-nowrap fc-ordem">${medications.length>1 ? seta(med.id, -1, nome, i>0)+seta(med.id, 1, nome, i<medications.length-1) : ''}</td>
                     <td class="text-center py-3"><button onclick="editMed(${Number(med.id)})" title="Editar" class="text-gray-300 hover:text-orange-500 mr-1"><span class="material-icons text-sm">edit</span></button><button onclick="removeMed(${Number(med.id)})" title="Remover" class="text-gray-300 hover:text-red-500"><span class="material-icons text-sm">close</span></button></td>`;
                 tbody.appendChild(tr);
                 // Linha de impressão: nome do DCI + dose, com a marca comercial a negrito por baixo (à semelhança da guia em papel)
@@ -3436,6 +3444,19 @@
                 medications.push({ id:nextMedId++, ...data });
             }
             renderTable(); hideAddForm();
+        }
+        // As setas da guia: troca com o vizinho. A ordem da lista é a do ecrã, do papel, da guia guardada e da que passa para a PEM.
+        function moverMed(id, passo){
+            const i=medications.findIndex(m=>m.id===id), j=i+passo;
+            if(i<0 || j<0 || j>=medications.length) return;
+            [medications[i],medications[j]]=[medications[j],medications[i]];
+            const aEditar=editingRowId;
+            renderTable();
+            if(aEditar!=null) moveFormInline(aEditar);
+            // o teclado fica na mesma seta; na ponta, onde essa desaparece, passa para a outra
+            const setas=[...document.querySelectorAll('#medRow_'+Number(id)+' .fc-ordem button')], mesma=setas[passo<0?0:1];
+            const foco=mesma && mesma.disabled ? setas[passo<0?1:0] : mesma;
+            if(foco) foco.focus();
         }
         function removeMed(id){ if(!confirm('Remover este medicamento da guia?')) return; medications=medications.filter(m=>m.id!==id); renderTable(); }
         function generateGuideCode(){
@@ -4182,7 +4203,7 @@
         }
         const NOME_PALAVRAS_VAZIAS=new Set(('ao aos a as o os de do da dos das em no na por para com via oral vo po tomar toma tomas dia dias hora horas h '+
             'cp cps comp comprimido comprimidos caps capsula capsulas apenas so se necessario sn apos depois antes cada durante refeicao refeicoes agua '+
-            'mg g mcg ml ui x vez vezes um uma dois duas tres quatro meio meia metade gota gotas gts olho olhos mes semana id jj todos todas antes passa reduzir aumentar subir suspenso suspendeu era menos exceto excepto salvo nao uteis pares impares tarde madrugada').split(' '));
+            'mg g mcg ml ui x vez vezes um uma dois duas tres quatro meio meia metade gota gotas gts olho olhos mes semana id jj todos todas antes passa reduzir aumentar subir suspenso suspendeu era menos exceto excepto salvo nao uteis pares impares tarde madrugada sim').split(' '));
         function separaDoses(w){
             const U='(mcg|µg|μg|ug|mg|g)', N='(\\d+(?:[.,]\\d+)?)';
             w=w.replace(new RegExp(U+'\\s*\\/\\s*(?='+N+'\\s*(?:mcg|µg|μg|ug|mg)(?![a-z]))','g'),'$1 + ')
@@ -4210,7 +4231,30 @@
         const TOMA_POR_EXTENSO={jejum:'em jejum',peqAlmoco:'ao pequeno-almoço',almoco:'ao almoço',lanche:'ao lanche',jantar:'ao jantar',deitar:'ao deitar',sos:'em SOS'};
         const porToma=n=>(({0.25:'1/4',0.33:'1/3',0.5:'1/2',0.67:'2/3',0.75:'3/4'})[n]||String(n).replace('.',','))+' por toma';
         // o que sobra no texto e mostra que as tomas não ficaram percebidas
-        const POR_PERCEBER=/\b(?:semanas?|mes|meses|quinzena|meio|meia|metade|quartos?|tercos?|menos|exce[a-z]*|salvo|nao|alterna[a-z]*|max|maxim[ao]|fins?|ate|tarde|madrugada|uteis|impares|dias pares)\b|\d\s*\/\s*\d|\d\s*(?:x|vez(?:es)?)(?![a-z])|\b(?!24)\d{1,2}\s?h\b/;
+        const POR_PERCEBER=/\b(?:semanas?|mes|meses|quinzena|meio|meia|metade|quartos?|tercos?|menos|exce[a-z]*|salvo|nao|alterna[a-z]*|max|maxim[ao]|fins?|ate|tarde|madrugada|uteis|impares|dias pares|semestres?|intercala[a-z]*|semanais|quinzenais|mensais|semestrais|anuais)\b|\d\s*\/\s*\d|\d\s*(?:x|vez(?:es)?)(?![a-z])|\b(?!24)\d{1,2}\s?h\b/;
+        // Com uma frequência na mesma linha, ela pode ser da análise ou da consulta («ao jantar INR 3/3 dias») e não do medicamento
+        const DE_ANALISE=/\b(?:inr|tsh|hba1c|a1c|analises?|creatinina|ionograma|hemograma|glicemias?|tfge?|ecg|eco|ecografia|ecocardiograma|funcao (?:renal|hepatica)|controlo|consultas?|vigiar|vigilancia|medir|(?:re)?avaliar|(?:re)?avaliacao|rever|revisao)\b/;
+        // Intervalos que a guia não tem como frequência («trimestral», «3/6 dias», «de 2 em 2 anos», «a cada 72 horas», «10 dias por mês»):
+        // as tomas ficam por preencher, nunca diárias. Os que ela tem («semestral», «6/6 meses») leem-se em parseMedItem.
+        const N_INTERVALO='(?:\\d{1,3}|uma?|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|doze|quinze|vinte|trinta)';
+        const INTERVALO_SEM_CAMPO=new RegExp([
+            '\\b(?:bi|tri|quadri)s?(?:mestr|seman|mens|anu|en)(?:es?|al|ais|almente)\\b',
+            '\\b(?:quinzenas|hebdomad[a-z]*|decadas?|ciclos?|esporadic[a-z]*|ocasiona(?:l|is|lmente)|fi(?:m|ns) de semana|vez em quando)\\b',
+            '\\bdia sim\\b(?!,?\\s*dia nao)|\\b(?:semana|mes|noite) sim\\b.*?\\bnao\\b|\\b(?:semanas|meses|noites) alternad[oa]s\\b',
+            // «3/6 dias», «3 em 4 dias», «2/2 anos»; «2/2 dias» e «6/6 meses» não são daqui, nem «1/2 dias alternados»
+            '(?:^|[^\\d.,])(?<n>\\d{1,3})\\s*(?:\\/|em)\\s*(?!\\k<n>(?!\\d))\\d{1,3}\\s*(?:dias|semanas|sem|meses|d|m)\\b(?!\\s+(?:alternad|intercalad))',
+            '\\d\\s*(?:\\/|em)\\s*\\d{1,3}\\s*anos?\\b',
+            '\\b(?<p>[a-z]{3,})\\s+em\\s+\\k<p>\\b(?:\\s+(?:dias|semanas|meses|anos|horas))?',   // «de três em três dias», «de hora em hora»
+            '\\bcada\\s+(?!24(?!\\d))'+N_INTERVALO+'(?:\\s*(?:a|-|ou)\\s*'+N_INTERVALO+')?\\s*(?:d|dias?|semanas?|sem|m|mes(?:es)?|anos?|h(?:oras?)?)\\b',
+            '\\btod[oa]s\\s+[oa]s\\s+(?:'+N_INTERVALO+'\\s+)?(?:semanas|meses|anos)\\b|\\btod[oa]s\\s+os\\s+'+N_INTERVALO+'\\s+dias\\b(?!\\s+da\\s+semana)',
+            '\\b(?!1\\b|uma?\\b)'+N_INTERVALO+'\\s*(?:dias|semanas)\\s*(?:(?:\\/|por|no|ao|a|em|d[eo])\\s*)?(?:cada\\s+)?mes\\b',
+            '\\bq\\s?(?!24\\s?h)\\d{1,3}\\s?(?:h|d|sem|m|w)\\b'
+        ].join('|'));
+        // «72 h» sozinho também; não «72/72 h», «25 mcg/72 h» nem «48 h antes»
+        const semHorasSoltas=w=>w.replace(/(\d{2,3})\s*h(?:oras?)?\b(?!\s+(?:antes|apos|depois))/g, (t,n,i)=>+n<=24 || /(?:[\d.,:]|\/\s*|\bem\s+)$/.test(w.slice(0,i)) ? t : ' ');
+        // «3 a 6 dias» é um intervalo, a não ser que seja a duração: «durante 5 a 7 dias», «8/8h 5 a 7 dias»
+        const DIAS_INCERTOS=/(?:^|[^\d.,])\d{1,3}\s*(?:-|a|ou|ate)\s*\d{1,3}\s*(?:dias|semanas|meses)\b/;
+        const E_DURACAO=/\b(?:durante|por)\s+\d{1,3}\s*(?:-|a|ou|ate)\s*\d|\d\s*h\b|\d\s*horas|\b(?:[2-6]|duas|tres|quatro)\s*(?:x|vezes)|\b(?:[btq]\.?i\.?d|[2-4]\s*id)\b|\d\s*([-+])\s*\d\s*\1\s*\d/;
         // Dá a cada toma a quantidade escrita junto dela: «2 cp manhã e 1 almoço» são 2 e 1.
         // gastos: números soltos que eram a dose; comSoltos: os que sobram podem ser quantidades.
         function distribuirTomas(p, gastos, comSoltos, bruto){
@@ -4266,9 +4310,9 @@
             } else if(tomas.length && p.freq && horas.length!==p.freq) p.duvida=true;   // «3x/dia, almoço e jantar»
         }
         // Nota com as tomas como foram escritas. Só aceita palavras da lista; se houver outras no meio, fica vazia.
-        const PALAVRA_DE_TOMA=new RegExp('^(?:'+UNIDADE_TOMA+'|mc?g|[µμ]g|ml|k?g|u|ui|un|%|x|vez(?:es)?|h|horas?|min|minutos?|dias?|semanas?|sem|mes(?:es)?|quinzena|diaria(?:mente)?|diario|semanal|mensal|quinzenal|alternados|intercalados|uteis|pares|impares|todos|todas|cada|'
+        const PALAVRA_DE_TOMA=new RegExp('^(?:'+UNIDADE_TOMA+'|mc?g|[µμ]g|ml|k?g|u|ui|un|%|x|vez(?:es)?|h|horas?|min|minutos?|dias?|semanas?|sem|mes(?:es)?|anos?|quinzenas?|diaria(?:mente)?|diario|(?:semanal|mensal|semestral|quinzenal|anual)(?:mente)?|semestre|(?:bi|tri|quadri)s?(?:mestr|seman|mens|anu|en)(?:e|al|almente)|alternad[oa]s|intercalados|uteis|pares|impares|todos|todas|cada|'
             +'segundas?|tercas?|quartas?|quintas?|sextas?|sabados?|domingos?|feiras?|seg|ter|qua|qui|sex|sab|dom|[2-6][ªa]|manha|noite|tarde|madrugada|pequeno|peq|almocos?|alm|pa|lanche|jantar|deitar|dormir|jejum|jj|acordar|refeic(?:ao|oes)|sos|'
-            +'meio|meia|metade|dois|duas|tres|quatro|necessario)$');
+            +'meio|meia|metade|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|doze|quinze|vinte|trinta|noites|fim|quando|ciclos?|decadas?|esporadic[oa]|ocasional(?:mente)?|hebdomadari[oa]|q\\d{1,3}(?:h|d|w)|semanais|quinzenais|mensais|semestrais|anuais|intercala(?:do|r|res)|necessario)$');
         const PALAVRA_DE_LIGACAO=/^(?:de|do|da|dos|das|ao|aos|as?|os?|no|na|nos|nas|em|e|ou|com|por|para|ate|uma?|antes|depois|apos|menos|exc?eto|salvo|nao|se|passa|era|[-=]*>|[→+-])$/;
         function notaDasTomas(p, insulina){
             const doNome=new Set(palavrasDoTexto([p.key, p.entry.dci, ...p.entry.apres.map(a=>a[0])].join(' ')));
@@ -4278,7 +4322,7 @@
             const N='\\d{1,3}(?:[.,]\\d{1,2})?', pal=[...s.matchAll(/(?:\d+,\d+|[^\s,;:()])+/g)].map(m=>{
                 const w=normalizePt(m[0]).replace(/\.(?=.|$)/g,(c,i,tx)=>/\d/.test(tx[i+1]||'') ? c : '');
                 const partes=(w.match(/[-=]*>|[^-+\/]+/g)||[]).map(x=>x.replace(new RegExp('^'+N),'')).filter(Boolean);
-                const num=new RegExp('^(?:'+N+'|\\d?[½¼¾⅓⅔])(?:[-+\\/]\\d{1,2})*$').test(w);
+                const num=new RegExp('^(?:'+N+'|\\d?[½¼¾⅓⅔])(?:[-+\\/]\\d{1,3})*$').test(w);
                 return {i:m.index, f:m.index+m[0].length, w, num,
                     t:PALAVRA_DE_LIGACAO.test(w) ? 'l' : num ? 'n' : PALAVRA_DE_TOMA.test(w) || partes.length && partes.every(x=>PALAVRA_DE_TOMA.test(x)) ? 't' : 'x'};
             });
@@ -4290,6 +4334,7 @@
                 const a=pal[i-1], d=pal[i+1], curto=!/^\d{3}/.test(x.w);
                 if((a && (a.t==='x' || a.t==='n')) || (d ? d.t==='x' || d.t==='n' || (!curto && d.t!=='t') : !(a && numeroDe(x.w)<=4))) x.t='x';
             });
+            if(pal.some(x=>x.w==='sim')) return '';   // «um mês sim, outro não»: cortada, ficava só «um mês»
             const bons=pal.map((x,i)=>x.t==='t' || x.t==='n' ? i : -1).filter(i=>i>=0);
             if(!bons.length) return '';
             let ini=bons[0]; const fim=bons[bons.length-1];
@@ -4407,6 +4452,7 @@
             // a marca entre parênteses retos («Brinzolamida, [Azopt], 10 mg/ml») não faz parte do nome
             p.texto=semApelidoDomingos(p.raw);
             let w=' '+normalizePt(p.texto).replace(/\[[^\]]*\]/g,' ').replace(/[()\[\]]/g,' ').replace(/(\d)(?=[½¼¾⅓⅔])/g,'$1 e ')+' ';   // «1½» é 1 e ½
+            w=w.replace(/\b([2-6])\.\s?ª/g,'$1ª');   // «2.ª feira»
             if(p.texto.includes('#')) p.duvida=true;
             p.mudanca=MUDANCA_DE_DOSE.test(w);
             const strip=(re, fica=' ')=>{ const m=w.match(re); if(m){ w=w.replace(m[0],fica); return m; } return null; };
@@ -4431,13 +4477,15 @@
             const tirar=re=>{ let m, n=0; while((m=strip(re))) n++; return n; };
             // Cada quantidade e cada toma passa a uma marca «§n§», para se saber por que ordem foram escritas (p.seq)
             const marcas=[], marcar=(re,f)=>{ w=w.replace(re,(...a)=>{ const e=f(...a); return e ? ` §${marcas.push(e)-1}§ ` : a[0]; }); };
-            // Dias alternados, 2x por semana, 1x por semana, por mês ou por ano vão para o campo próprio
+            // Dias alternados, de 3 em 3 dias, 2x por semana, 1x por semana, por mês, de 6 em 6 meses ou por ano vão para o campo próprio
             // (p.periodo → «freq» da guia). O resto (quinzenal, 3x por semana…) fica nas notas e, como a guia
             // o contaria todos os dias, sem tomas.
             const periodo=tipo=>{ if(p.periodo && p.periodo!==tipo) p.duvida=true; p.periodo=tipo; };
             const semCampo=texto=>{ nota(texto); p.duvida=true; };
             const porSemana=(n,texto)=>n===1 ? periodo('semanal') : n===2 ? periodo('bissemanal') : n===7 ? null : semCampo(texto);
             const NX='(\\d{1,2}|uma|duas|tres)\\s*';
+            const semIntervalos=semHorasSoltas(w.replace(new RegExp(INTERVALO_SEM_CAMPO,'g'),' '));
+            if(semIntervalos!==w || (DIAS_INCERTOS.test(w) && !E_DURACAO.test(w))){ p.duvida=true; w=semIntervalos; }
             strip(/\b\d{1,3} anos?\b/);   // a idade não é da toma
             // dias da semana: «ao domingo», «2ª e 5ª feira», «segunda a sexta»
             w=w.replace(/\b([2-6])a(?=\s*(?:e|a|,|\/)\s*[2-6]a\b|\s*-?\s*f(?:eiras?)?\b)/g,'$1ª').replace(/(ª\s*(?:e|a|,|\/)\s*[2-6])a\b/g,'$1ª');
@@ -4457,16 +4505,17 @@
             let m1;
             w=w.replace(new RegExp('('+UNIDADE_TOMA+')\\s+(semana|mes)\\b'),'$1 por $2');   // «4 cp semana»
             while((m1=strip(new RegExp('(?:^|\\s)'+NX+'dias?\\s*(?:\\/|por|na|a)\\s*(?:semana|sem)\\b')))) porSemana(numeroDe(m1[1]), `${numeroDe(m1[1])} dias por semana`);
-            while((m1=strip(new RegExp('(?:^|\\s)'+NX+'(?:x|vez(?:es)?)\\s*(?:(?:por|a cada|cada|na|ao?|p?\\/)\\s*)?(semanas?|sem|mes|quinzena|ano)\\b'))
-                     || strip(/()(?:\bpor|\ba cada|\bcada|\ba|\/)\s*(semana|sem|mes|quinzena|ano)\b/))){
-                const n=m1[1]?numeroDe(m1[1]):1, que=m1[2].slice(0,3), por=({sem:'semana',mes:'mês',ano:'ano',qui:'quinzena'})[que];
+            while((m1=strip(new RegExp('(?:^|\\s)'+NX+'(?:x|vez(?:es)?)\\s*(?:(?:por|a cada|cada|na|ao?|p?\\/)\\s*)?(semestre|semanas?|sem|mes|quinzena|ano)\\b'))
+                     || strip(/()(?:\bpor|\ba cada|\bcada|\ba|\/)\s*(semestre|semana|sem|mes|quinzena|ano)\b/))){
+                const n=m1[1]?numeroDe(m1[1]):1, que=m1[2]==='semestre' ? 'semestre' : m1[2].slice(0,3), por=({semestre:'semestre',sem:'semana',mes:'mês',ano:'ano',qui:'quinzena'})[que];
                 if(que==='sem') porSemana(n, `${n}x por semana`);
                 else if(que==='qui') semCampo(n===1 ? 'de 15 em 15 dias' : `${n}x por quinzena`);
-                else if(n===1) periodo(que==='mes' ? 'mensal' : 'anual');
+                else if(n===1) periodo(({mes:'mensal',semestre:'semestral'})[que] || 'anual');
                 else semCampo(`${n}x por ${por}`);
             }
             if(tirar(/\b(?:semanalmente|semanal)\b/)) periodo('semanal');
             if(tirar(/\b(?:mensalmente|mensal)\b/)) periodo('mensal');
+            if(tirar(/\b(?:semestralmente|semestral)\b/)) periodo('semestral');
             if(tirar(/\b(?:anualmente|anual)\b/)) periodo('anual');
             if(tirar(/\b(?:quinzenalmente|quinzenal)\b/)) semCampo('de 15 em 15 dias');
             if(tirar(/\b(?:em\s+)?dias\s+(?:alternados|intercalados)\b/) || tirar(/\bdia sim,?\s*dia nao\b/)) periodo('alternados');
@@ -4475,18 +4524,19 @@
                 if(p.periodo && p.periodo!==certo) p.duvida=true; else { p.periodo=certo; p.suggested=true; }
             }
             // «7/7 dias», «de 30 em 30 dias», «6/6 meses»: de N em N, não é a duração
-            if((m=strip(/\b(?:de )?(\d{1,2})(?:\s+em\s+|\s*\/\s*)\1\s*(d|sem|m)(?:ias?|anas?|es(?:es)?)?\b/))){
-                const n=+m[1], que=({d:'dias',sem:'semanas',m:'meses'})[m[2]], tipo=({'2 dias':'alternados','7 dias':'semanal','30 dias':'mensal','1 semanas':'semanal','1 meses':'mensal','12 meses':'anual'})[n+' '+que];
+            if((m=strip(/\b(?:de )?(\d{1,3})(?:\s+em\s+|\s*\/\s*)\1\s*(d|sem|m)(?:ias?|anas?|es(?:es)?)?\b/))){
+                const n=+m[1], que=({d:'dias',sem:'semanas',m:'meses'})[m[2]], tipo=({'2 dias':'alternados','3 dias':'tresdias','7 dias':'semanal','30 dias':'mensal','1 semanas':'semanal','1 meses':'mensal','6 meses':'semestral','12 meses':'anual'})[n+' '+que];
                 if(tipo) periodo(tipo); else if(n>1) semCampo(`de ${n} em ${n} ${que}`);
                 p.suggested=true;
             }
             // «7 dias», «durante 2 semanas»: vai para as notas; o número não é dose nem quantidade
             if((m=strip(/(?:\b(?:a cada|cada|durante|por)\s+)?\b\d{1,3} ?(?:dias?|semanas?|mes(?:es)?)\b/))){ if(/cada/.test(m[0])) semCampo(m[0].trim()); else nota(m[0].trim()); }
             // intervalos em horas que não dão um nº certo de tomas por dia («2/2h», «72/72h»): só a nota, sem
-            // adivinhar as tomas; «48/48h» são dias alternados. 4/4, 6/6, 8/8, 12/12 e 24/24 h ficam para o passo 5.
-            if((m=strip(/\b(?:de\s+)?(?!(?:4|6|8|12|24)\b)(\d{1,2})\s*(?:\/\s*\1\s*|\s+em\s+\1\s*)h(?:oras?)?\b/))){
+            // adivinhar as tomas; «48/48h» são dias alternados e «72/72h» de 3 em 3 dias. 4/4, 6/6, 8/8, 12/12 e 24/24 h ficam para o passo 5.
+            if((m=strip(/\b(?:de\s+)?(?!(?:4|6|8|12|24)\b)(\d{1,3})\s*(?:\/\s*\1\s*|\s+em\s+\1\s*)h(?:oras?)?\b/))){
                 const n=+m[1];
                 if(n===48) periodo('alternados');
+                else if(n===72) periodo('tresdias');
                 else if(n>24) semCampo(`de ${n} em ${n} horas`);
                 else if(n>0) nota(`de ${n} em ${n} horas`);
             }
@@ -4565,7 +4615,7 @@
             p.nums=p.seq.filter(e=>e.solto).map(e=>e.solto);
             if(p.esquema && p.seq.some(e=>e.q || e.toma==='sos')) p.duvida=true;   // «1+0+1 em SOS»: não é para todos os dias
             w=w.replace(/(§\d+§)\s*(?:as\s+)?(\d{1,2})\s?h\b/g,(t,m,h)=>{ nota(`às ${h}h`); return m; });   // «ao jantar, às 20h»
-            if(POR_PERCEBER.test(w.replace(/§\d+§/g,' '))) p.duvida=true;
+            if(POR_PERCEBER.test(w.replace(/§\d+§/g,' ')) || (p.periodo && DE_ANALISE.test(w))) p.duvida=true;
             p.duvidaDoTexto=p.duvida; p.notes=p.notasDoTexto=notas.join('; ');
             // 8) o que sobra é o nome
             p.name = w.replace(/§\d+§/g,' ').replace(/[^a-z0-9+\-\s]/g,' ').split(/\s+/)
@@ -5635,7 +5685,7 @@
                     <div class="mt-2 flex items-center gap-2">
                         <label for="lpFreq_${i}" class="text-[10px] font-bold text-gray-400 uppercase">Frequência</label>
                         <select id="lpFreq_${i}" onchange="listSetFreq(${i}, this.value)" class="border-b border-gray-300 py-1 text-sm bg-transparent outline-none focus:border-orange-500">${
-                            [['','Diária'],['alternados','Dias alternados'],['bissemanal','2x por semana'],['semanal','Semanal (1x por semana)'],['mensal','Mensal (1x por mês)'],['anual','Anual (1x por ano)']]
+                            [['','Diária'],['alternados','Dias alternados'],['tresdias','De 3 em 3 dias'],['bissemanal','2x por semana'],['semanal','Semanal (1x por semana)'],['mensal','Mensal (1x por mês)'],['semestral','De 6 em 6 meses'],['anual','Anual (1x por ano)']]
                             .map(([v,t])=>`<option value="${v}" ${v===(p.periodo||'')?'selected':''}>${t}</option>`).join('')}</select>
                     </div>
                     <div class="mt-2 grid grid-cols-7 gap-1">
@@ -8094,12 +8144,14 @@
          * semanal dos comprimidos na artrite reumatoide e na psoríase (a dose oncológica,
          * por superfície corporal, não é dos cuidados de saúde primários). Alendronato e
          * risedronato: a dose semanal é uma toma única de 70 e 35 mg.
-         * Conta-se cada linha pela frequência: diária 7 dias, dias alternados 4, 2x por
-         * semana 2, semanal 1; as mensais e anuais não entram. */
+         * Conta-se cada linha pela frequência: diária 7 dias, dias alternados 4, de 3 em 3
+         * dias 3, 2x por semana 2, semanal 1; as mensais, de 6 em 6 meses e anuais não entram. */
         const DOSE_MAX_SEMANA = { 'metotrexato':25, 'acido alendronico':70, 'risedronato de sodio':35 };
-        const DIAS_POR_SEMANA = { '':7, alternados:4, bissemanal:2, semanal:1 };
+        const DIAS_POR_SEMANA = { '':7, alternados:4, tresdias:3, bissemanal:2, semanal:1 };
         // Fármacos que só se tomam uma vez por semana: marcados como diários, é quase sempre engano.
         const SO_SEMANAL = new Set(['metotrexato']);
+        // As outras frequências em que o aviso também sai (juntar aqui 'alternados' ou 'bissemanal', se for preciso).
+        const SO_SEMANAL_AVISA = new Set(['tresdias']);
         // Máximos mais baixos com a idade (RCM): [mg/dia, a partir de que idade].
         // Os de 65 anos aplicam-se também quando só se sabe que o utente é idoso; o do
         // dabigatrano (80 anos) só quando a idade está nos dados clínicos da guia.
@@ -8309,7 +8361,11 @@
                     const doses=String(m.doseTxt||'').split(/\s*\+\s*/);
                     const un=unidadesPorDia(m);
                     comp.forEach((c,i)=>{
-                        if(SO_SEMANAL.has(c) && !medFreq(m) && un>0)
+                        const f=medFreq(m);
+                        if(SO_SEMANAL.has(c) && un>0 && SO_SEMANAL_AVISA.has(f))
+                            items.push({cat:'dose', sev:'high', title:`${prettyName(c)} mais de uma vez por semana`,
+                                text:`${medEntryLabel(m)} está marcado ${MED_FREQS[f]}. Nas doenças inflamatórias toma-se uma vez por semana; mais vezes é tóxico e pode ser fatal. Confirme a frequência.`});
+                        if(SO_SEMANAL.has(c) && !f && un>0)
                             items.push({cat:'dose', sev:'high', title:`${prettyName(c)} marcado como diário`,
                                 text:`${medEntryLabel(m)} está como toma diária. Nas doenças inflamatórias toma-se uma vez por semana; todos os dias é tóxico e pode ser fatal. Confirme a frequência.`});
                         if(!DOSE_MAX_SEMANA[c] || dias==null) return;
