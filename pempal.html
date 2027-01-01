@@ -5865,7 +5865,7 @@
                     nomes.map(n=>`<button type="button" data-c="${fcEsc(n)}" title="${fcEsc(n)}" onclick="fcAtbCapMudou(this.dataset.c)">${fcEsc(fcAtbCurto(n))}</button>`).join('');
             }
             fcAtbLista();
-            if(!fcAtbAtual){ const p=FC_ATB_LISTA.find(x=>x.tipo==='tema'); if(p) fcAtbMostrar(p.id); }
+            if(!fcAtbAtual){ const p=FC_ATB_LISTA.find(x=>x.tipo==='tema'); if(p) fcAtbMostrar(p.id, true); }
         }
         function fcAtbLista(){
             const q = fcNorm(document.getElementById('fcAtbBusca').value).trim();
@@ -6565,9 +6565,9 @@
                 // só depois de o armazenamento arrancar: antes disso a lista ainda vinha vazia e dizia «Guia não encontrada»
                 if(gs){ gs.value=codigoPedido; Promise.resolve(armazenamento).catch(()=>{}).then(()=>searchGuideByCode()); }
             }
-            // A barra do MGF+ abre cada ferramenta diretamente: pempal.html#antibioterapia, #doses-pediatricas, #estatinas
-            const ferramentaPedida={'#antibioterapia':'fcAtbView','#doses-pediatricas':'fcPedView','#estatinas':'fcEstView'}[(location.hash||'').toLowerCase()];
-            if(ferramentaPedida && !listaRecebida && !codigoPedido) showView(ferramentaPedida);
+            // A barra do MGF+ abre cada ferramenta diretamente: pempal.html#antibioterapia, #doses-pediatricas, #estatinas, #opioides, #antidepressivos
+            const ferramentaPedida={'#antibioterapia':'fcAtbView','#doses-pediatricas':'fcPedView','#estatinas':'fcEstView','#opioides':'fcOpiView','#antidepressivos':'fcAntView'}[(location.hash||'').toLowerCase()];
+            if(ferramentaPedida && document.getElementById(ferramentaPedida) && !listaRecebida && !codigoPedido) showView(ferramentaPedida);
             // O PEMPal para Windows avisa das versões novas com uma ligação para pempal#instalar
             if((location.hash||'').toLowerCase()==='#instalar') mostrarPempalWindows();
         });

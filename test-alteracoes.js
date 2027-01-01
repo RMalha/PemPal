@@ -3253,7 +3253,8 @@ const avisoGuia = (r) => r.avisos.some((m) => /Guia não encontrada/.test(m));
       const d = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url });
       setTimeout(() => resolve(d.window), 600);
     });
-    for (const [hash, vista] of [['#antibioterapia', 'fcAtbView'], ['#doses-pediatricas', 'fcPedView'], ['#estatinas', 'fcEstView']]) {
+    for (const [hash, vista] of [['#antibioterapia', 'fcAtbView'], ['#doses-pediatricas', 'fcPedView'], ['#estatinas', 'fcEstView'],
+        ['#opioides', 'fcOpiView'], ['#antidepressivos', 'fcAntView']]) {
       const w2 = await abrir('https://pempal.mgfmais.pt/pempal.html' + hash);
       t(`${hash} abre a ferramenta`, !w2.document.getElementById(vista).classList.contains('hidden') && w2.document.getElementById('guideContentView').classList.contains('hidden'));
       if (vista === 'fcPedView') t('#doses-pediatricas: abre a pesquisa, sem campo de peso', /Escreva o nome ou a marca/.test(w2.document.getElementById('fcPedLista').textContent) && !w2.document.getElementById('fcPedPeso') && !w2.document.getElementById('fcPedCalc'));
